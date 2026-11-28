@@ -67,6 +67,8 @@ a { color: var(--green); text-underline-offset: .24rem; }
 .kind span { width: 1.9rem; border-top: 2px solid var(--accent); }
 h1 { font: 600 clamp(1.9rem, 4.6vw, 3rem)/1.35 var(--serif); letter-spacing: .04em; font-feature-settings: "palt"; text-wrap: balance; }
 .lead { color: var(--muted); margin-top: .7rem; max-width: 43rem; text-wrap: pretty; }
+.back { margin-top: 1.2rem; }
+.back a { display: inline-flex; align-items: center; min-height: 2.75rem; }
 
 /* the switch: two real radio buttons lie invisibly over the two labels */
 fieldset { min-inline-size: 0; padding: 0; margin: 0; border: none; scroll-margin-top: 1rem; }
@@ -131,7 +133,7 @@ details[open] > summary::before { transform: translateY(-.15rem) rotate(45deg); 
 .foot h2 { font-size: 1rem; font-weight: 700; color: var(--green); }
 .foot p { font-size: .9rem; max-width: 47rem; color: var(--muted); margin-top: .25rem; text-wrap: pretty; }
 
-@media (max-width: 48rem) {
+@media screen and (max-width: 48rem) {
   .wrap { width: min(100% - 2rem, 37rem); }
   .mast { flex-wrap: wrap; gap: .1rem .7rem; }
   .mast a { font-size: .8rem; }
@@ -139,6 +141,11 @@ details[open] > summary::before { transform: translateY(-.15rem) rotate(45deg); 
   .spread { grid-template-columns: minmax(0, 1fr); }
   .image-panel { border-right: none; border-bottom: 1px solid var(--outline); }
   .layers dl div { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-height: 30rem) {
+  /* on a very low screen (a phone on its side, or heavy zoom) the pinned switch would take too
+     much of the view, so it scrolls away with the page */
+  .deck::before, .deck::after, .switch-native, .switch-label, .switch-thumb { position: static; }
 }
 @media (prefers-color-scheme: dark) {
   /* the picture stays a light sheet of paper, mounted on the dark page and dimmed a little */
@@ -154,6 +161,7 @@ details[open] > summary::before { transform: translateY(-.15rem) rotate(45deg); 
 @media (forced-colors: active) {
   .switch-thumb { background: Highlight; forced-color-adjust: none; }
   #face:checked ~ [for="face"], #phone:checked ~ [for="phone"] { color: HighlightText; forced-color-adjust: none; }
+  #face:focus ~ [for="face"], #phone:focus ~ [for="phone"] { outline-color: CanvasText; }
   .mark rect { stroke: CanvasText; }
   .mark-front { fill: Canvas; }
 }

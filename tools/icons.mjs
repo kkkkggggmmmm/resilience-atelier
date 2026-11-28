@@ -1,10 +1,11 @@
 // Draw the browser-tab and home-screen icons from public/icon.svg.
-//   node tools/icons.mjs        (needs Playwright with Chromium; see tools/README.md)
+//   node tools/icons.mjs        (needs Playwright with Chromium: run `npm install` in tests/ first)
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createRequire } from 'node:module';
-const require = createRequire(import.meta.url);
+// Playwright is looked up from tests/, where `npm install` puts it
+const require = createRequire(new URL('../tests/', import.meta.url));
 const { chromium } = require('playwright');
 
 const root = path.dirname(path.dirname(fileURLToPath(import.meta.url)));

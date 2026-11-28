@@ -21,10 +21,10 @@ export function start(port = 0) {
     for (const rule of config.headers ?? []) {
       if (new RegExp('^' + rule.source + '$').test(p)) for (const h of rule.headers) res.setHeader(h.key, h.value);
     }
-    const file = path.join(pub, p);
+    let file = path.join(pub, p);
     if (!file.startsWith(pub + path.sep) || !fs.existsSync(file) || !fs.statSync(file).isFile()) {
-      res.writeHead(404, { 'content-type': 'text/plain' });
-      return res.end('not found');
+      res.statusCode = 404;                       // like Vercel: missing addresses get public/404.html
+      file = path.join(pub, '404.html');
     }
     res.setHeader('content-type', TYPES[path.extname(file)] ?? 'application/octet-stream');
     fs.createReadStream(file).pipe(res);

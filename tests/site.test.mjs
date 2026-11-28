@@ -1,6 +1,7 @@
 // Browser checks for the public sample.   cd tests && npm install && npm test
-// They open public/ in Chromium behind the same headers as production and check the promises
-// the README makes: fixed wording, no JavaScript, works by keyboard, readable on small screens.
+// They open public/ in Chromium behind the headers from vercel.json and check the promises the
+// README makes: fixed wording, no JavaScript, works by keyboard and by touch, readable on small
+// screens and on paper.
 import test, { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -13,34 +14,49 @@ const { chromium } = require('playwright');
 const axeSource = fs.readFileSync(require.resolve('axe-core/axe.min.js'), 'utf8');
 const pub = path.join(root, 'public');
 const html = fs.readFileSync(path.join(pub, 'index.html'), 'utf8');
+const notFound = fs.readFileSync(path.join(pub, '404.html'), 'utf8');
 const css = fs.readFileSync(path.join(pub, 'style.css'), 'utf8');
 
+// ---------------------------------------------------------------------------------------------
 // The wording comes from the design master. A change here must be a decision, not an accident.
-const FIXED_WORDING = {
-  'title': '確認する時間がほしい｜レジリエンス・アトリエ',
-  'h1': '確認する時間がほしい',
-  '.lead': '同僚のひと言は同じ。机を囲んでいる時と、電話で話す時で、何が変わるでしょう。',
-  'legend': '場面を切り替える',
-  'label[for="face"]': '対面',
-  'label[for="phone"]': '電話',
-  'figcaption .in-person': '机を囲んで同僚が鉛筆で指した欄が見えます。',
-  'figcaption .on-phone': '電話越しに相手が指した欄は見えません。',
-  '.words h2': '同僚のひと言',
-  'blockquote': '「この日付、確認できますか。」',
-  '.reply:nth-of-type(1) h3': '確認の時間を頼むなら',
-  '.reply:nth-of-type(1) p': '「確認して、午後にお返事します。」',
-  '.reply:nth-of-type(2) h3': '欄を確かめるなら',
-  '.reply .in-person': '対面「どの日付か、もう一度教えてください。」',
-  '.reply .on-phone': '電話「どの欄か、読み上げてもらえますか。」',
-  'summary': 'この場面で分かっていること',
-  '.seen': '起きたこと書類の日付について尋ねられました。',
-  '.felt': '本人の受け取り本人は「責められた気がした」と振り返ります。',
-  '.open': 'まだ分からないこと同僚の意図と、時間を頼んだあとの相手の返事は未確認です。',
-  '.foot h2': 'この見本について',
-  '.foot p': '日本語を使う成人に向けた、架空の一場面です。レジリエンス・アトリエでの場面の見せ方を紹介しています。入力や登録は不要です。',
+// PAGE_TEXT is everything a reader can see, in page order (both settings are in the page).
+const PAGE_TEXT = [
+  '場面へ移動',
+  'レジリエンス・アトリエ',
+  'この見本について',
+  '職場の場面見本',
+  '確認する時間がほしい',
+  '同僚のひと言は同じ。机を囲んでいる時と、電話で話す時で、何が変わるでしょう。',
+  '場面を切り替える',
+  '対面', '電話',
+  '机を囲んで同僚が鉛筆で指した欄が見えます。',
+  '電話越しに相手が指した欄は見えません。',
+  '同僚のひと言',
+  '「この日付、確認できますか。」',
+  '確認の時間を頼むなら',
+  '「確認して、午後にお返事します。」',
+  '欄を確かめるなら',
+  '対面では「どの日付か、もう一度教えてください。」',
+  '電話では「どの欄か、読み上げてもらえますか。」',
+  'この場面で分かっていること',
+  '起きたこと', '書類の日付について尋ねられました。',
+  '本人の受け取り', '本人は「責められた気がした」と振り返ります。',
+  'まだ分からないこと', '同僚の意図と、時間を頼んだあとの相手の返事は未確認です。',
+  'この見本について',
+  '日本語を使う成人に向けた、架空の一場面です。レジリエンス・アトリエでの場面の見せ方を紹介しています。入力や登録は不要です。',
+];
+// Words that are heard but not seen: picture descriptions and names for screen readers.
+const SPOKEN = {
+  alt: ['同僚が鉛筆で、机の上の書類の一か所を指している。', '対面のときと同じ机と書類。そばに通話中の電話があり、書類を指す同僚の手はない。'],
+  'aria-label': ['対面', '電話', '架空のやりとり'],
 };
-const WIDTHS = [280, 320, 360, 390, 414, 600, 768, 769, 1024, 1280, 1440];
-const PHRASED = ['h1', '.lead', 'blockquote', '.reply p', 'figcaption span', '.layers dd', '.foot p', 'summary'];
+const HEAD = {
+  title: '確認する時間がほしい｜レジリエンス・アトリエ',
+  description: 'レジリエンス・アトリエの場面見本。同僚の同じひと言が、対面と電話でどう聞こえるかを見比べられます。',
+};
+const WIDTHS = [280, 300, 320, 360, 390, 414, 600, 768, 769, 1024, 1280, 1440];
+const PHRASED = 'h1, h3, .lead, blockquote, .reply p, figcaption span, .layers dt, .layers dd, .foot p, summary';
+const PICTURES = ['face', 'phone'].flatMap(name => [640, 960, 1280, 1920].flatMap(w => ['avif', 'webp'].map(ext => ({ file: `./img/desk-${name}-${w}.${ext}`, w }))));
 
 let server, browser, url;
 before(async () => {
@@ -53,18 +69,23 @@ after(async () => {
   server?.close();
 });
 
-async function open(options = {}) {
-  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, locale: 'ja-JP', ...options });
+// Most checks do not care about the fade, so they ask for reduced motion and need not wait for it.
+async function open(options = {}, address = url) {
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, locale: 'ja-JP', reducedMotion: 'reduce', ...options });
   const page = await context.newPage();
   const problems = [];
   page.on('console', m => { if (m.type() === 'error' || m.type() === 'warning') problems.push(m.text()); });
   page.on('pageerror', e => problems.push(String(e)));
-  page.on('response', r => { if (r.status() >= 400) problems.push(`${r.status()} ${r.url()}`); });
+  page.on('response', r => { if (r.status() >= 400 && r.url() !== address) problems.push(`${r.status()} ${r.url()}`); });
   page.on('requestfailed', r => problems.push(`failed ${r.url()}`));
-  await page.goto(url, { waitUntil: 'networkidle' });
+  await page.goto(address, { waitUntil: 'networkidle' });
   return { page, context, problems };
 }
-const choose = async (page, id) => { await page.locator('#' + id).check(); await page.waitForTimeout(450); };
+const choose = (page, id) => page.locator('#' + id).check();
+const chosen = page => page.evaluate(() => document.querySelector('input:checked').id);
+const shown = page => page.evaluate(() => Object.fromEntries(['in-person', 'on-phone'].map(c =>
+  [c, [...document.querySelectorAll('.' + c)].map(el => getComputedStyle(el).visibility)])));
+const box = (page, selector) => page.locator(selector).evaluate(el => { const r = el.getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width, h: r.height }; });
 
 function luminance(rgb) {
   const [r, g, b] = rgb.map(v => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; });
@@ -76,21 +97,39 @@ function contrast(a, b) {
 }
 const hex = h => (h.length === 4 ? [1, 2, 3].map(i => parseInt(h[i] + h[i], 16)) : [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)));
 
-test('the page is plain HTML and CSS: no script, no inline style, nothing from other sites', () => {
-  assert.doesNotMatch(html, /<script/i, 'no <script>');
-  assert.doesNotMatch(html, /\sstyle\s*=/i, 'no style="" attributes (the Content-Security-Policy would block them)');
-  assert.doesNotMatch(html, /\son[a-z]+\s*=/i, 'no on...="" event attributes');
-  assert.doesNotMatch(html + css, /(?:https?:)?\/\/(?!www\.w3\.org)/i, 'no absolute or protocol-relative URLs');
-  assert.doesNotMatch(css, /@import/i, 'no @import');
+// ---------------------------------------------------------------------------------------------
+test('the pages are plain HTML and CSS: no script, no inline style, nothing from other sites', () => {
+  for (const [name, source] of [['index.html', html], ['404.html', notFound]]) {
+    assert.doesNotMatch(source, /<script/i, `${name}: no <script>`);
+    assert.doesNotMatch(source, /\sstyle\s*=/i, `${name}: no style="" attributes (the Content-Security-Policy would block them)`);
+    assert.doesNotMatch(source, /\son[a-z]+\s*=/i, `${name}: no on...="" event attributes`);
+    // the page's own address may be written out in full where the README says so (canonical, og:url, og:image)
+    const rest = source.replace(/<link rel="canonical"[^>]*>|<meta property="og:(?:url|image)"[^>]*>/g, '');
+    assert.doesNotMatch(rest, /(?:https?:)?\/\//i, `${name}: nothing else points at another site`);
+  }
+  assert.doesNotMatch(css, /(?:https?:)?\/\/|@import/i, 'the stylesheet loads nothing');
 });
 
-test('every file the page asks for is in public/', () => {
+test('every file the pages ask for is in public/, and every picture is what its name says', async () => {
   const refs = new Set();
-  for (const m of html.matchAll(/(?:src|href)="(\.\/[^"#]+)"/g)) refs.add(m[1]);
-  for (const m of html.matchAll(/srcset="([^"]+)"/g)) for (const part of m[1].split(',')) refs.add(part.trim().split(/\s+/)[0]);
-  for (const m of css.matchAll(/url\(["']?([^"')]+)["']?\)/g)) refs.add(m[1]);
-  assert.ok(refs.size >= 18, 'found the references');
+  for (const source of [html, notFound]) {
+    for (const m of source.matchAll(/(?:src|href)="\.?(\/[^"#]+)"/g)) refs.add(m[1]);
+    for (const m of source.matchAll(/srcset="([^"]+)"/g)) for (const part of m[1].split(',')) refs.add(part.trim().split(/\s+/)[0].replace(/^\./, ''));
+  }
+  for (const m of css.matchAll(/url\(["']?([^"')]+)["']?\)/g)) refs.add('/' + m[1].replace(/^\.?\//, ''));
+  assert.ok(refs.size >= 20, `found the references (${refs.size})`);
   for (const ref of refs) assert.ok(fs.existsSync(path.join(pub, ref)), `${ref} exists`);
+  for (const { file } of PICTURES) assert.ok(html.includes(file + ' '), `${file} is offered in a srcset`);
+
+  const { page, context } = await open();
+  const sizes = await page.evaluate(files => Promise.all(files.map(({ file }) => new Promise(resolve => {
+    const img = new Image();
+    img.onload = () => resolve([img.naturalWidth, img.naturalHeight]);
+    img.onerror = () => resolve([0, 0]);
+    img.src = file;
+  }))), PICTURES);
+  PICTURES.forEach(({ file, w }, i) => assert.deepEqual(sizes[i], [w, w * 4 / 5], `${file} decodes at ${w} x ${w * 4 / 5}`));
+  await context.close();
 });
 
 test('security headers arrive and the page breaks none of them', async () => {
@@ -111,30 +150,28 @@ test('security headers arrive and the page breaks none of them', async () => {
   await context.close();
 });
 
-test('the fixed wording is unchanged', async () => {
+test('the fixed wording is unchanged: everything seen, everything spoken, title and description', async () => {
   const { page, context } = await open();
-  for (const [selector, expected] of Object.entries(FIXED_WORDING)) {
-    const actual = selector === 'title' ? await page.title()
-      : (await page.locator(selector).first().evaluate(el => el.textContent)).replace(/\s+/g, '');
-    assert.equal(actual, expected, selector);
+  const seen = (await page.evaluate(() => document.body.textContent)).replace(/\s+/g, '');
+  const expected = PAGE_TEXT.join('');
+  if (seen !== expected) {                      // point at the first place that differs
+    let i = 0;
+    while (seen[i] === expected[i]) i++;
+    assert.fail(`the page text differs from the fixed wording near "…${expected.slice(Math.max(0, i - 12), i + 12)}…" (page has "…${seen.slice(Math.max(0, i - 12), i + 12)}…")`);
   }
-  // each option is named once for screen readers, with the same word that is shown
-  for (const id of ['face', 'phone']) {
-    assert.equal(await page.locator('#' + id).getAttribute('aria-label'), FIXED_WORDING[`label[for="${id}"]`], `${id} name`);
+  for (const [attribute, values] of Object.entries(SPOKEN)) {
+    assert.deepEqual(await page.locator(`[${attribute}]`).evaluateAll((els, a) => els.map(e => e.getAttribute(a)), attribute), values, attribute);
   }
-  const alts = await page.locator('.stage img').evaluateAll(els => els.map(e => e.alt));
-  assert.equal(alts[0], '同僚が鉛筆で、机の上の書類の一か所を指している。');
-  assert.equal(alts[1], '同じ机の同じ書類。そばに通話中の電話があるだけで、欄を指す手はない。');
-  assert.equal(await page.locator('meta[name=description]').getAttribute('content'),
-    'レジリエンス・アトリエの場面見本。同僚の同じひと言が、対面と電話でどう聞こえるかを見比べられます。');
+  assert.equal(await page.title(), HEAD.title);
+  assert.equal(await page.locator('meta[name=description]').getAttribute('content'), HEAD.description);
+  assert.equal(await page.locator('meta[property="og:title"]').getAttribute('content'), HEAD.title);
+  assert.equal(await page.locator('meta[property="og:description"]').getAttribute('content'), HEAD.description);
   await context.close();
 });
 
 test('the switch works by keyboard and shows exactly one setting to sight and to screen readers', async () => {
   const { page, context } = await open({ viewport: { width: 1024, height: 768 } });
-  const shown = () => page.evaluate(() => Object.fromEntries(['in-person', 'on-phone'].map(c =>
-    [c, [...document.querySelectorAll('.' + c)].map(el => getComputedStyle(el).visibility)])));
-  assert.deepEqual(await shown(), { 'in-person': ['visible', 'visible', 'visible'], 'on-phone': ['hidden', 'hidden', 'hidden'] });
+  assert.deepEqual(await shown(page), { 'in-person': ['visible', 'visible', 'visible'], 'on-phone': ['hidden', 'hidden', 'hidden'] });
   await page.keyboard.press('Tab');   // skip link
   await page.keyboard.press('Tab');   // about link
   await page.keyboard.press('Tab');   // the switch
@@ -142,15 +179,17 @@ test('the switch works by keyboard and shows exactly one setting to sight and to
   const ring = await page.evaluate(() => getComputedStyle(document.querySelector('label[for="face"]')).outlineStyle);
   assert.equal(ring, 'solid', 'the focused option shows a focus ring');
   await page.keyboard.press('ArrowRight');
-  await page.waitForTimeout(450);
-  assert.equal(await page.evaluate(() => document.querySelector('input:checked').id), 'phone');
-  assert.deepEqual(await shown(), { 'in-person': ['hidden', 'hidden', 'hidden'], 'on-phone': ['visible', 'visible', 'visible'] });
+  assert.equal(await chosen(page), 'phone');
+  assert.deepEqual(await shown(page), { 'in-person': ['hidden', 'hidden', 'hidden'], 'on-phone': ['visible', 'visible', 'visible'] });
   const tree = await page.locator('#scene').ariaSnapshot();
   assert.match(tree, /radio "対面"\n\s+- radio "電話" \[checked\]/, 'two named options, the second one chosen');
   assert.doesNotMatch(tree, /text: 対面 電話/, 'the visible labels are not read out a second time');
   assert.match(tree, /読み上げて/, 'the phone line is exposed');
   assert.doesNotMatch(tree, /もう一度/, 'the in-person line is not');
   assert.doesNotMatch(tree, /一か所を指している/, 'nor the in-person picture');
+  await page.keyboard.press('ArrowLeft');
+  assert.equal(await chosen(page), 'face');
+  assert.deepEqual(await shown(page), { 'in-person': ['visible', 'visible', 'visible'], 'on-phone': ['hidden', 'hidden', 'hidden'] }, 'and back again');
   await page.keyboard.press('Tab');
   assert.equal(await page.evaluate(() => document.activeElement.tagName), 'SUMMARY');
   await page.keyboard.press('Enter');
@@ -158,28 +197,65 @@ test('the switch works by keyboard and shows exactly one setting to sight and to
   await context.close();
 });
 
-test('on a phone the switch stays in view while the words scroll past, and still works there', async () => {
+test('a click or tap anywhere on a visible option chooses that option, at rest and when pinned', async () => {
   const { page, context } = await open({ viewport: { width: 390, height: 700 } });
-  const top = selector => page.locator(selector).evaluate(el => Math.round(el.getBoundingClientRect().top));
+  for (const pinned of [false, true]) {
+    if (pinned) await page.locator('.reply').last().evaluate(el => el.scrollIntoView({ block: 'center' }));
+    for (const [id, other] of [['phone', 'face'], ['face', 'phone'], ['phone', 'face']]) {
+      const label = await box(page, `label[for="${id}"]`);
+      for (const fx of [0.08, 0.5, 0.92]) {
+        await choose(page, other);
+        await page.mouse.click(label.x + label.w * fx, label.y + label.h / 2);
+        assert.equal(await chosen(page), id, `clicking the ${id} label at ${fx * 100}% of its width${pinned ? ' (pinned)' : ''}`);
+      }
+    }
+  }
+  await context.close();
+});
+
+test('on a phone the switch stays in view while the words scroll past; on a very low screen it does not', async () => {
+  const { page, context } = await open({ viewport: { width: 390, height: 700 } });
+  const top = async selector => Math.round((await box(page, selector)).y);
   assert.ok(await top('.spread') > await top('#face') + 44, 'at rest the switch sits above the card');
+  const inset = await top('label[for="face"]') - await top('#face');
   await page.locator('.reply').last().evaluate(el => el.scrollIntoView({ block: 'center' }));
-  await page.waitForTimeout(150);
   assert.ok(await page.evaluate(() => scrollY) > 300, 'the page has scrolled');
   const y = await top('#face');
   assert.ok(y >= 0 && y <= 16, `the switch is pinned near the top of the screen (${y}px)`);
-  assert.equal(await top('.switch-thumb'), await top('label[for="face"]'), 'its parts stay aligned');
+  assert.equal(await top('label[for="face"]') - y, inset, 'the label keeps its place inside the switch');
+  assert.equal(await top('.switch-thumb') - y, inset, 'and so does the marker of the chosen option');
   await choose(page, 'phone');
-  assert.ok(await page.locator('.reply .on-phone').isVisible(), 'and switching from there shows the other line');
+  assert.ok(await page.locator('.reply .on-phone').isVisible(), 'switching from there shows the other line');
+  await context.close();
+
+  const low = await open({ viewport: { width: 320, height: 256 } });
+  await low.page.locator('.reply').last().evaluate(el => el.scrollIntoView({ block: 'center' }));
+  assert.ok((await box(low.page, '#face')).y < -40, 'on a 256px-high screen the switch scrolls away instead of covering the words');
+  await low.context.close();
+});
+
+test('the pictures dissolve: the first one never fades, the phone picture fades over it', async () => {
+  const { page, context } = await open({ reducedMotion: 'no-preference' });
+  const state = () => page.evaluate(() => ['.stage .in-person', '.stage .on-phone'].map(s => { const c = getComputedStyle(document.querySelector(s)); return c.visibility + ' ' + Number(c.opacity).toFixed(2); }));
+  assert.deepEqual(await state(), ['visible 1.00', 'hidden 0.00']);
+  await choose(page, 'phone');
+  const [base] = await state();
+  assert.equal(base, 'visible 1.00', 'during the fade the first picture is still there, fully opaque');
+  await page.waitForTimeout(500);
+  assert.deepEqual(await state(), ['hidden 1.00', 'visible 1.00'], 'afterwards only the phone picture is shown');
+  await choose(page, 'face');
+  assert.equal((await state())[0], 'visible 1.00', 'switching back shows the first picture at once, under the fading one');
+  await page.waitForTimeout(500);
+  assert.deepEqual(await state(), ['visible 1.00', 'hidden 0.00']);
   await context.close();
 });
 
 test('switching never moves the page: both settings take the same room', async () => {
   for (const width of [320, 390, 768, 1280]) {
     const { page, context } = await open({ viewport: { width, height: 900 } });
-    const box = () => page.locator('.spread').evaluate(el => el.getBoundingClientRect().height);
-    const before = await box();
+    const before = (await box(page, '.spread')).h;
     await choose(page, 'phone');
-    assert.equal(await box(), before, `card height stays the same at ${width}px`);
+    assert.equal((await box(page, '.spread')).h, before, `card height stays the same at ${width}px`);
     await context.close();
   }
 });
@@ -188,10 +264,10 @@ test('layout holds from 280px to 1440px: no sideways scrolling, 44px touch targe
   for (const width of WIDTHS) {
     const { page, context } = await open({ viewport: { width, height: 900 } });
     const m = await page.evaluate(() => {
-      const box = s => { const r = document.querySelector(s).getBoundingClientRect(); return [Math.round(r.width), Math.round(r.height)]; };
+      const size = s => { const r = document.querySelector(s).getBoundingClientRect(); return [Math.round(r.width), Math.round(r.height)]; };
       return {
         scroll: document.documentElement.scrollWidth, client: document.documentElement.clientWidth,
-        targets: { face: box('#face'), phone: box('#phone'), summary: box('summary'), about: box('.mast a') },
+        targets: { face: size('#face'), phone: size('#phone'), summary: size('summary'), about: size('.mast a') },
         images: [...document.querySelectorAll('.stage img')].map(i => [i.naturalWidth, i.naturalHeight, i.getBoundingClientRect().width, i.getBoundingClientRect().height]),
       };
     });
@@ -207,7 +283,7 @@ test('layout holds from 280px to 1440px: no sideways scrolling, 44px touch targe
 
 test('text enlarged to 200 % still fits the screen', async () => {
   for (const width of [320, 390, 768, 1280]) {
-    const context = await browser.newContext({ viewport: { width, height: 900 }, locale: 'ja-JP' });
+    const context = await browser.newContext({ viewport: { width, height: 900 }, locale: 'ja-JP', reducedMotion: 'reduce' });
     const page = await context.newPage();
     // the page forbids injected styles, so enlarge the text by amending the stylesheet on its way in
     await page.route('**/style.css', async route => {
@@ -225,29 +301,29 @@ test('text enlarged to 200 % still fits the screen', async () => {
   }
 });
 
-test('lines break only between phrases, never inside a word', async () => {
+test('lines break only between phrases, never inside one', async () => {
   for (const width of WIDTHS) {
     const { page, context } = await open({ viewport: { width, height: 900 } });
     for (const state of ['face', 'phone']) {
       await choose(page, state);
       await page.locator('details').evaluate(d => { d.open = true; });
-      const bad = await page.evaluate(selectors => {
+      const bad = await page.evaluate(selector => {
         const out = [];
-        for (const el of document.querySelectorAll(selectors.join(','))) {
+        for (const el of document.querySelectorAll(selector)) {
           if (getComputedStyle(el).visibility === 'hidden') continue;
           const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
-          let last = null, first = true;
+          let last = null;
           for (let node = walker.nextNode(); node; node = walker.nextNode()) {
-            if (node.parentElement.closest('.chip, strong')) { last = null; first = true; continue; }
+            if (node.parentElement.closest('.chip, strong')) { last = null; continue; }
             for (let i = 0; i < node.data.length; i++) {
               const range = document.createRange();
               range.setStart(node, i); range.setEnd(node, i + 1);
               const rect = range.getClientRects()[0];
               if (!rect) continue;
               const top = Math.round(rect.top);
-              // a new line is fine at the start of a text node (that is where a <wbr> sits)
+              // a new line is fine at the start of a text node: that is where a <wbr> sits
               if (last !== null && Math.abs(top - last) > 4 && i !== 0) out.push(`${el.textContent.trim().slice(0, 14)}… breaks before "${node.data.slice(i, i + 3)}"`);
-              last = top; first = false;
+              last = top;
             }
           }
         }
@@ -259,20 +335,26 @@ test('lines break only between phrases, never inside a word', async () => {
   }
 });
 
-test('accessibility scan (axe) finds nothing, in light and dark, both settings, notes open', async () => {
+test('accessibility scan (axe) finds nothing and leaves nothing open, in light and dark', async () => {
+  const scan = async (page, label) => {
+    await page.evaluate(axeSource);
+    const result = await page.evaluate(() => axe.run(document));
+    assert.deepEqual(result.violations.map(v => `${v.id}: ${v.nodes.map(n => n.target).join(' ')}`), [], `violations, ${label}`);
+    assert.deepEqual(result.incomplete.map(v => `${v.id}: ${v.nodes.map(n => n.target).join(' ')}`), [], `could not be decided, ${label}`);
+  };
   for (const colorScheme of ['light', 'dark']) {
     for (const viewport of [{ width: 390, height: 844 }, { width: 1280, height: 800 }]) {
       const { page, context } = await open({ colorScheme, viewport });
       for (const state of ['face', 'phone']) {
         await choose(page, state);
         await page.locator('details').evaluate(d => { d.open = true; });
-        await page.evaluate(axeSource);
-        const result = await page.evaluate(() => axe.run(document));
-        assert.deepEqual(result.violations.map(v => `${v.id}: ${v.nodes.map(n => n.target).join(' ')}`), [],
-          `${colorScheme} ${viewport.width}px ${state}`);
+        await scan(page, `${colorScheme} ${viewport.width}px ${state}`);
       }
       await context.close();
     }
+    const missing = await open({ colorScheme }, url + 'no-such-page');
+    await scan(missing.page, `${colorScheme} 404 page`);
+    await missing.context.close();
   }
 });
 
@@ -289,16 +371,20 @@ test('the switch outline, its selected option and the focus ring stand out (3:1)
     assert.ok(contrast(t.green, t.page) >= 3, `${name}: selected option`);
     assert.ok(contrast(t.focus, t.paper) >= 3 && contrast(t.focus, t.page) >= 3, `${name}: focus ring`);
     assert.ok(contrast(t['on-green'], t.green) >= 4.5, `${name}: label on the selected option`);
+    assert.ok(contrast(t.green, t.page) >= 4.5 && contrast(t.green, t.tint) >= 4.5, `${name}: label of the other option, also while hovered`);
     assert.ok(contrast(t.muted, t.paper) >= 4.5 && contrast(t.muted, t.page) >= 4.5, `${name}: quiet text`);
   }
 });
 
 test('print: one sheet of A4 with both settings side by side and the notes open', async () => {
   const { page, context } = await open({ viewport: { width: 1024, height: 768 } });
-  const pdf = await page.pdf({ format: 'A4' });
-  assert.equal((pdf.toString('latin1').match(/\/Type\s*\/Page(?!s)/g) ?? []).length, 1, 'one page');
+  const pages = pdf => (pdf.toString('latin1').match(/\/Type\s*\/Page(?!s)/g) ?? []).length;
+  // Chrome measures print media queries against the paper minus the margin chosen in its print
+  // dialog (1 cm by default), so check with that margin as well as with none.
+  const edge = { top: '1cm', right: '1cm', bottom: '1cm', left: '1cm' };
+  assert.equal(pages(await page.pdf({ format: 'A4', margin: edge })), 1, 'one page with the default 1 cm margin');
+  assert.equal(pages(await page.pdf({ format: 'A4' })), 1, 'one page without a margin');
   await page.emulateMedia({ media: 'print' });
-  await page.waitForTimeout(100);
   const m = await page.evaluate(() => ({
     views: [...document.querySelectorAll('.in-person, .on-phone')].map(el => getComputedStyle(el).visibility + getComputedStyle(el).opacity),
     pictures: [...document.querySelectorAll('.stage picture')].map(el => Math.round(el.getBoundingClientRect().left)),
@@ -341,11 +427,28 @@ test('the two pictures are the same desk: everything away from the hand and the 
 test('the page stays light: under 160 kB on a phone with a sharp screen', async () => {
   const context = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 3, locale: 'ja-JP' });
   const page = await context.newPage();
-  const sizes = {};
-  page.on('response', async r => { sizes[new URL(r.url()).pathname] = (await r.body().catch(() => Buffer.alloc(0))).length; });
+  const pending = [];
+  page.on('response', r => pending.push(r.body().then(b => [new URL(r.url()).pathname, b.length], () => [new URL(r.url()).pathname, 0])));
   await page.goto(url, { waitUntil: 'networkidle' });
+  const sizes = Object.fromEntries(await Promise.all(pending));
   const total = Object.values(sizes).reduce((a, b) => a + b, 0);
+  assert.ok(Object.keys(sizes).length >= 4, 'page, stylesheet and both pictures were counted');
   assert.ok(total < 160_000, `total ${total} bytes: ${JSON.stringify(sizes)}`);
-  assert.ok(sizes['/'] < 12_000 && sizes['/style.css'] < 14_000, 'HTML and CSS stay small');
+  assert.ok(sizes['/'] < 12_000 && sizes['/style.css'] < 14_000, `HTML and CSS stay small: ${sizes['/']} and ${sizes['/style.css']} bytes`);
+  await context.close();
+});
+
+test('an address that does not exist gets a plain page that leads back', async () => {
+  const { page, context, problems } = await open({}, url + 'no-such-page');
+  const res = await page.request.get(url + 'no-such-page');
+  assert.equal(res.status(), 404);
+  assert.match(notFound, /<meta name="robots" content="noindex">/, 'search engines are asked not to list it');
+  assert.equal(await page.locator('h1').evaluate(el => el.textContent), 'ページが見つかりません');
+  // Chromium logs the 404 of the page itself; anything else would be a blocked or missing file
+  assert.deepEqual(problems.filter(p => !/status of 404/.test(p)), [], 'its stylesheet and icons load from the root, within the security policy');
+  const link = await box(page, '.back a');
+  assert.ok(link.h >= 44, 'the way back is easy to tap');
+  await page.locator('.back a').click();
+  assert.equal(await page.locator('h1').evaluate(el => el.textContent.replace(/\s+/g, '')), '確認する時間がほしい');
   await context.close();
 });

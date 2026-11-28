@@ -6,7 +6,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { createRequire } from 'node:module';
-const require = createRequire(import.meta.url);
+// Playwright is looked up from tests/, where `npm install` puts it
+const require = createRequire(new URL('../tests/', import.meta.url));
 const { chromium } = require('playwright');
 
 const root = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
