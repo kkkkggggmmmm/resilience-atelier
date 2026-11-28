@@ -1,0 +1,6 @@
+# Python 3.13. Blender itself comes as the `bpy` package (about 430 MB).
+bpy==5.3.0
+numpy
+opencv-python-headless
+OpenEXR
+Pillow
