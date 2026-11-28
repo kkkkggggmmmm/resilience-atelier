@@ -152,6 +152,21 @@ test('the switch works by keyboard and shows exactly one setting to sight and to
   await context.close();
 });
 
+test('on a phone the switch stays in view while the words scroll past, and still works there', async () => {
+  const { page, context } = await open({ viewport: { width: 390, height: 700 } });
+  const top = selector => page.locator(selector).evaluate(el => Math.round(el.getBoundingClientRect().top));
+  assert.ok(await top('.spread') > await top('#face') + 44, 'at rest the switch sits above the card');
+  await page.locator('.reply').last().evaluate(el => el.scrollIntoView({ block: 'center' }));
+  await page.waitForTimeout(150);
+  assert.ok(await page.evaluate(() => scrollY) > 300, 'the page has scrolled');
+  const y = await top('#face');
+  assert.ok(y >= 0 && y <= 16, `the switch is pinned near the top of the screen (${y}px)`);
+  assert.equal(await top('.switch-thumb'), await top('label[for="face"]'), 'its parts stay aligned');
+  await choose(page, 'phone');
+  assert.ok(await page.locator('.reply .on-phone').isVisible(), 'and switching from there shows the other line');
+  await context.close();
+});
+
 test('switching never moves the page: both settings take the same room', async () => {
   for (const width of [320, 390, 768, 1280]) {
     const { page, context } = await open({ viewport: { width, height: 900 } });
@@ -163,7 +178,7 @@ test('switching never moves the page: both settings take the same room', async (
   }
 });
 
-test('layout holds from 320px to 1440px: no sideways scrolling, 44px touch targets, pictures in shape', async () => {
+test('layout holds from 280px to 1440px: no sideways scrolling, 44px touch targets, pictures in shape', async () => {
   for (const width of WIDTHS) {
     const { page, context } = await open({ viewport: { width, height: 900 } });
     const m = await page.evaluate(() => {

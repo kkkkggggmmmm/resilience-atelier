@@ -17,7 +17,7 @@ python3.13 -m venv .venv && . .venv/bin/activate
 pip install -r tools/requirements.txt
 
 python tools/art/build.py                      # 本番の画質。4 コアの CPU で 5 分ほど
-python tools/art/build.py --width 1200 --samples 16 --work /tmp/draft --out /tmp/draft/out   # 下書き。20 秒ほど
+python tools/art/build.py --width 1200 --samples 16 --work /tmp/draft --out /tmp/draft/out   # 下書き。1 分以内
 ```
 
 GPU は不要です。途中の描画結果は `build/art/` に置かれます（Git には入れません）。
