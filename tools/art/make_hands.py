@@ -40,11 +40,11 @@ POSES = {
     },
     # lying relaxed on the desk
     'rest': {
-        'finger2-1.R': (9, 0, 4), 'finger2-2.R': (16, 0, 0), 'finger2-3.R': (8, 0, 0),
-        'finger3-1.R': (10, 0, -5), 'finger3-2.R': (19, 0, 0), 'finger3-3.R': (9, 0, 0),
-        'finger4-1.R': (12, 0, -10), 'finger4-2.R': (22, 0, 0), 'finger4-3.R': (10, 0, 0),
-        'finger5-1.R': (15, 0, -9), 'finger5-2.R': (24, 0, 0), 'finger5-3.R': (12, 0, 0),
-        'finger1-1.R': (10, 0, 4), 'finger1-2.R': (6, 0, 0), 'finger1-3.R': (8, 0, 0),
+        'finger2-1.R': (9, 0, 7), 'finger2-2.R': (16, 0, 0), 'finger2-3.R': (8, 0, 0),
+        'finger3-1.R': (10, 0, -7), 'finger3-2.R': (19, 0, 0), 'finger3-3.R': (9, 0, 0),
+        'finger4-1.R': (12, 0, -14), 'finger4-2.R': (22, 0, 0), 'finger4-3.R': (10, 0, 0),
+        'finger5-1.R': (15, 0, -15), 'finger5-2.R': (24, 0, 0), 'finger5-3.R': (12, 0, 0),
+        'finger1-1.R': (22, 0, 2), 'finger1-2.R': (8, 0, 0), 'finger1-3.R': (12, 0, 0),
     },
 }
 # Where the pencil sits in the gripping hand (hand space, metres): its point and its direction.

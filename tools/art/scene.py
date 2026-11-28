@@ -21,7 +21,7 @@ import bpy
 import bmesh
 import numpy as np
 from mathutils import Matrix, Vector
-from PIL import Image, ImageDraw
+from PIL import Image, ImageDraw, ImageFilter
 
 R = math.radians
 LIGHT = (0.52, 0.34, -0.78)      # from behind the reader's left shoulder, so shadows leave the form clear
@@ -211,6 +211,11 @@ def phone_screen_texture(scale=10):
         t = y / H
         c = tuple(int(a + (b - a) * t) for a, b in zip((226, 240, 232), (201, 224, 213)))
         d.line([0, y, W, y], fill=c)
+    sheen = Image.new('L', (W, H), 0)                    # light falling across the glass
+    ImageDraw.Draw(sheen).polygon([(int(W * 0.50), 0), (int(W * 0.86), 0), (int(W * 0.30), H), (0, H), (0, int(H * 0.86))],
+                                  fill=38)
+    im.paste(Image.new('RGB', (W, H), '#f4faf6'), mask=sheen.filter(ImageFilter.GaussianBlur(W * 0.05)))
+    d = ImageDraw.Draw(im)
     cx = w_mm / 2
     d.rounded_rectangle([mm(cx - 9), mm(4.2), mm(cx + 9), mm(6.6)], radius=mm(1.2), fill='#9db9ac')
     # the other person
@@ -226,7 +231,8 @@ def phone_screen_texture(scale=10):
                             radius=mm(1.25), fill='#3f6a5b')
     # mute, hang up, speaker: three round buttons as on any call screen
     for dx in (-21.5, 21.5):
-        d.ellipse([mm(cx + dx - 7), mm(110.5), mm(cx + dx + 7), mm(124.5)], fill='#b9d2c6')
+        d.ellipse([mm(cx + dx - 7), mm(110.5), mm(cx + dx + 7), mm(124.5)], fill='#a3c3b4')
+        d.ellipse([mm(cx + dx - 2.6), mm(114.9), mm(cx + dx + 2.6), mm(120.1)], fill='#e6f1eb')
     d.ellipse([mm(cx - 9.5), mm(108), mm(cx + 9.5), mm(127)], fill='#c8694a')
     # a telephone receiver lying face down: the usual sign for ending a call
     d.arc([mm(cx - 6.2), mm(114.6), mm(cx + 6.2), mm(124.6)], 198, 342, fill='#fbeee6', width=mm(2.5))
@@ -396,18 +402,18 @@ def load_hand(name, pose, skin, sleeve_mat, side=1, sleeve_len=0.46):
         return Vector(along * dist + side_v * wobble + up * (0.004 + wobble * 0.5)), radius
 
     # the cloth gathers into a few soft folds on its way to the elbow
-    stops = [station(0.030, 0.0300), station(0.027, 0.0372), station(0.034, 0.0392)]
-    folds = ((0.058, 0.0428, 0.0020), (0.072, 0.0398, -0.0010), (0.094, 0.0452, -0.0026), (0.110, 0.0420, 0.0006),
-             (0.138, 0.0486, 0.0024), (0.156, 0.0452, -0.0008), (0.190, 0.0520, -0.0022), (0.212, 0.0492, 0.0010),
-             (0.250, 0.0548, 0.0016), (0.300, 0.0555, 0.0))
-    stops += [station(*f) for f in folds] + [station(sleeve_len, 0.0600)]
+    stops = [station(0.024, 0.0290), station(0.021, 0.0352), station(0.028, 0.0370)]
+    folds = ((0.054, 0.0402, 0.0018), (0.068, 0.0378, -0.0010), (0.090, 0.0428, -0.0022), (0.106, 0.0400, 0.0006),
+             (0.134, 0.0458, 0.0020), (0.152, 0.0430, -0.0008), (0.186, 0.0490, -0.0018), (0.208, 0.0466, 0.0010),
+             (0.250, 0.0520, 0.0014), (0.300, 0.0530, 0.0))
+    stops += [station(*f) for f in folds] + [station(sleeve_len, 0.0570)]
     bm = sweep([p for p, _ in stops], [r for _, r in stops], up, ring=36, sub=6, flat=0.80,
                round_tip=False, round_base=False)
     sl = new_object(name + '.sleeve', bm, sleeve_mat)
     register(sl, 'cloth', group=name + '.sleeve')
     sl.parent = root
-    cuff = [station(0.018, 0.0290), station(0.0145, 0.0375), station(0.021, 0.0398), station(0.034, 0.0410),
-            station(0.047, 0.0414), station(0.050, 0.0390)]
+    cuff = [station(0.010, 0.0280), station(0.0065, 0.0352), station(0.013, 0.0374), station(0.027, 0.0386),
+            station(0.041, 0.0390), station(0.044, 0.0368)]
     bm = sweep([p for p, _ in cuff], [r for _, r in cuff], up, ring=32, sub=6, flat=0.80,
                round_tip=False, round_base=False)
     cf = new_object(name + '.cuff', bm, sleeve_mat)
@@ -557,7 +563,7 @@ def build(variant):
     # the reader's left hand, resting on the near corner of the form
     you, doc = load_hand('you', 'rest', skin, green, side=-1)
     rot, lift = settle_rest(doc, yaw=46, roll=-6)
-    you.matrix_world = Matrix.Translation((-0.208, -0.204, lift + 0.0008)) @ rot
+    you.matrix_world = Matrix.Translation((-0.222, -0.214, lift + 0.0008)) @ rot
 
     if variant == 'face':
         # the colleague's right hand, reaching across from the far side of the desk; the pencil is
@@ -573,12 +579,12 @@ def build(variant):
         pencil.matrix_world = hand.matrix_world @ pencil_local
     else:
         phone = build_phone(matte('phone_case', '#3b4f49'), pil_to_image('call', phone_screen_texture()))
-        phone.matrix_world = Matrix.Translation((0.127, -0.006, 0.0012)) @ Matrix.Rotation(R(-8), 4, 'Z')
+        phone.matrix_world = Matrix.Translation((0.141, -0.008, 0.0012)) @ Matrix.Rotation(R(-8), 4, 'Z')
 
     # light: a window up and to the left, plus soft sky
     sun = bpy.data.objects.new('sun', bpy.data.lights.new('sun', 'SUN'))
     sun.data.energy = 3.2
-    sun.data.angle = R(13)
+    sun.data.angle = R(6)
     sun.data.color = (1.0, 0.95, 0.86)
     scene.collection.objects.link(sun)
     travel = Vector(LIGHT).normalized()                       # the way the light falls
