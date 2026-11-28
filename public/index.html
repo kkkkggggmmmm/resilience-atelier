@@ -3,64 +3,92 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#f6f3eb">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#fffdf7" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#1c2623" media="(prefers-color-scheme: dark)">
   <meta name="description" content="レジリエンス・アトリエの場面見本。同僚の同じひと言が、対面と電話でどう聞こえるかを見比べられます。">
   <title>確認する時間がほしい｜レジリエンス・アトリエ</title>
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="ja_JP">
+  <meta property="og:site_name" content="レジリエンス・アトリエ">
+  <meta property="og:title" content="確認する時間がほしい｜レジリエンス・アトリエ">
+  <meta property="og:description" content="レジリエンス・アトリエの場面見本。同僚の同じひと言が、対面と電話でどう聞こえるかを見比べられます。">
+  <link rel="icon" href="./favicon.ico" sizes="32x32">
+  <link rel="icon" href="./icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="./apple-touch-icon.png">
   <link rel="stylesheet" href="./style.css">
 </head>
 <body>
   <a class="skip" href="#scene">場面へ移動</a>
   <header class="bar">
     <div class="wrap mast">
-      <div class="brand"><span class="pages" aria-hidden="true"></span>レジリエンス・アトリエ</div>
+      <div class="brand">
+        <svg class="mark" viewBox="0 0 32 32" width="28" height="28" aria-hidden="true" focusable="false">
+          <rect class="mark-back" x="4.5" y="7.5" width="15" height="19" rx="2.2" transform="rotate(-13 12 17)"/>
+          <rect class="mark-front" x="11.5" y="6" width="15.5" height="19.5" rx="2.2"/>
+        </svg>レジリエンス・アトリエ
+      </div>
       <a href="#about">この見本について</a>
     </div>
   </header>
   <main class="wrap" id="main">
     <div class="intro">
       <p class="kind"><span aria-hidden="true"></span>職場の場面見本</p>
-      <h1>確認する時間がほしい</h1>
-      <p class="lead">同僚のひと言は同じ。机を囲んでいる時と、電話で話す時で、何が変わるでしょう。</p>
+      <h1>確認する<wbr>時間が<wbr>ほしい</h1>
+      <p class="lead">同僚の<wbr>ひと言は<wbr>同じ。<wbr>机を<wbr>囲んでいる<wbr>時と、<wbr>電話で<wbr>話す<wbr>時で、<wbr>何が<wbr>変わるでしょう。</p>
     </div>
     <fieldset id="scene">
       <legend>場面を切り替える</legend>
-      <input class="switch-native" type="radio" name="setting" id="face" checked>
-      <label class="switch-label" for="face">対面</label>
-      <input class="switch-native" type="radio" name="setting" id="phone">
-      <label class="switch-label" for="phone">電話</label>
-      <div class="spread">
-        <figure class="image-panel">
-          <div class="picture in-person">
-            <img src="./office.webp" width="1400" height="788" alt="同僚が鉛筆で、机の上の書類の一か所を指している。">
-          </div>
-          <div class="picture on-phone call-art" aria-hidden="true">
-            <div class="phone-body"><i></i><span class="wave"><b></b><b></b><b></b><b></b><b></b><b></b><b></b></span></div>
-          </div>
-          <figcaption>
-            <span class="in-person"><strong>机を囲んで</strong>同僚が鉛筆で指した欄が見えます。</span>
-            <span class="on-phone"><strong>電話越しに</strong>相手が指した欄は見えません。</span>
-          </figcaption>
-        </figure>
-        <section class="words" aria-label="架空のやりとり">
-          <h2>同僚のひと言</h2>
-          <blockquote>「この日付、確認できますか。」</blockquote>
-          <div class="reply"><h3>確認の時間を頼むなら</h3><p>「確認して、午後にお返事します。」</p></div>
-          <div class="reply"><h3>欄を確かめるなら</h3><p class="in-person">「どの日付か、もう一度教えてください。」</p><p class="on-phone">「どの欄か、読み上げてもらえますか。」</p></div>
-        </section>
+      <div class="deck">
+        <input class="switch-native" type="radio" name="setting" id="face" checked>
+        <input class="switch-native" type="radio" name="setting" id="phone">
+        <span class="switch-thumb" aria-hidden="true"></span>
+        <label class="switch-label" for="face">対面</label>
+        <label class="switch-label" for="phone">電話</label>
+        <div class="spread">
+          <figure class="image-panel">
+            <div class="stage">
+              <picture class="in-person">
+                <source type="image/avif" srcset="./img/desk-face-640.avif 640w, ./img/desk-face-960.avif 960w, ./img/desk-face-1280.avif 1280w, ./img/desk-face-1920.avif 1920w" sizes="(min-width: 48.0625rem) min(36rem, 53vw), min(37rem, calc(100vw - 2rem))">
+                <img src="./img/desk-face-1280.webp" srcset="./img/desk-face-640.webp 640w, ./img/desk-face-960.webp 960w, ./img/desk-face-1280.webp 1280w, ./img/desk-face-1920.webp 1920w" sizes="(min-width: 48.0625rem) min(36rem, 53vw), min(37rem, calc(100vw - 2rem))" width="1280" height="1024" alt="同僚が鉛筆で、机の上の書類の一か所を指している。" decoding="async" fetchpriority="high">
+              </picture>
+              <picture class="on-phone">
+                <source type="image/avif" srcset="./img/desk-phone-640.avif 640w, ./img/desk-phone-960.avif 960w, ./img/desk-phone-1280.avif 1280w, ./img/desk-phone-1920.avif 1920w" sizes="(min-width: 48.0625rem) min(36rem, 53vw), min(37rem, calc(100vw - 2rem))">
+                <img src="./img/desk-phone-1280.webp" srcset="./img/desk-phone-640.webp 640w, ./img/desk-phone-960.webp 960w, ./img/desk-phone-1280.webp 1280w, ./img/desk-phone-1920.webp 1920w" sizes="(min-width: 48.0625rem) min(36rem, 53vw), min(37rem, calc(100vw - 2rem))" width="1280" height="1024" alt="同じ机の同じ書類。そばに通話中の電話があるだけで、欄を指す手はない。" decoding="async" fetchpriority="low">
+              </picture>
+            </div>
+            <figcaption class="swap">
+              <span class="in-person"><strong>机を囲んで</strong>同僚が<wbr>鉛筆で<wbr>指した欄が<wbr>見えます。</span>
+              <span class="on-phone"><strong>電話越しに</strong>相手が<wbr>指した欄は<wbr>見えません。</span>
+            </figcaption>
+          </figure>
+          <section class="words" aria-label="架空のやりとり">
+            <h2>同僚のひと言</h2>
+            <blockquote>「この日付、<wbr>確認できますか。」</blockquote>
+            <div class="reply"><h3>確認の時間を頼むなら</h3><p>「確認して、<wbr>午後に<wbr>お返事します。」</p></div>
+            <div class="reply">
+              <h3>欄を確かめるなら</h3>
+              <div class="swap">
+                <p class="in-person"><span class="chip">対面</span>「どの日付か、<wbr>もう一度<wbr>教えてください。」</p>
+                <p class="on-phone"><span class="chip">電話</span>「どの欄か、<wbr>読み上げて<wbr>もらえますか。」</p>
+              </div>
+            </div>
+          </section>
+        </div>
       </div>
     </fieldset>
     <details class="layers">
-      <summary>この場面で分かっていること</summary>
+      <summary>この場面で<wbr>分かっていること</summary>
       <dl>
-        <div><dt>起きたこと</dt><dd>書類の日付について尋ねられました。</dd></div>
-        <div><dt>本人の受け取り</dt><dd>本人は「責められた気がした」と振り返ります。</dd></div>
-        <div><dt>まだ分からないこと</dt><dd>同僚の意図と、時間を頼んだあとの相手の返事は未確認です。</dd></div>
+        <div class="seen"><dt>起きたこと</dt><dd>書類の<wbr>日付について<wbr>尋ねられました。</dd></div>
+        <div class="felt"><dt>本人の受け取り</dt><dd>本人は<wbr>「責められた<wbr>気がした」と<wbr>振り返ります。</dd></div>
+        <div class="open"><dt>まだ分からないこと</dt><dd>同僚の<wbr>意図と、<wbr>時間を<wbr>頼んだあとの<wbr>相手の返事は<wbr>未確認です。</dd></div>
       </dl>
     </details>
   </main>
   <footer class="wrap foot" id="about" tabindex="-1">
     <h2>この見本について</h2>
-    <p>日本語を使う成人に向けた、架空の一場面です。レジリエンス・アトリエでの場面の見せ方を紹介しています。入力や登録は不要です。</p>
+    <p>日本語を使う<wbr>成人に向けた、<wbr>架空の<wbr>一場面です。<wbr><span class="keep">レジリエンス・アトリエでの</span><wbr>場面の見せ方を<wbr>紹介しています。<wbr>入力や登録は<wbr>不要です。</p>
   </footer>
 </body>
 </html>
