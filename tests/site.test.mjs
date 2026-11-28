@@ -118,6 +118,10 @@ test('the fixed wording is unchanged', async () => {
       : (await page.locator(selector).first().evaluate(el => el.textContent)).replace(/\s+/g, '');
     assert.equal(actual, expected, selector);
   }
+  // each option is named once for screen readers, with the same word that is shown
+  for (const id of ['face', 'phone']) {
+    assert.equal(await page.locator('#' + id).getAttribute('aria-label'), FIXED_WORDING[`label[for="${id}"]`], `${id} name`);
+  }
   const alts = await page.locator('.stage img').evaluateAll(els => els.map(e => e.alt));
   assert.equal(alts[0], '同僚が鉛筆で、机の上の書類の一か所を指している。');
   assert.equal(alts[1], '同じ机の同じ書類。そばに通話中の電話があるだけで、欄を指す手はない。');
@@ -142,6 +146,8 @@ test('the switch works by keyboard and shows exactly one setting to sight and to
   assert.equal(await page.evaluate(() => document.querySelector('input:checked').id), 'phone');
   assert.deepEqual(await shown(), { 'in-person': ['hidden', 'hidden', 'hidden'], 'on-phone': ['visible', 'visible', 'visible'] });
   const tree = await page.locator('#scene').ariaSnapshot();
+  assert.match(tree, /radio "対面"\n\s+- radio "電話" \[checked\]/, 'two named options, the second one chosen');
+  assert.doesNotMatch(tree, /text: 対面 電話/, 'the visible labels are not read out a second time');
   assert.match(tree, /読み上げて/, 'the phone line is exposed');
   assert.doesNotMatch(tree, /もう一度/, 'the in-person line is not');
   assert.doesNotMatch(tree, /一か所を指している/, 'nor the in-person picture');

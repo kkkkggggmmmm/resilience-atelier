@@ -40,11 +40,11 @@
     <fieldset id="scene">
       <legend>場面を切り替える</legend>
       <div class="deck">
-        <input class="switch-native" type="radio" name="setting" id="face" checked>
-        <input class="switch-native" type="radio" name="setting" id="phone">
+        <input class="switch-native" type="radio" name="setting" id="face" aria-label="対面" checked>
+        <input class="switch-native" type="radio" name="setting" id="phone" aria-label="電話">
         <span class="switch-thumb" aria-hidden="true"></span>
-        <label class="switch-label" for="face">対面</label>
-        <label class="switch-label" for="phone">電話</label>
+        <label class="switch-label" for="face" aria-hidden="true">対面</label>
+        <label class="switch-label" for="phone" aria-hidden="true">電話</label>
         <div class="spread">
           <figure class="image-panel">
             <div class="stage">
@@ -78,7 +78,7 @@
       </div>
     </fieldset>
     <details class="layers">
-      <summary>この場面で<wbr>分かっていること</summary>
+      <summary><span>この場面で<wbr>分かっていること</span></summary>
       <dl>
         <div class="seen"><dt>起きたこと</dt><dd>書類の<wbr>日付について<wbr>尋ねられました。</dd></div>
         <div class="felt"><dt>本人の受け取り</dt><dd>本人は<wbr>「責められた<wbr>気がした」と<wbr>振り返ります。</dd></div>
