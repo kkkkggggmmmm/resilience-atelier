@@ -1,0 +1,249 @@
+# Task List: レジリエンス・アトリエ v2.0 — Phase 1（共通基盤＆オントロジー）
+
+- **Plan**: [tasks/plan.md](./plan.md)
+- **Specs**: [spec/capability-map.md](../spec/capability-map.md) / [spec/SPEC-shared-ontology.md](../spec/SPEC-shared-ontology.md) / [spec/SPEC-architecture-and-roadmap.md](../spec/SPEC-architecture-and-roadmap.md)
+- **Branch**: `v2/phase1`（`main` ブランチおよび `public/`・`vercel.json`・`README.md` は絶対に変更しない）
+- **Phase 1 Out of Scope（ここでは作らない）**: Phase 2 の医療者 10 症例フルコンテンツ・動的 SVG 図解・LLM プロキシ API、Phase 4 の当事者スタジオ本機能・Supabase 実接続・動画/音楽生成。
+
+---
+
+## Phase 1A: Foundation & Ontology Contract
+
+### Task 1: `v2/` ワークスペース骨格の初期化
+
+**Description:**  
+リポジトリ配下に独立した `v2/` ディレクトリを作成し、TypeScript（`strict: true`）・Vite・React・Vitest・ESLint・最小 PWA マニフェストの骨格を構築する。既存の公開職場見本（`public/`・`vercel.json`・`README.md`）には一切触れない。
+
+**Acceptance criteria:**
+- [ ] `v2/package.json` に `typecheck`、`test`、`build`、`lint` スクリプトが定義され、`cd v2 && npm install` 後にすべてエラーなく実行できる
+- [ ] `v2/tsconfig.json` で `strict: true`、`noUncheckedIndexedAccess: true`、`noImplicitOverride: true` が有効である
+- [ ] `v2/vite.config.ts` がビルド出力先を `v2/dist` に固定し、PWA 用 `manifest.webmanifest` が配置されている
+- [ ] `git diff main -- public/ vercel.json README.md` の出力が完全に空である
+
+**Verification:**
+- [ ] `npm --prefix v2 run typecheck && npm --prefix v2 run build` が終了コード 0 で通る
+- [ ] `git diff main -- public/ vercel.json README.md` が空であることを確認
+
+**Dependencies:** None
+
+**Files likely touched:**
+- `v2/package.json`
+- `v2/tsconfig.json`
+- `v2/vite.config.ts`
+- `v2/index.html`
+- `v2/public/manifest.webmanifest`
+
+**Estimated scope:** S（5 files）
+
+---
+
+### Task 2: 医療者版・共通オントロジーのドメイン型契約実装
+
+**Description:**  
+[spec/SPEC-clinician-formulation-os.md](../spec/SPEC-clinician-formulation-os.md) 第 6.3 節と [spec/SPEC-shared-ontology.md](../spec/SPEC-shared-ontology.md) 第 2〜4 節に基づき、医療者見立てモデルと共通オントロジーの厳格な TypeScript 型契約を実装する。監修済み `SharedModule` と本人専用 `PersonalResource` を判別可能な別型として定義する。
+
+**Acceptance criteria:**
+- [ ] `v2/src/clinician/model/types.ts` に `EvidenceLevel`（`L1`〜`L4`）、`FormulationLayer`（`baseline_clinical`＋`L1`〜`L5`）、`LensCard`、`InterventionMapRow`、`SyntheticCaseSummary` 型が定義されている
+- [ ] `v2/src/shared/ontology.ts` に `PatientShelf`（5 領域）、`RiskTier`（`TIER_1`〜`TIER_3`）、`LegacyLifeTheme`（8 テーマ）、`SisterAppLink`、`SharedModule`、`PersonalResource`（`origin: "personal_resource"`・`clinicianSpec` を持たない）が定義されている
+- [ ] `TIER_3_CONSULT_SAFETY_ONLY` のモジュールは型レベルでも（可能なら判別共用体または厳格型で）`allowSelfPractice: false` を表現し、実行時バリデータと整合している
+
+**Verification:**
+- [ ] `npm --prefix v2 run typecheck` がエラー 0 で通る
+- [ ] 最小の型アサーションテストで `PersonalResource` に `clinicianSpec` を渡せないことを確認
+
+**Dependencies:** Task 1
+
+**Files likely touched:**
+- `v2/src/clinician/model/types.ts`
+- `v2/src/shared/ontology.ts`
+- `v2/tests/shared/types.test.ts`
+
+**Estimated scope:** S（3 files）
+
+---
+
+### Task 3: オントロジー自動検証エンジン（6 大違反検知ルール）の TDD 実装
+
+**Description:**  
+[spec/SPEC-shared-ontology.md](../spec/SPEC-shared-ontology.md) 第 6.3 節の 6 つの自動違反検知ルールをテスト駆動（失敗テスト先行 → 実装 → グリーン）で構築する。違反時はどのモジュール ID・どのルールに違反したかが人間と CI で即座に特定できる構造化エラー配列を返す。
+
+**Acceptance criteria:**
+- [ ] ルール 1〜6 すべてを検証する関数群（`validateModules`, `validateSisterAppLink`, `validateInterventionMapRefs`, `validatePersonalResourceBoundary` 等）が `v2/src/shared/validators.ts` に実装されている：
+  1. `TIER_3_CONSULT_SAFETY_ONLY` かつ `patientCopy.allowSelfPractice === true` → Error
+  2. `TIER_2_CONDITIONAL_SKILL` かつ `whenNotToUse` または `alternatives` が空 → Error
+  3. `clinicianSpec.evidenceLevel` が `L3`/`L4` かつ `patientCopy` に禁止断定表現辞書の一致語が含まれる → Error
+  4. `sisterApps[].launchUrl` または `topicSlug` に許可リスト外のクエリ・個人パラメータ（`uid`, `token`, `note`, `card` 等）や不正プロトコルが含まれる → Error
+  5. 医療者介入マップが未登録の `moduleId`／`appId` を参照、または重篤症例（`C-03`, `C-06`, `C-10`）の第一優先モジュールが `TIER_3` 以外 → Error
+  6. `PersonalResource` に `clinicianSpec` 混入、または外部送信ペイロードビルダーへ渡された場合 → Error
+- [ ] 各ルールについて「違反データで確実に Error を返すテスト」と「正常データでエラー 0 件になるテスト」が `v2/tests/shared/ontology.test.ts` に揃っている
+
+**Verification:**
+- [ ] `npm --prefix v2 run test -- tests/shared/ontology.test.ts` が全件 PASS
+- [ ] `npm --prefix v2 run typecheck` がエラー 0 で通る
+
+**Dependencies:** Task 2
+
+**Files likely touched:**
+- `v2/src/shared/validators.ts`
+- `v2/tests/shared/ontology.test.ts`
+
+**Estimated scope:** M（2 files・ロジック密度高）
+
+---
+
+## Checkpoint 1: Core Types & Validators
+- [ ] `npm --prefix v2 run typecheck` PASS
+- [ ] `npm --prefix v2 run test` PASS（6 大違反検知ルールすべてが異常系・正常系ともに検証済み）
+- [ ] `git diff main -- public/ vercel.json README.md` が空
+- [ ] 実装内容に `@ts-ignore` やテストスキップがないことを確認
+
+---
+
+## Phase 1B: Seed Data & Validation CLI
+
+### Task 4: 初期シードデータの整備（既存資産互換 ＋ `TIER_3` 規範モジュール）
+
+**Description:**  
+現行 0.4.0 の 12 行動カード（`pause`, `one-question`, `describe`, `ask-wish`, `make-rest`, `short-visit`, `sound-seat`, `ask-line`, `company`, `compare`, `reschedule`, `support`）および 4 教材（`facts`, `fit`, `cost`, `medication`）、8 生活テーマの逆引き互換を保持しつつ、医療者版 V1 10 症例（特に `TIER_3` の精神病水準うつ・双極/統合失調症相談・器質性身体鑑別相談・安全境界支援）から参照できる初期 `SharedModule` 群、姉妹アプリレジストリ、禁止断定表現辞書を JSON で整備する。
+
+**Acceptance criteria:**
+- [ ] `v2/data/shared/forbidden-phrases.json` に `L3`/`L4`・`TIER_3` 向け禁止断定表現（例：「必ず治る」「原因はセロトニン不足」「薬をやめてよい」「自己診断できる」等）が整理されている
+- [ ] `v2/data/shared/sister-apps.json` に `mi-practice`（医療者向け）と `sleep-atelier`（当事者／医療者参照）が `launchUrl: undefined`（未稼働時はリンク無効・参照ラベルのみ表示）および明確な `boundaryNotice` 付きで登録されている
+- [ ] `v2/data/shared/modules.json` が全 5 つの `PatientShelf`、全 8 つの `LegacyLifeTheme`、現行 12 カード ID 全件の逆引きを網羅し、`TIER_1`・`TIER_2`・`TIER_3`（精神病水準うつ相談、器質性疾患受診相談、安全境界・緊急支援、薬と暮らしの相談）をすべて含む
+- [ ] 全モジュールの `reviewStatus.medicalReview` が `"NOT_RUN"`、`readerCheck` が `"NOT_RUN"` として正直に記録されている（未実施を承認済みにしない）
+
+**Verification:**
+- [ ] JSON パースエラーがなく、次タスクの `validate:ontology` で全件エラー 0 で通過する
+
+**Dependencies:** Task 3
+
+**Files likely touched:**
+- `v2/data/shared/forbidden-phrases.json`
+- `v2/data/shared/sister-apps.json`
+- `v2/data/shared/modules.json`
+
+**Estimated scope:** M（3 files）
+
+---
+
+### Task 5: `validate:ontology` CLI スクリプト実装とフィクスチャ検証
+
+**Description:**  
+`v2/data/shared/` の実データを読み込み、`v2/src/shared/validators.ts` で一括検証する CLI スクリプトを作成し、`v2/package.json` の `npm run validate:ontology`（および `validate:all` の土台）へ配線する。
+
+**Acceptance criteria:**
+- [ ] `npm --prefix v2 run validate:ontology` が `v2/data/shared/modules.json`・`sister-apps.json`・`forbidden-phrases.json` を検証し、正常時は検証件数サマリーを表示して終了コード 0 で終了する
+- [ ] 既存 12 カード ID 全件と 8 生活テーマ全件がシードデータにカバーされていることも CLI 内で検査する
+- [ ] 意図的な違反フィクスチャを与えた場合、終了コード 1（non-zero）で失敗し、違反ルール名と対象 `moduleId` を標準エラー出力へ明示することを自動テストで確認済み
+
+**Verification:**
+- [ ] `npm --prefix v2 run validate:ontology` が終了コード 0 で通る
+- [ ] `npm --prefix v2 run test -- tests/shared/validate-cli.test.ts` が PASS
+
+**Dependencies:** Task 4
+
+**Files likely touched:**
+- `v2/scripts/validate-ontology.ts`
+- `v2/package.json`
+- `v2/tests/shared/validate-cli.test.ts`
+
+**Estimated scope:** S（3 files）
+
+---
+
+## Checkpoint 2: Seed Data & Validation CLI
+- [ ] `npm --prefix v2 run validate:ontology` がシードデータ全件をエラー 0 で通過
+- [ ] 既存 12 カード ID・8 生活テーマ・`TIER_1`〜`TIER_3`・`mi-practice`/`sleep-atelier` の整合が確認済み
+- [ ] すべての `reviewStatus` が未実施（`NOT_RUN`）のまま誠実に保持されている
+
+---
+
+## Phase 1C: Adapters, Boundary Enforcement & Minimal PWA Shell
+
+### Task 6: Capacitor 対応 `adapters/` 基盤と Web Crypto E2E 暗号化アダプタ実装
+
+**Description:**  
+[spec/SPEC-architecture-and-roadmap.md](../spec/SPEC-architecture-and-roadmap.md) 第 2.1 節・第 3 節に従い、ブラウザ依存 API を隔離する 5 つのアダプタ（`storageAdapter`, `cryptoAdapter`, `mediaAdapter`, `externalLinkAdapter`, `notificationAdapter`）を実装する。特に `cryptoAdapter` は Web Crypto API（PBKDF2-SHA256 ＋ AES-GCM-256）によるクライアント側 E2E 暗号化のラウンドトリップと改ざん・誤鍵検知を実装し、`notificationAdapter` はデフォルト完全オフを強制する。
+
+**Acceptance criteria:**
+- [ ] `v2/src/adapters/cryptoAdapter.ts` がランダム salt／IV 付きで任意 JSON を暗号化・復号でき、誤ったパスフレーズ／リカバリキーや暗号文改ざん時に確実に例外または `Err` を返す
+- [ ] `v2/src/adapters/storageAdapter.ts` がローカル保存・取得・個別削除・全削除を提供し、保存不可環境でもクラッシュせず `unavailable` 結果を返す
+- [ ] `v2/src/adapters/externalLinkAdapter.ts` が `tel:` 番号サニタイズと姉妹アプリ疎結合ディープリンク（`topicSlug` 以外の一切のクエリ付与禁止）を強制する
+- [ ] `v2/src/adapters/notificationAdapter.ts` は初期状態 `enabled: false`（デフォルトオフ）であり、明示オプトインなしに通知をスケジュールしない
+- [ ] `v2/src/adapters/mediaAdapter.ts` が `prefers-reduced-motion` の検知とデフォルト無音再生の制御契約を提供する
+
+**Verification:**
+- [ ] `npm --prefix v2 run test -- tests/adapters/adapters.test.ts` が暗号化・誤鍵・改ざん・URL 汚染遮断・通知デフォルトオフ含め全件 PASS
+
+**Dependencies:** Task 2
+
+**Files likely touched:**
+- `v2/src/adapters/cryptoAdapter.ts`
+- `v2/src/adapters/storageAdapter.ts`
+- `v2/src/adapters/externalLinkAdapter.ts`
+- `v2/src/adapters/notificationAdapter.ts`
+- `v2/src/adapters/mediaAdapter.ts`
+
+**Estimated scope:** M（5 files ＋ テストは `v2/tests/adapters/adapters.test.ts`）
+
+---
+
+### Task 7: 医療者版 ⇔ 当事者版のデータ完全非接続ルール強制（ESLint ＋ 構造テスト）
+
+**Description:**  
+医療者版（`v2/src/clinician/**`）から当事者版（`v2/src/patient/**`）および当事者用ローカルストレージ・暗号化同期・`PersonalResource` ストアへの依存を、ESLint ルールと自動構造テストの二重で機械的に禁止する。
+
+**Acceptance criteria:**
+- [ ] `v2/eslint.config.js` に `v2/src/clinician/**` からの `**/patient/**`・`**/storageAdapter*`・`**/cryptoAdapter*` import をエラーにする `no-restricted-imports` 相当のルールが設定されている
+- [ ] `v2/tests/shared/boundary.test.ts` が `v2/src/clinician/` 配下の全 `.ts`/`.tsx` ファイルを走査し、禁止 import および `localStorage`/`indexedDB` への直接アクセスが 0 件であることを検査する（違反サンプルを検出できることも検証）
+
+**Verification:**
+- [ ] `npm --prefix v2 run lint` がエラー 0 で通る
+- [ ] `npm --prefix v2 run test -- tests/shared/boundary.test.ts` が PASS
+
+**Dependencies:** Task 1, Task 6
+
+**Files likely touched:**
+- `v2/eslint.config.js`
+- `v2/tests/shared/boundary.test.ts`
+
+**Estimated scope:** S（2 files）
+
+---
+
+### Task 8: 最小 PWA シェル起動確認（支援先 119/110 折り返し防止含む）と Phase 1 統合検証
+
+**Description:**  
+Phase 1 の土台がブラウザ上で実動することを証明する最小の垂直スライス UI シェルを `v2/src/` に構築する。含めるのは①現行 0.4.0 の「紙と森」の視覚基盤、②ヘッダーの当事者／医療者 1 タップ切替、③医療者画面上部の穏やかな領域標識（「医療者・支援者向けの検討教材です。当事者用の画面へ戻る」）、④全画面から 1 操作で開ける `支援先` 画面（`119`・`110` が狭幅 `320px`/`390px` でも絶対に 2 行折り返ししない `white-space: nowrap; flex: none` 適用済み）、⑤オントロジー読み込み確認用の最小プレースホルダのみ（Phase 2/4 の機能は作らない）。
+
+**Acceptance criteria:**
+- [ ] `v2/` のアプリが `npm --prefix v2 run build` でエラーなくビルドでき、`v2/dist/index.html` が生成される
+- [ ] 当事者／医療者の 1 タップ切替、医療者モード時の領域標識と戻りボタン、全画面からの `支援先` 1 操作遷移がレンダリングテストまたはスモークテストで検証されている
+- [ ] 支援先画面の緊急番号スタイルに `white-space: nowrap; flex-shrink: 0` が適用され、狭幅でも `110`/`119` が分断されないことが CSS ルール・テストで確認されている
+- [ ] `v2/package.json` に `validate:all`（現時点は `validate:ontology` を呼び出す）が整備され、`typecheck` / `lint` / `validate:all` / `test` / `build` がすべて連続して PASS する
+
+**Verification:**
+- [ ] `npm --prefix v2 run typecheck && npm --prefix v2 run lint && npm --prefix v2 run validate:all && npm --prefix v2 run test && npm --prefix v2 run build` が全件 PASS
+- [ ] `git diff main -- public/ vercel.json README.md` が完全に空であることを確認
+
+**Dependencies:** Task 5, Task 6, Task 7
+
+**Files likely touched:**
+- `v2/src/main.tsx`
+- `v2/src/App.tsx`
+- `v2/src/styles/base.css`
+- `v2/tests/shell.test.tsx`
+- `v2/package.json`
+
+**Estimated scope:** M（5 files）
+
+---
+
+## Checkpoint 3: Phase 1 Complete（人間レビュー・Phase 2 着手ゲート）
+- [ ] `npm --prefix v2 run typecheck` PASS
+- [ ] `npm --prefix v2 run lint` PASS
+- [ ] `npm --prefix v2 run validate:all` PASS
+- [ ] `npm --prefix v2 run test` PASS（全ユニット・境界・暗号化・CLI・シェルテスト）
+- [ ] `npm --prefix v2 run build` PASS（`v2/dist/` 正常生成）
+- [ ] `git diff main -- public/ vercel.json README.md` が完全に空（公開職場見本無傷）
+- [ ] 本チェックポイント完了時点で実装を止め、成果・テスト実測・残課題を人間へ報告して Phase 2 承認を待つ
