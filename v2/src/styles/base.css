@@ -1,0 +1,10 @@
+:root {
+  color-scheme: light;
+  --paper: #f6f3eb;
+  --page: #fffdf7;
+  --ink: #212f2c;
+  --green: #1d5244;
+  font-family: "Hiragino Sans", "Yu Gothic Medium", "Yu Gothic", Meiryo, "Noto Sans CJK JP", "Noto Sans JP", system-ui, sans-serif;
+}
+body { margin: 0; background: var(--paper); color: var(--ink); }
+.shell { padding: 1rem; }

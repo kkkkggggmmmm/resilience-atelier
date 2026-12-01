@@ -15,14 +15,21 @@
 リポジトリ配下に独立した `v2/` ディレクトリを作成し、TypeScript（`strict: true`）・Vite・React・Vitest・ESLint・最小 PWA マニフェストの骨格を構築する。既存の公開職場見本（`public/`・`vercel.json`・`README.md`）には一切触れない。
 
 **Acceptance criteria:**
-- [ ] `v2/package.json` に `typecheck`、`test`、`build`、`lint` スクリプトが定義され、`cd v2 && npm install` 後にすべてエラーなく実行できる
-- [ ] `v2/tsconfig.json` で `strict: true`、`noUncheckedIndexedAccess: true`、`noImplicitOverride: true` が有効である
-- [ ] `v2/vite.config.ts` がビルド出力先を `v2/dist` に固定し、PWA 用 `manifest.webmanifest` が配置されている
-- [ ] `git diff main -- public/ vercel.json README.md` の出力が完全に空である
+- [x] `v2/package.json` に `typecheck`、`test`、`build`、`lint` スクリプトが定義され、`cd v2 && npm install` 後にすべてエラーなく実行できる
+- [x] `v2/tsconfig.json` で `strict: true`、`noUncheckedIndexedAccess: true`、`noImplicitOverride: true` が有効である
+- [x] `v2/vite.config.ts` がビルド出力先を `v2/dist` に固定し、PWA 用 `manifest.webmanifest` が配置されている
+- [x] `git diff main -- public/ vercel.json README.md` の出力が完全に空である
 
 **Verification:**
-- [ ] `npm --prefix v2 run typecheck && npm --prefix v2 run build` が終了コード 0 で通る
-- [ ] `git diff main -- public/ vercel.json README.md` が空であることを確認
+- [x] `npm --prefix v2 run typecheck && npm --prefix v2 run build` が終了コード 0 で通る
+- [x] `git diff main -- public/ vercel.json README.md` が空であることを確認
+
+**検証結果メモ（2026-12-01 実測）:**
+- 先行テスト `v2/tests/workspace.test.ts`：設定ファイル作成前は 5 件中 4 件が失敗 → 作成後 5/5 PASS。
+- `npm --prefix v2 run typecheck && npm --prefix v2 run build`：終了コード 0。`v2/dist/index.html`・`manifest.webmanifest`・`icons/`・`assets/` を生成（ソースマップなし）。
+- `npm --prefix v2 run lint`（警告も 0 件必須）・`npm --prefix v2 run test`：終了コード 0。
+- `git diff main -- public/ vercel.json README.md`：出力 0 バイト。
+- 補足：型検査は 3 系統（`tsconfig.json`＝ブラウザ用 `src/`、`tsconfig.test.json`＝テスト、`tsconfig.node.json`＝スクリプトと設定）に分け、`src/` では Node.js 専用の型を使えないようにした。npm 10.9.9 は新規の依存解決中に内部エラー（`Cannot read properties of null (reading 'edgesOut')`）で止まるため、`package-lock.json` は npm 11.6.2 で生成した。npm 10 でもこの lockfile からの `npm ci`／`npm install` は正常に完了し、lockfile も書き換わらないことを確認済み。
 
 **Dependencies:** None
 
