@@ -50,13 +50,19 @@
 [spec/SPEC-clinician-formulation-os.md](../spec/SPEC-clinician-formulation-os.md) 第 6.3 節と [spec/SPEC-shared-ontology.md](../spec/SPEC-shared-ontology.md) 第 2〜4 節に基づき、医療者見立てモデルと共通オントロジーの厳格な TypeScript 型契約を実装する。監修済み `SharedModule` と本人専用 `PersonalResource` を判別可能な別型として定義する。
 
 **Acceptance criteria:**
-- [ ] `v2/src/clinician/model/types.ts` に `EvidenceLevel`（`L1`〜`L4`）、`FormulationLayer`（`baseline_clinical`＋`L1`〜`L5`）、`LensCard`、`InterventionMapRow`、`SyntheticCaseSummary` 型が定義されている
-- [ ] `v2/src/shared/ontology.ts` に `PatientShelf`（5 領域）、`RiskTier`（`TIER_1`〜`TIER_3`）、`LegacyLifeTheme`（8 テーマ）、`SisterAppLink`、`SharedModule`、`PersonalResource`（`origin: "personal_resource"`・`clinicianSpec` を持たない）が定義されている
-- [ ] `TIER_3_CONSULT_SAFETY_ONLY` のモジュールは型レベルでも（可能なら判別共用体または厳格型で）`allowSelfPractice: false` を表現し、実行時バリデータと整合している
+- [x] `v2/src/clinician/model/types.ts` に `EvidenceLevel`（`L1`〜`L4`）、`FormulationLayer`（`baseline_clinical`＋`L1`〜`L5`）、`LensCard`、`InterventionMapRow`、`SyntheticCaseSummary` 型が定義されている
+- [x] `v2/src/shared/ontology.ts` に `PatientShelf`（5 領域）、`RiskTier`（`TIER_1`〜`TIER_3`）、`LegacyLifeTheme`（8 テーマ）、`SisterAppLink`、`SharedModule`、`PersonalResource`（`origin: "personal_resource"`・`clinicianSpec` を持たない）が定義されている
+- [x] `TIER_3_CONSULT_SAFETY_ONLY` のモジュールは型レベルでも（可能なら判別共用体または厳格型で）`allowSelfPractice: false` を表現し、実行時バリデータと整合している
 
 **Verification:**
-- [ ] `npm --prefix v2 run typecheck` がエラー 0 で通る
-- [ ] 最小の型アサーションテストで `PersonalResource` に `clinicianSpec` を渡せないことを確認
+- [x] `npm --prefix v2 run typecheck` がエラー 0 で通る
+- [x] 最小の型アサーションテストで `PersonalResource` に `clinicianSpec` を渡せないことを確認
+
+**検証結果メモ（2026-12-01 実測）:**
+- 先行テスト `v2/tests/shared/types.test.ts`：型ファイル作成前は読み込みエラーで失敗し、型検査も `Cannot find module` と未使用の `@ts-expect-error` 4 件で終了コード 2 → 作成後、型検査は終了コード 0、テストは 2 ファイル 13/13 PASS。
+- `SharedModule` は `riskTier` で見分ける判別共用体（`SelfSkillModule` | `ConsultSafetyModule`）。TIER_3 の `allowSelfPractice` は型 `false` に固定。`PersonalResource` は `clinicianSpec?: never`・`evidenceLevel?: never`・`score?: never` で混入を型で禁止。実行時の同等チェックは Task 3 のバリデータ（ルール 1・6）で行う。
+- `@ts-expect-error`（テスト内の型エラー検証のみ）を一時的に外して確認したところ、4 か所はそれぞれ「`true` は `false` に代入不可」「`clinicianSpec` の型が不整合」「`evidenceLevel` の型が不整合」「`riskTier` は `PersonalResource` にない」という、意図どおりの理由で拒否されていた。
+- 仕様への追加（要確認）：4 教材の逆引き互換のため、`SharedModule` に任意項目 `legacyMaterialIds?`（`facts`・`fit`・`cost`・`medication`）を加えた。`legacyCardIds` は仕様の `string[]` を 12 カード ID の型に絞った。姉妹アプリのレジストリ型（`SisterAppRegistry`）と、ディープリンクで許すクエリ（`from=atelier`・`topic`）の定数も同ファイルに置いた。
 
 **Dependencies:** Task 1
 
