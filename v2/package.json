@@ -15,7 +15,8 @@
     "lint": "eslint . --max-warnings 0",
     "test": "vitest run",
     "test:ontology": "vitest run tests/shared",
-    "validate:ontology": "node scripts/validate-ontology.ts"
+    "validate:ontology": "node scripts/validate-ontology.ts",
+    "validate:all": "npm run validate:ontology"
   },
   "dependencies": {
     "react": "19.3.1",

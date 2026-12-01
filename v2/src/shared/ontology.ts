@@ -16,6 +16,15 @@ export const PATIENT_SHELVES = [
 ] as const;
 export type PatientShelf = (typeof PATIENT_SHELVES)[number];
 
+/** 当事者向けの棚の名前（第 2.1 節の仮称）。 */
+export const PATIENT_SHELF_LABELS: Readonly<Record<PatientShelf, string>> = {
+  body_foundation: "身体・睡眠・栄養の土台",
+  mind_space: "思考・感情の余白",
+  relation_boundary: "対人・境界",
+  action_friction: "行動・習慣・摩擦デザイン",
+  care_safety: "治療相談・安全計画",
+};
+
 /** 3 段階のリスク区分（第 3 節）。すべてのモジュールに必須。 */
 export const RISK_TIERS = ["TIER_1_SELF_SKILL", "TIER_2_CONDITIONAL_SKILL", "TIER_3_CONSULT_SAFETY_ONLY"] as const;
 export type RiskTier = (typeof RISK_TIERS)[number];

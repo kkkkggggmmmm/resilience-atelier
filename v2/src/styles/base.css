@@ -1,10 +1,332 @@
+/* 「紙と森」の視覚基盤（現行の公開版 public/style.css と同じ色の値を使う。public/ 自体は変更しない）。 */
 :root {
   color-scheme: light;
   --paper: #f6f3eb;
   --page: #fffdf7;
   --ink: #212f2c;
+  --muted: #485851;
   --green: #1d5244;
-  font-family: "Hiragino Sans", "Yu Gothic Medium", "Yu Gothic", Meiryo, "Noto Sans CJK JP", "Noto Sans JP", system-ui, sans-serif;
+  --green-soft: #e4ece6;
+  --outline: #c9d0c3;
+  /* 緊急の番号だけに使う、落ち着いた深い赤（--page 上で約 8.5:1 のコントラスト） */
+  --urgent: #8a2a1e;
+  --serif: "Hiragino Mincho ProN", "Yu Mincho", "Noto Serif CJK JP", serif;
+  --sans: "Hiragino Sans", "Yu Gothic Medium", "Yu Gothic", Meiryo, "Noto Sans CJK JP", "Noto Sans JP", system-ui, sans-serif;
+  font-family: var(--sans);
+  line-height: 1.7;
 }
-body { margin: 0; background: var(--paper); color: var(--ink); }
-.shell { padding: 1rem; }
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+}
+
+button {
+  font: inherit;
+  cursor: pointer;
+}
+
+:focus-visible {
+  outline: 3px solid var(--green);
+  outline-offset: 2px;
+}
+
+/* 画面が変わったときにフォーカスを受ける見出しには、枠を出さない（操作できる部品ではないため）。 */
+h1[tabindex="-1"]:focus {
+  outline: none;
+}
+
+.skip-link {
+  position: absolute;
+  left: 0.5rem;
+  top: -4rem;
+  background: var(--page);
+  color: var(--green);
+  padding: 0.5rem 1rem;
+  border: 2px solid var(--green);
+  border-radius: 8px;
+  z-index: 2;
+}
+
+.skip-link:focus {
+  top: 0.5rem;
+}
+
+/* ---------------------------------------------------------------- header */
+.app-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+  padding: 0.5rem 1rem;
+  background: var(--page);
+  border-bottom: 1px solid var(--outline);
+}
+
+.brand {
+  margin: 0 auto 0 0;
+  font-family: var(--serif);
+  font-size: 1.05rem;
+}
+
+.brand-tag {
+  white-space: nowrap;
+  font-family: var(--sans);
+  font-size: 0.75rem;
+  color: var(--muted);
+  border: 1px solid var(--outline);
+  border-radius: 999px;
+  padding: 0 0.5rem;
+  margin-left: 0.25rem;
+}
+
+/* 文字を大きくしたときは、ボタンを 1 つずつの行に送る（1 文字ずつの縦書き状態にしない） */
+.view-switch {
+  display: inline-flex;
+  flex-wrap: wrap;
+  padding: 2px;
+  border: 1px solid var(--outline);
+  border-radius: 1.4rem;
+  background: var(--paper);
+}
+
+.view-switch button {
+  flex: 1 1 auto;
+  min-height: 44px;
+  padding: 0 0.9rem;
+  border: 0;
+  border-radius: 1.2rem;
+  background: transparent;
+  color: var(--ink);
+}
+
+.view-switch button[aria-pressed="true"] {
+  background: var(--green);
+  color: var(--page);
+}
+
+.support-button {
+  min-height: 44px;
+  padding: 0 1.1rem;
+  border: 2px solid var(--green);
+  border-radius: 999px;
+  background: var(--page);
+  color: var(--green);
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.support-button[aria-current="page"] {
+  background: var(--green);
+  color: var(--page);
+}
+
+/*
+ * 画面の高さに余裕があるときだけ、ヘッダー（支援先を含む）を上に固定する。
+ * 文字を大きくした環境や背の低い画面では固定せず、本文やフォーカスした部品を隠さない（WCAG 2.2 の 2.4.11）。
+ */
+@media (min-height: 40em) {
+  .app-header {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+  }
+
+  html {
+    scroll-padding-top: 10rem;
+  }
+}
+
+/* 医療者向けの画面だけに出す、穏やかな領域標識 */
+.domain-sign {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 1rem;
+  padding: 0.6rem 1rem;
+  background: var(--green-soft);
+  border-bottom: 1px solid var(--outline);
+}
+
+.domain-sign p {
+  margin: 0;
+}
+
+.domain-sign button {
+  min-height: 44px;
+  padding: 0 0.9rem;
+  border: 1px solid var(--green);
+  border-radius: 999px;
+  background: var(--page);
+  color: var(--green);
+}
+
+/* ---------------------------------------------------------------- main */
+.app-main {
+  max-width: 42rem;
+  margin: 0 auto;
+  padding: 1.5rem 1rem 3rem;
+}
+
+h1 {
+  margin: 0 0 1rem;
+  font-family: var(--serif);
+  font-size: 1.6rem;
+  line-height: 1.4;
+}
+
+h2 {
+  margin: 1.5rem 0 0.5rem;
+  font-size: 1.1rem;
+}
+
+.shelf-list {
+  padding-left: 1.25rem;
+}
+
+.ontology-status {
+  margin-top: 2rem;
+  padding: 1rem;
+  background: var(--page);
+  border: 1px solid var(--outline);
+  border-radius: 12px;
+}
+
+.ontology-status h2 {
+  margin-top: 0;
+}
+
+.ontology-status__note {
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+/* ---------------------------------------------------------------- 支援先 */
+.support-group {
+  margin: 1rem 0;
+  padding: 1rem;
+  background: var(--page);
+  border: 1px solid var(--outline);
+  border-radius: 12px;
+}
+
+.support-group h2 {
+  margin-top: 0;
+}
+
+.support-group--urgent {
+  border: 2px solid var(--urgent);
+}
+
+.support-group--urgent h2 {
+  color: var(--urgent);
+}
+
+.support-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* 幅が足りないときは、番号を縮めずに説明の下の行へ送る（文字 200% でも横にはみ出さない） */
+.support-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 0.75rem;
+  padding: 0.5rem 0;
+  border-top: 1px solid var(--outline);
+}
+
+.support-line:first-child {
+  border-top: 0;
+}
+
+/* 説明は折り返してよいが、番号は縮めない */
+.support-label {
+  flex: 1 1 8em;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* 119・110 は、どんなに狭い画面でも 2 行に分けない（現行 0.4.0 の折り返し修正を引き継ぐ） */
+.support-number {
+  flex: none;
+  white-space: nowrap;
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 4.5ch;
+  min-height: 48px;
+  padding: 0 0.75rem;
+  border: 2px solid var(--urgent);
+  border-radius: 10px;
+  color: var(--urgent);
+  font-size: 2rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.04em;
+  text-decoration: none;
+}
+
+.support-plain {
+  margin: 0;
+  padding-left: 1.25rem;
+}
+
+.support-note {
+  color: var(--muted);
+  font-size: 0.9rem;
+  margin-bottom: 0;
+}
+
+.support-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.support-actions button {
+  min-height: 44px;
+  padding: 0 1.1rem;
+  border: 1px solid var(--green);
+  border-radius: 999px;
+  background: var(--page);
+  color: var(--green);
+}
+
+.support-status:empty {
+  display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+@media print {
+  .skip-link,
+  .app-header,
+  .domain-sign,
+  .support-actions {
+    display: none;
+  }
+
+  body {
+    background: #fff;
+  }
+}

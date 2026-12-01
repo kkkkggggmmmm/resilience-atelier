@@ -276,14 +276,21 @@
 Phase 1 の土台がブラウザ上で実動することを証明する最小の垂直スライス UI シェルを `v2/src/` に構築する。含めるのは①現行 0.4.0 の「紙と森」の視覚基盤、②ヘッダーの当事者／医療者 1 タップ切替、③医療者画面上部の穏やかな領域標識（「医療者・支援者向けの検討教材です。当事者用の画面へ戻る」）、④全画面から 1 操作で開ける `支援先` 画面（`119`・`110` が狭幅 `320px`/`390px` でも絶対に 2 行折り返ししない `white-space: nowrap; flex: none` 適用済み）、⑤オントロジー読み込み確認用の最小プレースホルダのみ（Phase 2/4 の機能は作らない）。
 
 **Acceptance criteria:**
-- [ ] `v2/` のアプリが `npm --prefix v2 run build` でエラーなくビルドでき、`v2/dist/index.html` が生成される
-- [ ] 当事者／医療者の 1 タップ切替、医療者モード時の領域標識と戻りボタン、全画面からの `支援先` 1 操作遷移がレンダリングテストまたはスモークテストで検証されている
-- [ ] 支援先画面の緊急番号スタイルに `white-space: nowrap; flex-shrink: 0` が適用され、狭幅でも `110`/`119` が分断されないことが CSS ルール・テストで確認されている
-- [ ] `v2/package.json` に `validate:all`（現時点は `validate:ontology` を呼び出す）が整備され、`typecheck` / `lint` / `validate:all` / `test` / `build` がすべて連続して PASS する
+- [x] `v2/` のアプリが `npm --prefix v2 run build` でエラーなくビルドでき、`v2/dist/index.html` が生成される
+- [x] 当事者／医療者の 1 タップ切替、医療者モード時の領域標識と戻りボタン、全画面からの `支援先` 1 操作遷移がレンダリングテストまたはスモークテストで検証されている
+- [x] 支援先画面の緊急番号スタイルに `white-space: nowrap; flex-shrink: 0` が適用され、狭幅でも `110`/`119` が分断されないことが CSS ルール・テストで確認されている
+- [x] `v2/package.json` に `validate:all`（現時点は `validate:ontology` を呼び出す）が整備され、`typecheck` / `lint` / `validate:all` / `test` / `build` がすべて連続して PASS する
 
 **Verification:**
-- [ ] `npm --prefix v2 run typecheck && npm --prefix v2 run lint && npm --prefix v2 run validate:all && npm --prefix v2 run test && npm --prefix v2 run build` が全件 PASS
-- [ ] `git diff main -- public/ vercel.json README.md` が完全に空であることを確認
+- [x] `npm --prefix v2 run typecheck && npm --prefix v2 run lint && npm --prefix v2 run validate:all && npm --prefix v2 run test && npm --prefix v2 run build` が全件 PASS
+- [x] `git diff main -- public/ vercel.json README.md` が完全に空であることを確認
+
+**検証結果メモ（2026-12-01 実測）:**
+- 先行テスト `v2/tests/shell.test.tsx`（画面の描画を jsdom で確認）は実装前に 11 件すべて失敗 → 実装後 12/12 PASS（「支援先がヘッダーの最初」の 1 件を追加）。CSS の規則は `v2/tests/shell-styles.test.ts`（7 件）で確認（Vitest の jsdom 環境では CSS ファイルの中身が空になるため分けた）。連続実行（typecheck → lint → validate:all → test → build）は終了コード 0、test は 10 ファイル 245/245 PASS、`v2/dist/index.html` 生成、保護ファイル差分 0 バイト。
+- 作ったもの：`src/App.tsx`（ヘッダーの「支援先」と表示する版の 1 タップ切替、医療者向けホームの上部の領域標識「医療者・支援者向けの検討教材です。」と「当事者用の画面へ戻る」）、`src/shell/SupportScreen.tsx`（「いますぐ危ないとき」119・110 と「いつもの相談」を別見出し、印刷・戻る）、`src/shell/HomeScreens.tsx`（両ホームのプレースホルダ）、`src/shell/OntologyStatus.tsx`（3 つのデータファイルをブラウザでも同じ検査にかけ、件数と違反 0 件・医学レビュー未実施を表示）、`src/styles/base.css`（「紙と森」の色。現行の公開版と同じ値）、`src/shared/ontology.ts` の棚の名前（`PATIENT_SHELF_LABELS`、仕様第 2.1 節の仮称）、`package.json` の `validate:all`。2 つの版は表示を切り替えるだけで、保存も履歴も持たない。
+- 119・110 は外部リンクアダプタの `telHref` で作る `tel:` リンクで、`white-space: nowrap; flex: none`。幅が足りないときは番号を縮めず、番号ごと説明の下の行へ送る。
+- 実ブラウザ（Chromium）での追加確認：幅 320px・390px × 標準の文字サイズ 16px・32px（200%）と、幅 320px × 高さ 380px（拡大表示の代わり）の 5 通りで、当事者ホーム・医療者ホーム・支援先のすべてが横スクロール 0、119・110 は 1 行、画面を切り替えたあとにフォーカスした見出しが見える位置にあることを測定。途中で見つけた 3 点を修正：①文字 200% で製品名が折り返さず横スクロールが出た、②上に固定したヘッダーが画面の 4 分の 3 を占め、フォーカスした見出しを隠した（ヘッダーの固定は画面の高さに余裕があるときだけにし、画面の切り替えでは先頭から表示）、③切替ボタンが 1 文字ずつの縦並びになった（ボタン単位で折り返す）。あわせて「支援先」をヘッダーの最初（キーボードで最初に届く位置）へ移した。
+- 要確認：①支援先に載せたのは 119・110 と「主治医・信頼できる人」だけ。公的な相談窓口（`#7119` など）は番号の正確さと医学レビューが必要なため未掲載。②Service Worker（オフライン表示）と CSP（読み込み元の制限）は未実装。③実ブラウザでの確認は Chromium だけで、Safari・Firefox は未確認。Playwright は開発依存に加えていない（大きな依存の追加は事前相談の対象のため、手元での確認にとどめた）。④表示する版の選択は保存しない（再読み込みで当事者向けに戻る）。
 
 **Dependencies:** Task 5, Task 6, Task 7
 
@@ -299,10 +306,12 @@ Phase 1 の土台がブラウザ上で実動することを証明する最小の
 ---
 
 ## Checkpoint 3: Phase 1 Complete（人間レビュー・Phase 2 着手ゲート）
-- [ ] `npm --prefix v2 run typecheck` PASS
-- [ ] `npm --prefix v2 run lint` PASS
-- [ ] `npm --prefix v2 run validate:all` PASS
-- [ ] `npm --prefix v2 run test` PASS（全ユニット・境界・暗号化・CLI・シェルテスト）
-- [ ] `npm --prefix v2 run build` PASS（`v2/dist/` 正常生成）
-- [ ] `git diff main -- public/ vercel.json README.md` が完全に空（公開職場見本無傷）
-- [ ] 本チェックポイント完了時点で実装を止め、成果・テスト実測・残課題を人間へ報告して Phase 2 承認を待つ
+- [x] `npm --prefix v2 run typecheck` PASS
+- [x] `npm --prefix v2 run lint` PASS
+- [x] `npm --prefix v2 run validate:all` PASS
+- [x] `npm --prefix v2 run test` PASS（全ユニット・境界・暗号化・CLI・シェルテスト）
+- [x] `npm --prefix v2 run build` PASS（`v2/dist/` 正常生成）
+- [x] `git diff main -- public/ vercel.json README.md` が完全に空（公開職場見本無傷）
+- [ ] 本チェックポイント完了時点で実装を止め、成果・テスト実測・残課題を人間へ報告して Phase 2 承認を待つ（2026-12-01：ここで実装を停止。報告を済ませ、Phase 2 の承認待ち。push・main へのマージはしていない）
+
+**Checkpoint 3 実測（2026-12-01、コマンドを 1 つずつ実行）:** typecheck 終了コード 0／lint 終了コード 0／validate:all 終了コード 0・違反 0 件（モジュール 15 件＝TIER_1 9・TIER_2 2・TIER_3 4、棚 5/5、生活テーマ 8/8、現行カード 12/12、教材 4/4、医学レビュー・読者確認とも NOT_RUN 15/15）／test 10 ファイル 245/245 PASS（adapters 61・boundary 18・ontology 68・parse 27・seed-data 16・types 8・validate-cli 23・shell-styles 7・shell 12・workspace 5）／build 終了コード 0（`v2/dist/index.html` 生成）／保護ファイル差分 0 バイト／`@ts-ignore`・`@ts-nocheck`・`eslint-disable`・`.skip(`・`.only(` は 0 件（`@ts-expect-error` は型の検査テスト `tests/shared/types.test.ts` だけ）。

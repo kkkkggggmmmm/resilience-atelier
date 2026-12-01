@@ -1,0 +1,125 @@
+// @vitest-environment jsdom
+// Task 8: the minimal shell — one-tap switch between the patient and clinician views, a calm sign on clinician
+// screens with a way back, and 支援先 (support) one tap away from every screen, with 119 and 110 never split.
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { App } from "../src/App.tsx";
+
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+});
+
+const header = (): HTMLElement => screen.getByRole("banner");
+const tap = (name: string): void => {
+  fireEvent.click(within(header()).getByRole("button", { name }));
+};
+const mainHeading = (): HTMLElement => screen.getByRole("heading", { level: 1 });
+
+describe("the view switch", () => {
+  it("opens in the patient view, with 支援先 and the switch in the header", () => {
+    render(<App />);
+    expect(within(header()).getByRole("button", { name: "支援先" })).toBeDefined();
+    expect(within(header()).getByRole("button", { name: "当事者向け", pressed: true })).toBeDefined();
+    expect(within(header()).getByRole("button", { name: "医療者・支援者向け", pressed: false })).toBeDefined();
+    expect(mainHeading().textContent).toContain("当事者向け");
+    expect(screen.queryByRole("note")).toBeNull();
+  });
+
+  it("switches to the clinician view in one tap, with a calm sign and a way back", () => {
+    render(<App />);
+    tap("医療者・支援者向け");
+    expect(mainHeading().textContent).toContain("医療者・支援者向け");
+    expect(within(header()).getByRole("button", { name: "医療者・支援者向け", pressed: true })).toBeDefined();
+    const sign = screen.getByRole("note");
+    expect(sign.textContent).toContain("医療者・支援者向けの検討教材です。");
+    fireEvent.click(within(sign).getByRole("button", { name: "当事者用の画面へ戻る" }));
+    expect(mainHeading().textContent).toContain("当事者向け");
+    expect(within(header()).getByRole("button", { name: "当事者向け", pressed: true })).toBeDefined();
+    expect(screen.queryByRole("note")).toBeNull();
+  });
+
+  it("puts 支援先 first in the header, so a keyboard reaches it before anything else", () => {
+    render(<App />);
+    const buttons = within(header()).getAllByRole("button").map((button) => button.textContent);
+    expect(buttons).toEqual(["支援先", "当事者向け", "医療者・支援者向け"]);
+  });
+
+  it("switches back from the header in one tap as well", () => {
+    render(<App />);
+    tap("医療者・支援者向け");
+    tap("当事者向け");
+    expect(mainHeading().textContent).toContain("当事者向け");
+  });
+});
+
+describe("支援先 (support)", () => {
+  it.each([
+    ["the patient view", [], "当事者向け"],
+    ["the clinician view", ["医療者・支援者向け"], "医療者・支援者向け"],
+  ])("opens in one tap from %s and returns to where the person was", (_label, before, back) => {
+    render(<App />);
+    for (const name of before) {
+      tap(name);
+    }
+    tap("支援先");
+    expect(mainHeading().textContent).toBe("支援先");
+    expect(document.activeElement).toBe(mainHeading());
+    expect(within(header()).getByRole("button", { name: "支援先" }).getAttribute("aria-current")).toBe("page");
+    expect(screen.queryByRole("note")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "もとの画面へ戻る" }));
+    expect(mainHeading().textContent).toContain(back);
+  });
+
+  it("puts emergency calls and everyday consultation under separate headings", () => {
+    render(<App />);
+    tap("支援先");
+    const urgent = screen.getByRole("region", { name: "いますぐ危ないとき" });
+    expect(within(urgent).getByRole("link", { name: /119/u }).getAttribute("href")).toBe("tel:119");
+    expect(within(urgent).getByRole("link", { name: /110/u }).getAttribute("href")).toBe("tel:110");
+    const usual = screen.getByRole("region", { name: "いつもの相談" });
+    expect(within(usual).queryAllByRole("link")).toEqual([]);
+  });
+
+  it("renders 119 and 110 as whole numbers with the class that keeps them on one line", () => {
+    // The CSS rule itself (white-space: nowrap; flex: none) is checked in tests/shell-styles.test.ts.
+    render(<App />);
+    tap("支援先");
+    for (const number of ["119", "110"]) {
+      const link = screen.getByRole("link", { name: new RegExp(number, "u") });
+      expect(link.textContent).toBe(number);
+      expect(link.classList.contains("support-number")).toBe(true);
+    }
+  });
+
+  it("asks the browser to print, and suggests a paper copy when printing is not possible", () => {
+    const print = vi.fn();
+    vi.stubGlobal("print", print);
+    render(<App />);
+    tap("支援先");
+    fireEvent.click(screen.getByRole("button", { name: "この画面を印刷する" }));
+    expect(print).toHaveBeenCalledTimes(1);
+    vi.stubGlobal("print", undefined);
+    fireEvent.click(screen.getByRole("button", { name: "この画面を印刷する" }));
+    expect(screen.getByRole("status").textContent).toContain("紙に書き写して");
+  });
+});
+
+describe("the ontology placeholder", () => {
+  it.each([[[]], [["医療者・支援者向け"]]])("shows on each home screen that the shared data loaded with no violation", (before: string[]) => {
+    render(<App />);
+    for (const name of before) {
+      tap(name);
+    }
+    const status = screen.getByRole("region", { name: "共通オントロジーの読み込み" });
+    expect(status.textContent).toMatch(/モジュール\s*15\s*件/u);
+    expect(status.textContent).toContain("違反 0 件");
+  });
+
+  it("lists the five shelves of the patient view in plain words", () => {
+    render(<App />);
+    const shelves = screen.getByRole("list", { name: "アトリエの 5 つの棚" });
+    expect(within(shelves).getAllByRole("listitem")).toHaveLength(5);
+  });
+});
