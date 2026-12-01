@@ -247,12 +247,18 @@
 医療者版（`v2/src/clinician/**`）から当事者版（`v2/src/patient/**`）および当事者用ローカルストレージ・暗号化同期・`PersonalResource` ストアへの依存を、ESLint ルールと自動構造テストの二重で機械的に禁止する。
 
 **Acceptance criteria:**
-- [ ] `v2/eslint.config.js` に `v2/src/clinician/**` からの `**/patient/**`・`**/storageAdapter*`・`**/cryptoAdapter*` import をエラーにする `no-restricted-imports` 相当のルールが設定されている
-- [ ] `v2/tests/shared/boundary.test.ts` が `v2/src/clinician/` 配下の全 `.ts`/`.tsx` ファイルを走査し、禁止 import および `localStorage`/`indexedDB` への直接アクセスが 0 件であることを検査する（違反サンプルを検出できることも検証）
+- [x] `v2/eslint.config.js` に `v2/src/clinician/**` からの `**/patient/**`・`**/storageAdapter*`・`**/cryptoAdapter*` import をエラーにする `no-restricted-imports` 相当のルールが設定されている
+- [x] `v2/tests/shared/boundary.test.ts` が `v2/src/clinician/` 配下の全 `.ts`/`.tsx` ファイルを走査し、禁止 import および `localStorage`/`indexedDB` への直接アクセスが 0 件であることを検査する（違反サンプルを検出できることも検証）
 
 **Verification:**
-- [ ] `npm --prefix v2 run lint` がエラー 0 で通る
-- [ ] `npm --prefix v2 run test -- tests/shared/boundary.test.ts` が PASS
+- [x] `npm --prefix v2 run lint` がエラー 0 で通る
+- [x] `npm --prefix v2 run test -- tests/shared/boundary.test.ts` が PASS
+
+**検証結果メモ（2026-12-01 実測）:**
+- 先行テスト `v2/tests/shared/boundary.test.ts` は、ESLint のルールを足す前に「ルールが違反を報告する」検査だけが失敗（構造テストはその時点で通過）→ ルール追加後 18/18 PASS。`npm --prefix v2 run lint` 終了コード 0。全体 226/226 PASS。
+- ESLint（`v2/eslint.config.js`、`src/clinician/**` だけに適用）：`patient` を含むパス・`storageAdapter*`・`cryptoAdapter*` の読み込み（型だけの読み込み・`export … from` を含む）、`shared/ontology` からの `PersonalResource`・`PersonalResourceKind` の読み込み、`localStorage`・`sessionStorage`・`indexedDB` の直接利用（`window.`・`globalThis.`・`self.` 経由を含む）をエラーにする。同じ読み込みが医療者版の外では許されることもテストで確認。
+- 構造テスト：`src/clinician/` の全ファイルを TypeScript の構文解析器で読み（コメントは対象外）、静的 import・`export … from`・`import()`・`require()`・型の中の `import("…")` を拾う。さらに読み込み先の共有コードもたどり、間接的に当事者版・端末内保存・暗号化同期・ブラウザの保存領域へ届く経路も、経路の名前つきで報告する。11 種類の違反サンプルと、共有コード経由の 2 例をすべて検出し、コメントや許可された読み込みは誤検出しないことも確認。
+- 要確認：①`PersonalResource` 型の読み込み禁止は、受け入れ条件（ファイル単位の禁止）に加えた追加。②逆向き（当事者版 → 医療者版）の禁止は、`src/patient/` がまだないため未設定（Phase 4 で当事者版を作るときに追加する）。③ESLint の規則が見るのは直接の読み込みだけで、共有コード経由の間接的な経路は構造テストだけが見張る。
 
 **Dependencies:** Task 1, Task 6
 

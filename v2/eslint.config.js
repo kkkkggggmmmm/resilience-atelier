@@ -24,6 +24,46 @@ export default defineConfig([
     files: ["scripts/**/*.ts", "tests/**/*.{ts,tsx}", "vite.config.ts"],
     languageOptions: { globals: { ...globals.node, ...globals.browser } },
   },
+  // Clinician code never reaches patient data (spec/SPEC-architecture-and-roadmap.md §3.3):
+  // no patient code, no on-device storage or encrypted sync, no PersonalResource, no browser storage.
+  // tests/shared/boundary.test.ts checks the same boundary, including imports that go through shared code.
+  {
+    files: ["src/clinician/**/*.{ts,tsx}"],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          patterns: [
+            { regex: "(^|/)patient(/|$)", message: "医療者版から当事者版のコード・データへはつなぎません。" },
+            { regex: "(^|/)storageAdapter[^/]*$", message: "医療者版から当事者用の端末内保存へはつなぎません。" },
+            { regex: "(^|/)cryptoAdapter[^/]*$", message: "医療者版から当事者用の暗号化同期へはつなぎません。" },
+            {
+              regex: "(^|/)shared/ontology(\\.ts)?$",
+              importNames: ["PersonalResource", "PersonalResourceKind"],
+              message: "医療者版は当事者の暮らしの支え（PersonalResource）を扱いません。",
+            },
+          ],
+        },
+      ],
+      "no-restricted-globals": [
+        "error",
+        ...["localStorage", "sessionStorage", "indexedDB"].map((name) => ({
+          name,
+          message: "医療者版はブラウザの保存領域を直接使いません。",
+        })),
+      ],
+      "no-restricted-properties": [
+        "error",
+        ...["window", "globalThis", "self"].flatMap((object) =>
+          ["localStorage", "sessionStorage", "indexedDB"].map((property) => ({
+            object,
+            property,
+            message: "医療者版はブラウザの保存領域を直接使いません。",
+          })),
+        ),
+      ],
+    },
+  },
   {
     files: ["**/*.js"],
     extends: [js.configs.recommended],
