@@ -161,14 +161,19 @@ function checkForbiddenAssertions(module: UncheckedModule, dictionary: CompiledD
 }
 
 // ------------------------------------------------------------------ rule 4
-/** 姉妹アプリへのディープリンク URL の問題点を、人が読める文で返す（問題がなければ空配列）。 */
-export function inspectDeepLink(url: string, topicSlug: string): string[] {
-  let parsed: URL;
+/** 固定テーマ識別子の形（小文字英数字とハイフン、48 字以内）か。個人に結びつく値を載せられない形に限る。 */
+export const isTopicSlug = (slug: string): boolean => TOPIC_SLUG_PATTERN.test(slug) && slug.length <= TOPIC_SLUG_MAX_LENGTH;
+
+const parseUrl = (url: string): URL | undefined => {
   try {
-    parsed = new URL(url);
+    return new URL(url);
   } catch {
-    return [`URL として読めません（${url}）。`];
+    return undefined;
   }
+};
+
+/** どの URL にも共通する問題（https 以外・認証情報・フラグメント）。 */
+function basicUrlProblems(parsed: URL): string[] {
   const problems: string[] = [];
   if (parsed.protocol !== "https:") {
     problems.push(`https 以外の方式（${parsed.protocol}）は使えません。`);
@@ -179,6 +184,16 @@ export function inspectDeepLink(url: string, topicSlug: string): string[] {
   if (parsed.hash !== "") {
     problems.push("URL のフラグメント（# 以降）に情報を載せてはいけません。");
   }
+  return problems;
+}
+
+/** 姉妹アプリへのディープリンク URL の問題点を、人が読める文で返す（問題がなければ空配列）。 */
+export function inspectDeepLink(url: string, topicSlug: string): string[] {
+  const parsed = parseUrl(url);
+  if (parsed === undefined) {
+    return [`URL として読めません（${url}）。`];
+  }
+  const problems = basicUrlProblems(parsed);
   const allowed: readonly string[] = SISTER_APP_QUERY_KEYS;
   const seen = new Set<string>();
   for (const [key, value] of parsed.searchParams) {
@@ -208,7 +223,7 @@ export function inspectDeepLink(url: string, topicSlug: string): string[] {
 /** ルール 4: 姉妹アプリへのリンクが固定テーマ以外の情報を運ばず、境界案内を持つこと。 */
 export function validateSisterAppLink(link: SisterAppLink, owner: string, path = "sisterApps"): OntologyIssue[] {
   const issues: OntologyIssue[] = [];
-  if (!TOPIC_SLUG_PATTERN.test(link.topicSlug) || link.topicSlug.length > TOPIC_SLUG_MAX_LENGTH) {
+  if (!isTopicSlug(link.topicSlug)) {
     issues.push(
       issue(
         "R4_SISTER_APP_LINK",
@@ -231,15 +246,54 @@ export function validateSisterAppLink(link: SisterAppLink, owner: string, path =
   return issues;
 }
 
+/** レジストリに登録する基準 URL の問題点。クエリも持たない（from と topic は、リンクを作るときに付ける）。 */
+export function inspectBaseUrl(url: string): string[] {
+  const parsed = parseUrl(url);
+  if (parsed === undefined) {
+    return [`URL として読めません（${url}）。`];
+  }
+  const problems = basicUrlProblems(parsed);
+  if (parsed.search !== "") {
+    problems.push("基準 URL にクエリ（? 以降）を書いてはいけません。from と topic は、リンクを作るときに付けます。");
+  }
+  return problems;
+}
+
+/** ルール 4（レジストリ側）: 登録内容そのものが、境界案内・固定テーマ識別子・無害な基準 URL を満たすこと。 */
+export function validateSisterAppRegistry(registry: SisterAppRegistry): OntologyIssue[] {
+  const issues: OntologyIssue[] = [];
+  for (const app of registry.apps) {
+    if (isBlank(app.boundaryNotice)) {
+      issues.push(
+        issue("R4_SISTER_APP_LINK", app.appId, "boundaryNotice", "別アプリへ移ることを伝える境界案内（boundaryNotice）が必要です。"),
+      );
+    }
+    app.topics.forEach((topic, index) => {
+      if (!isTopicSlug(topic.topicSlug)) {
+        issues.push(
+          issue(
+            "R4_SISTER_APP_LINK",
+            app.appId,
+            `topics[${String(index)}].topicSlug`,
+            `テーマ識別子「${topic.topicSlug}」は固定テーマ識別子（小文字英数字とハイフン、${String(TOPIC_SLUG_MAX_LENGTH)} 字以内）ではありません。`,
+          ),
+        );
+      }
+    });
+    if (app.launchUrl !== undefined) {
+      for (const problem of inspectBaseUrl(app.launchUrl)) {
+        issues.push(issue("R4_SISTER_APP_LINK", app.appId, "launchUrl", problem));
+      }
+    }
+  }
+  return issues;
+}
+
 // ------------------------------------------------------------------ rule 5
 const sameDestination = (a: string, b: string): boolean => {
-  try {
-    const left = new URL(a);
-    const right = new URL(b);
-    return left.origin === right.origin && left.pathname === right.pathname;
-  } catch {
-    return false;
-  }
+  const left = parseUrl(a);
+  const right = parseUrl(b);
+  return left !== undefined && right !== undefined && left.origin === right.origin && left.pathname === right.pathname;
 };
 
 /** ルール 5（モジュール側）: リンク先のアプリとテーマがレジストリに登録され、表示内容がレジストリと一致すること。 */

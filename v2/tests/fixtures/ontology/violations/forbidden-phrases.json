@@ -1,0 +1,14 @@
+{
+  "version": "0.1.0",
+  "description": "CLI テスト用の最小辞書（違反フィクスチャ）。辞書自体は自己検査を通る。",
+  "phrases": [
+    {
+      "id": "cure-guarantee",
+      "category": "efficacy_assertion",
+      "pattern": "(?:必ず|絶対に?|確実に)(?:治る|治ります|良くなる|良くなります)",
+      "description": "治療効果の断定",
+      "mustMatch": ["必ず治ります"],
+      "mustNotMatch": ["必ず治るとは限りません"]
+    }
+  ]
+}

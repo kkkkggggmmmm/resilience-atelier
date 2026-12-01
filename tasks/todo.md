@@ -135,7 +135,7 @@
 - [x] 全モジュールの `reviewStatus.medicalReview` が `"NOT_RUN"`、`readerCheck` が `"NOT_RUN"` として正直に記録されている（未実施を承認済みにしない）
 
 **Verification:**
-- [ ] JSON パースエラーがなく、次タスクの `validate:ontology` で全件エラー 0 で通過する（パースエラー 0 と 6 ルール違反 0 はテストで確認済み。CLI 本体は Task 5 で作るため、実行して通過を確かめてから [x] にする）
+- [x] JSON パースエラーがなく、次タスクの `validate:ontology` で全件エラー 0 で通過する（Task 5 で CLI を作ったあとに実行：`npm --prefix v2 run validate:ontology` 終了コード 0・違反 0 件）
 
 **検証結果メモ（2026-12-01 実測）:**
 - 先行テスト `v2/tests/shared/parse.test.ts`（JSON の形のチェック）と `v2/tests/shared/seed-data.test.ts`（シードデータの互換・安全の約束）は、実装前に読み込みエラーで失敗 → 実装後 27/27・16/16 PASS。全体 124/124 PASS、typecheck・lint とも終了コード 0、保護対象の差分 0 バイト。
@@ -164,13 +164,21 @@
 `v2/data/shared/` の実データを読み込み、`v2/src/shared/validators.ts` で一括検証する CLI スクリプトを作成し、`v2/package.json` の `npm run validate:ontology`（および `validate:all` の土台）へ配線する。
 
 **Acceptance criteria:**
-- [ ] `npm --prefix v2 run validate:ontology` が `v2/data/shared/modules.json`・`sister-apps.json`・`forbidden-phrases.json` を検証し、正常時は検証件数サマリーを表示して終了コード 0 で終了する
-- [ ] 既存 12 カード ID 全件と 8 生活テーマ全件がシードデータにカバーされていることも CLI 内で検査する
-- [ ] 意図的な違反フィクスチャを与えた場合、終了コード 1（non-zero）で失敗し、違反ルール名と対象 `moduleId` を標準エラー出力へ明示することを自動テストで確認済み
+- [x] `npm --prefix v2 run validate:ontology` が `v2/data/shared/modules.json`・`sister-apps.json`・`forbidden-phrases.json` を検証し、正常時は検証件数サマリーを表示して終了コード 0 で終了する
+- [x] 既存 12 カード ID 全件と 8 生活テーマ全件がシードデータにカバーされていることも CLI 内で検査する
+- [x] 意図的な違反フィクスチャを与えた場合、終了コード 1（non-zero）で失敗し、違反ルール名と対象 `moduleId` を標準エラー出力へ明示することを自動テストで確認済み
 
 **Verification:**
-- [ ] `npm --prefix v2 run validate:ontology` が終了コード 0 で通る
-- [ ] `npm --prefix v2 run test -- tests/shared/validate-cli.test.ts` が PASS
+- [x] `npm --prefix v2 run validate:ontology` が終了コード 0 で通る
+- [x] `npm --prefix v2 run test -- tests/shared/validate-cli.test.ts` が PASS
+
+**検証結果メモ（2026-12-01 実測）:**
+- 先行テスト `v2/tests/shared/validate-cli.test.ts` は実装前に読み込みエラーで失敗 → 検査部分の実装後 15/23（CLI 本体がない 8 件は失敗のまま）→ CLI 実装後 23/23 PASS。全体 147/147 PASS。
+- `npm --prefix v2 run validate:ontology`：終了コード 0。表示は「モジュール 15 件（TIER_1 9・TIER_2 2・TIER_3 4）／当事者の棚 5/5／生活テーマ 8/8／現行カード 12/12／現行教材 4/4／姉妹アプリ 2 件（固定テーマ 3 件）／禁止表現辞書 16 項目・6 分類」と、お知らせ（医学レビュー未実施 15/15・読者確認未実施 15/15・`sourceIds` が空 15/15）、「違反 0 件」。
+- 違反フィクスチャ `v2/tests/fixtures/ontology/violations/`（完全な合成データ）では終了コード 1。標準エラー出力に 1 件 1 行で「ルール名・対象 ID・項目」を表示（例：`✗ R1_TIER3_SELF_PRACTICE  mod-r1-self-practice  patientCopy.allowSelfPractice`）。ルール 1〜6・形・網羅のすべてが想定した対象で出ることをテストで確認。壊れた JSON・ファイルの欠落・カードの逆引き切れ・辞書の自己検査失敗も、それぞれ終了コード 1 で止まる。知らないオプションは終了コード 2。
+- 実装の分担：`v2/src/shared/ontologyCheck.ts`（検査のまとめ役 `checkOntology`・網羅の検査 `checkCoverage`）、`v2/src/shared/validators.ts` に追加した `validateSisterAppRegistry`（ルール 4 をレジストリの登録内容そのものにも適用：境界案内・テーマ識別子の形・基準 URL は https でクエリ・`#`・認証情報なし）、`v2/scripts/validate-ontology.ts`（ファイルの読み込みと表示だけ）。ルール 6 は形の検査より前に、読み込んだままのデータ全体を調べる（知らない項目に隠れた PersonalResource も見つけるため）。
+- `package.json` に `validate:ontology`（`node scripts/validate-ontology.ts`。Node 22.18 以上の型除去機能で TypeScript をそのまま実行）と、仕様第 6.2 節の `test:ontology`（`vitest run tests/shared`）を追加。
+- 要確認：ルール 5 の症例側（介入マップの参照先）は、症例データが Phase 2 で入るまで CLI の検査対象がない（関数とテストは Task 3・4 で用意済み）。CLI はその旨を毎回表示する。
 
 **Dependencies:** Task 4
 
@@ -184,9 +192,11 @@
 ---
 
 ## Checkpoint 2: Seed Data & Validation CLI
-- [ ] `npm --prefix v2 run validate:ontology` がシードデータ全件をエラー 0 で通過
-- [ ] 既存 12 カード ID・8 生活テーマ・`TIER_1`〜`TIER_3`・`mi-practice`/`sleep-atelier` の整合が確認済み
-- [ ] すべての `reviewStatus` が未実施（`NOT_RUN`）のまま誠実に保持されている
+- [x] `npm --prefix v2 run validate:ontology` がシードデータ全件をエラー 0 で通過
+- [x] 既存 12 カード ID・8 生活テーマ・`TIER_1`〜`TIER_3`・`mi-practice`/`sleep-atelier` の整合が確認済み
+- [x] すべての `reviewStatus` が未実施（`NOT_RUN`）のまま誠実に保持されている
+
+**Checkpoint 2 実測（2026-12-01）:** typecheck 終了コード 0／lint 終了コード 0／test 6 ファイル 147/147 PASS／validate:ontology 終了コード 0・違反 0 件（カード 12/12・生活テーマ 8/8・棚 5/5・教材 4/4・TIER_1 9／TIER_2 2／TIER_3 4・姉妹アプリ `mi-practice`・`sleep-atelier` 登録済み、医学レビュー・読者確認とも NOT_RUN 15/15）／build 終了コード 0／保護ファイル差分 0 バイト／`@ts-ignore`・`@ts-nocheck`・`eslint-disable`・`.skip(`・`.only(` は 0 件。
 
 ---
 

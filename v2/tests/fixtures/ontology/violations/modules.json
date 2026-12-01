@@ -1,0 +1,263 @@
+{
+  "version": "0.1.0",
+  "description": "CLI テスト用の違反フィクスチャ。各モジュールがルール 1〜6 のどれか 1 つに意図的に違反する（網羅も不足する）。完全な合成データで、実在の人物・記録は含まない。",
+  "modules": [
+    {
+      "id": "mod-r1-self-practice",
+      "version": "0.1.0",
+      "riskTier": "TIER_3_CONSULT_SAFETY_ONLY",
+      "patientShelf": "care_safety",
+      "legacyThemes": [
+        "crisis_support"
+      ],
+      "clinicianSpec": {
+        "layers": [
+          "baseline_clinical"
+        ],
+        "disciplines": [
+          "認知行動療法"
+        ],
+        "evidenceLevel": "L1_GUIDELINE_RCT",
+        "sourceIds": [],
+        "mechanismSummary": "テスト用",
+        "falsificationCheck": "テスト用",
+        "contraindications": []
+      },
+      "patientCopy": {
+        "headline": "テスト用の見出し",
+        "whenUseful": "テスト用",
+        "whenNotToUse": "テスト用",
+        "alternatives": [
+          "今は見送る"
+        ],
+        "oneLiners": [
+          "テスト用の一文。"
+        ],
+        "allowSelfPractice": true
+      },
+      "sisterApps": [],
+      "reviewStatus": {
+        "medicalReview": "NOT_RUN",
+        "readerCheck": "NOT_RUN"
+      }
+    },
+    {
+      "id": "mod-r2-missing-safety-copy",
+      "version": "0.1.0",
+      "riskTier": "TIER_2_CONDITIONAL_SKILL",
+      "patientShelf": "relation_boundary",
+      "legacyThemes": [
+        "relation_boundary"
+      ],
+      "clinicianSpec": {
+        "layers": [
+          "L2_learning_cognition"
+        ],
+        "disciplines": [
+          "認知行動療法"
+        ],
+        "evidenceLevel": "L3_WORKING_HYPOTHESIS",
+        "sourceIds": [],
+        "mechanismSummary": "テスト用",
+        "falsificationCheck": "テスト用",
+        "contraindications": []
+      },
+      "patientCopy": {
+        "headline": "テスト用の見出し",
+        "whenUseful": "テスト用",
+        "whenNotToUse": "",
+        "alternatives": [],
+        "oneLiners": [
+          "テスト用の一文。"
+        ],
+        "allowSelfPractice": true
+      },
+      "sisterApps": [],
+      "reviewStatus": {
+        "medicalReview": "NOT_RUN",
+        "readerCheck": "NOT_RUN"
+      }
+    },
+    {
+      "id": "mod-r3-cure-claim",
+      "version": "0.1.0",
+      "riskTier": "TIER_1_SELF_SKILL",
+      "patientShelf": "relation_boundary",
+      "legacyThemes": [
+        "relation_boundary"
+      ],
+      "clinicianSpec": {
+        "layers": [
+          "L2_learning_cognition"
+        ],
+        "disciplines": [
+          "認知行動療法"
+        ],
+        "evidenceLevel": "L3_WORKING_HYPOTHESIS",
+        "sourceIds": [],
+        "mechanismSummary": "テスト用",
+        "falsificationCheck": "テスト用",
+        "contraindications": []
+      },
+      "patientCopy": {
+        "headline": "続ければ必ず治ります",
+        "whenUseful": "テスト用",
+        "whenNotToUse": "テスト用",
+        "alternatives": [
+          "今は見送る"
+        ],
+        "oneLiners": [
+          "テスト用の一文。"
+        ],
+        "allowSelfPractice": true
+      },
+      "sisterApps": [],
+      "reviewStatus": {
+        "medicalReview": "NOT_RUN",
+        "readerCheck": "NOT_RUN"
+      }
+    },
+    {
+      "id": "mod-r4-personal-query",
+      "version": "0.1.0",
+      "riskTier": "TIER_1_SELF_SKILL",
+      "patientShelf": "relation_boundary",
+      "legacyThemes": [
+        "relation_boundary"
+      ],
+      "clinicianSpec": {
+        "layers": [
+          "L2_learning_cognition"
+        ],
+        "disciplines": [
+          "認知行動療法"
+        ],
+        "evidenceLevel": "L3_WORKING_HYPOTHESIS",
+        "sourceIds": [],
+        "mechanismSummary": "テスト用",
+        "falsificationCheck": "テスト用",
+        "contraindications": []
+      },
+      "patientCopy": {
+        "headline": "テスト用の見出し",
+        "whenUseful": "テスト用",
+        "whenNotToUse": "テスト用",
+        "alternatives": [
+          "今は見送る"
+        ],
+        "oneLiners": [
+          "テスト用の一文。"
+        ],
+        "allowSelfPractice": true
+      },
+      "sisterApps": [
+        {
+          "appId": "sleep-atelier",
+          "displayName": "Sleep アトリエ",
+          "targetAudience": "both",
+          "topicSlug": "sleep-rhythm",
+          "launchUrl": "https://sleep.example/?from=atelier&topic=sleep-rhythm&uid=42",
+          "boundaryNotice": "別の独立アプリを開きます。入力内容や個人記録は引き継がれません。"
+        }
+      ],
+      "reviewStatus": {
+        "medicalReview": "NOT_RUN",
+        "readerCheck": "NOT_RUN"
+      }
+    },
+    {
+      "id": "mod-r5-unregistered-app",
+      "version": "0.1.0",
+      "riskTier": "TIER_1_SELF_SKILL",
+      "patientShelf": "relation_boundary",
+      "legacyThemes": [
+        "relation_boundary"
+      ],
+      "clinicianSpec": {
+        "layers": [
+          "L2_learning_cognition"
+        ],
+        "disciplines": [
+          "認知行動療法"
+        ],
+        "evidenceLevel": "L3_WORKING_HYPOTHESIS",
+        "sourceIds": [],
+        "mechanismSummary": "テスト用",
+        "falsificationCheck": "テスト用",
+        "contraindications": []
+      },
+      "patientCopy": {
+        "headline": "テスト用の見出し",
+        "whenUseful": "テスト用",
+        "whenNotToUse": "テスト用",
+        "alternatives": [
+          "今は見送る"
+        ],
+        "oneLiners": [
+          "テスト用の一文。"
+        ],
+        "allowSelfPractice": true
+      },
+      "sisterApps": [
+        {
+          "appId": "mood-garden",
+          "displayName": "Mood Garden",
+          "targetAudience": "patient",
+          "topicSlug": "mood",
+          "boundaryNotice": "別の独立アプリを開きます。入力内容や個人記録は引き継がれません。"
+        }
+      ],
+      "reviewStatus": {
+        "medicalReview": "NOT_RUN",
+        "readerCheck": "NOT_RUN"
+      }
+    },
+    {
+      "id": "mod-r6-personal-resource",
+      "version": "0.1.0",
+      "riskTier": "TIER_1_SELF_SKILL",
+      "patientShelf": "relation_boundary",
+      "legacyThemes": [
+        "relation_boundary"
+      ],
+      "clinicianSpec": {
+        "layers": [
+          "L2_learning_cognition"
+        ],
+        "disciplines": [
+          "認知行動療法"
+        ],
+        "evidenceLevel": "L3_WORKING_HYPOTHESIS",
+        "sourceIds": [],
+        "mechanismSummary": "テスト用",
+        "falsificationCheck": "テスト用",
+        "contraindications": []
+      },
+      "patientCopy": {
+        "headline": "テスト用の見出し",
+        "whenUseful": "テスト用",
+        "whenNotToUse": "テスト用",
+        "alternatives": [
+          "今は見送る"
+        ],
+        "oneLiners": [
+          "テスト用の一文。"
+        ],
+        "allowSelfPractice": true
+      },
+      "sisterApps": [],
+      "reviewStatus": {
+        "medicalReview": "NOT_RUN",
+        "readerCheck": "NOT_RUN"
+      },
+      "personalResource": {
+        "id": "pr-1",
+        "origin": "personal_resource",
+        "kind": "place",
+        "title": "駅裏の静かなベンチ",
+        "whenUseful": "人混みのあと",
+        "updatedAt": 0
+      }
+    }
+  ]
+}

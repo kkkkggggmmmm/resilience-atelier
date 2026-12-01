@@ -1,0 +1,31 @@
+{
+  "version": "0.1.0",
+  "description": "CLI テスト用のレジストリ（違反フィクスチャ）。diary-lab は登録内容そのものがルール 4 に違反する見本。",
+  "apps": [
+    {
+      "appId": "mi-practice",
+      "displayName": "MI practice",
+      "targetAudience": "clinician",
+      "description": "テスト用",
+      "boundaryNotice": "別の独立アプリを開きます。入力内容や個人記録は引き継がれません。",
+      "topics": [{ "topicSlug": "ambivalence-dialogue", "label": "両価性に寄り添う対話" }]
+    },
+    {
+      "appId": "sleep-atelier",
+      "displayName": "Sleep アトリエ",
+      "targetAudience": "both",
+      "description": "テスト用",
+      "boundaryNotice": "別の独立アプリを開きます。入力内容や個人記録は引き継がれません。",
+      "topics": [{ "topicSlug": "sleep-rhythm", "label": "睡眠と生活リズム" }]
+    },
+    {
+      "appId": "diary-lab",
+      "displayName": "Diary Lab",
+      "targetAudience": "patient",
+      "description": "違反の見本：境界案内が空、http で個人パラメータ付きの基準 URL、大文字を含むテーマ識別子",
+      "boundaryNotice": " ",
+      "launchUrl": "http://diary.example/?user=42",
+      "topics": [{ "topicSlug": "My-Diary", "label": "日記" }]
+    }
+  ]
+}
