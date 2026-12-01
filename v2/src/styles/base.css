@@ -2,16 +2,17 @@
  * レジリエンス・アトリエ v2 ── 「藍の紙」
  * 版面: 全角 40 字ほどの 1 段組み。囲みは「緊急」と「急ぎの相談」の欄だけにし、ほかは余白と細い罫で分ける。
  * 色: 胡粉の白（地）・藍墨（文字）・藍（操作）・苔（森の印）・深緋（緊急）・琥珀（急ぎの相談）。夜は藍の闇に淡い文字。
- * 文字: 本文は端末のゴシック体（外部の書体は読み込まない）。書道の書体は、ロゴの 9 文字だけを同梱する。
+ * 文字: 本文は端末のゴシック体（外部の書体は読み込まない）。ロゴだけ、鉛筆の手書きの書体 Klee One の 9 文字を同梱する。
  * 基準: デジタル庁デザインシステム（本文 16px・行間 1.75・字間 0.02em、文字 4.5:1・部品 3:1、黄と黒のフォーカス）、
  *       NHS のケアカード（緊急度を重い順に並べ、色と言葉の両方で示す）。値は tests/design-tokens.test.ts が検査する。
  */
 
 @font-face {
-  font-family: "Atelier Brush";
-  src: url("../assets/fonts/yuji-syuku-wordmark.woff2") format("woff2");
+  font-family: "Atelier Wordmark";
+  src: url("../assets/fonts/klee-one-wordmark.woff2") format("woff2");
+  font-weight: 600;
   font-display: swap;
-  /* 祐字 粛（Yuji Syuku, SIL OFL 1.1）。ロゴの 9 文字（レ・ジ・リ・エ・ン・ス・・・ア・ト）にしか使われない。 */
+  /* Klee One SemiBold（SIL OFL 1.1）。ロゴの 9 文字（レ・ジ・リ・エ・ン・ス・・・ア・ト）にしか使われない。 */
   unicode-range: U+30A2, U+30A8, U+30B8, U+30B9, U+30C8, U+30EA, U+30EC, U+30F3, U+30FB;
 }
 
@@ -40,7 +41,7 @@
   /* 文字 */
   --font-body: "Hiragino Sans", "Hiragino Kaku Gothic ProN", "BIZ UDPGothic", "Yu Gothic Medium", "YuGothic", "Meiryo",
     "Noto Sans JP", "Noto Sans CJK JP", system-ui, sans-serif;
-  --font-brand: "Atelier Brush", "Hiragino Mincho ProN", "Yu Mincho", "Noto Serif CJK JP", serif;
+  --font-brand: "Atelier Wordmark", "Hiragino Maru Gothic ProN", "Hiragino Sans", "Yu Gothic Medium", "Noto Sans CJK JP", sans-serif;
   --text-note: 0.875rem;
   --text-body: 1rem;
   --text-lead: 1.0625rem;
@@ -259,6 +260,7 @@ h1[tabindex="-1"]:focus {
 .brand-mark {
   font-family: var(--font-brand);
   font-size: var(--text-brand);
+  font-weight: 600;
   line-height: 1.3;
   letter-spacing: 0.06em;
   color: var(--ink);

@@ -115,14 +115,14 @@ describe("type and lettering", () => {
     }
   });
 
-  it("bundles the brush lettering for the wordmark only, from the app itself, with its licence", () => {
+  it("bundles the hand lettering (Klee One) for the wordmark only, from the app itself, with its licence", () => {
     const face = /@font-face\s*\{([^}]*)\}/u.exec(css)?.[1] ?? "";
-    expect(face).toMatch(/url\("\.\.\/assets\/fonts\/yuji-syuku-wordmark\.woff2"\)/u);
+    expect(face).toMatch(/url\("\.\.\/assets\/fonts\/klee-one-wordmark\.woff2"\)/u);
     expect(face).toMatch(/unicode-range:\s*U\+30A2, U\+30A8, U\+30B8, U\+30B9, U\+30C8, U\+30EA, U\+30EC, U\+30F3, U\+30FB;/u);
-    const font = new URL("../src/assets/fonts/yuji-syuku-wordmark.woff2", import.meta.url);
+    const font = new URL("../src/assets/fonts/klee-one-wordmark.woff2", import.meta.url);
     expect(existsSync(font)).toBe(true);
     expect(statSync(font).size).toBeLessThan(10_000);
-    expect(existsSync(new URL("../src/assets/fonts/OFL-Yuji-Syuku.txt", import.meta.url))).toBe(true);
+    expect(existsSync(new URL("../src/assets/fonts/OFL-Klee-One.txt", import.meta.url))).toBe(true);
   });
 
   it("loads no font or style from another site (nothing about the person is sent out)", () => {
