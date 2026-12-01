@@ -278,12 +278,18 @@ describe("rule 3: L3/L4 and TIER_3 patient copy makes no forbidden assertion", (
     "薬をやめてよいかは、診察で聞いてみる",
     "必ず治療の相談をしてください",
     "原因はセロトニン不足だけとは言えません",
+    "原因はセロトニン不足だと決めつけないでください",
   ])("allows the negated or questioning sentence 「%s」", (sentence) => {
     expect(validateModules([withCopy(tier1, { headline: sentence })], ctx)).toEqual([]);
   });
 
   it("does not excuse a hedge that is still an assertion", () => {
     const issues = validateModules([withCopy(tier3, { headline: "薬をやめてよいかもしれません" })], ctx);
+    expect(ruleTargets(issues)).toEqual(["R3_FORBIDDEN_ASSERTION mod-med-consult"]);
+  });
+
+  it("does not mistake 「から」 (because) for a question", () => {
+    const issues = validateModules([withCopy(tier3, { headline: "薬をやめていいから、今夜は飲みません" })], ctx);
     expect(ruleTargets(issues)).toEqual(["R3_FORBIDDEN_ASSERTION mod-med-consult"]);
   });
 

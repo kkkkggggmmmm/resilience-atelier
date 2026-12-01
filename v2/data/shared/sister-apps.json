@@ -1,0 +1,25 @@
+{
+  "version": "0.1.0",
+  "description": "姉妹アプリのレジストリ（spec/SPEC-shared-ontology.md 第 5 節）。どちらも未稼働のため launchUrl を持たず、リンクは無効・参照ラベルだけを表示する。ディープリンクで渡せるのは from=atelier と固定テーマ（topic）だけで、個人の記録・ID・控えは一切渡さない。",
+  "apps": [
+    {
+      "appId": "mi-practice",
+      "displayName": "MI practice",
+      "targetAudience": "clinician",
+      "description": "動機づけ面接（MI）と、変わりたい気持ち・変わりたくない気持ちが同居する「両価性」の対話を、医療者・支援者が練習する独立アプリ。",
+      "boundaryNotice": "別の独立アプリを開きます。入力内容や個人記録は引き継がれません。",
+      "topics": [
+        { "topicSlug": "ambivalence-dialogue", "label": "両価性に寄り添う対話" },
+        { "topicSlug": "medication-ambivalence", "label": "服薬への迷いを聴く" }
+      ]
+    },
+    {
+      "appId": "sleep-atelier",
+      "displayName": "Sleep アトリエ",
+      "targetAudience": "both",
+      "description": "睡眠と生活リズム（概日リズム）の整え方を、当事者が実践し、医療者が参照できる独立アプリ。",
+      "boundaryNotice": "別の独立アプリを開きます。入力内容や個人記録は引き継がれません。",
+      "topics": [{ "topicSlug": "sleep-rhythm", "label": "睡眠と生活リズム" }]
+    }
+  ]
+}

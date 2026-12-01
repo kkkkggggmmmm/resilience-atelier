@@ -129,13 +129,23 @@
 現行 0.4.0 の 12 行動カード（`pause`, `one-question`, `describe`, `ask-wish`, `make-rest`, `short-visit`, `sound-seat`, `ask-line`, `company`, `compare`, `reschedule`, `support`）および 4 教材（`facts`, `fit`, `cost`, `medication`）、8 生活テーマの逆引き互換を保持しつつ、医療者版 V1 10 症例（特に `TIER_3` の精神病水準うつ・双極/統合失調症相談・器質性身体鑑別相談・安全境界支援）から参照できる初期 `SharedModule` 群、姉妹アプリレジストリ、禁止断定表現辞書を JSON で整備する。
 
 **Acceptance criteria:**
-- [ ] `v2/data/shared/forbidden-phrases.json` に `L3`/`L4`・`TIER_3` 向け禁止断定表現（例：「必ず治る」「原因はセロトニン不足」「薬をやめてよい」「自己診断できる」等）が整理されている
-- [ ] `v2/data/shared/sister-apps.json` に `mi-practice`（医療者向け）と `sleep-atelier`（当事者／医療者参照）が `launchUrl: undefined`（未稼働時はリンク無効・参照ラベルのみ表示）および明確な `boundaryNotice` 付きで登録されている
-- [ ] `v2/data/shared/modules.json` が全 5 つの `PatientShelf`、全 8 つの `LegacyLifeTheme`、現行 12 カード ID 全件の逆引きを網羅し、`TIER_1`・`TIER_2`・`TIER_3`（精神病水準うつ相談、器質性疾患受診相談、安全境界・緊急支援、薬と暮らしの相談）をすべて含む
-- [ ] 全モジュールの `reviewStatus.medicalReview` が `"NOT_RUN"`、`readerCheck` が `"NOT_RUN"` として正直に記録されている（未実施を承認済みにしない）
+- [x] `v2/data/shared/forbidden-phrases.json` に `L3`/`L4`・`TIER_3` 向け禁止断定表現（例：「必ず治る」「原因はセロトニン不足」「薬をやめてよい」「自己診断できる」等）が整理されている
+- [x] `v2/data/shared/sister-apps.json` に `mi-practice`（医療者向け）と `sleep-atelier`（当事者／医療者参照）が `launchUrl: undefined`（未稼働時はリンク無効・参照ラベルのみ表示）および明確な `boundaryNotice` 付きで登録されている
+- [x] `v2/data/shared/modules.json` が全 5 つの `PatientShelf`、全 8 つの `LegacyLifeTheme`、現行 12 カード ID 全件の逆引きを網羅し、`TIER_1`・`TIER_2`・`TIER_3`（精神病水準うつ相談、器質性疾患受診相談、安全境界・緊急支援、薬と暮らしの相談）をすべて含む
+- [x] 全モジュールの `reviewStatus.medicalReview` が `"NOT_RUN"`、`readerCheck` が `"NOT_RUN"` として正直に記録されている（未実施を承認済みにしない）
 
 **Verification:**
-- [ ] JSON パースエラーがなく、次タスクの `validate:ontology` で全件エラー 0 で通過する
+- [ ] JSON パースエラーがなく、次タスクの `validate:ontology` で全件エラー 0 で通過する（パースエラー 0 と 6 ルール違反 0 はテストで確認済み。CLI 本体は Task 5 で作るため、実行して通過を確かめてから [x] にする）
+
+**検証結果メモ（2026-12-01 実測）:**
+- 先行テスト `v2/tests/shared/parse.test.ts`（JSON の形のチェック）と `v2/tests/shared/seed-data.test.ts`（シードデータの互換・安全の約束）は、実装前に読み込みエラーで失敗 → 実装後 27/27・16/16 PASS。全体 124/124 PASS、typecheck・lint とも終了コード 0、保護対象の差分 0 バイト。
+- `v2/src/shared/parse.ts`：3 つの JSON を型付きデータへ読み込む。必須項目・選択肢・ID の形・綴り間違いの項目名を SCHEMA の問題として返し、形が崩れたモジュールは結果から外す（例外は投げない）。
+- `modules.json`：15 モジュール（TIER_1 ×9、TIER_2 ×2＝`mod-ask-wish`・`mod-short-visit`、TIER_3 ×4＝`mod-safety-support`・`mod-consult-severe-depression`・`mod-consult-physical-check`・`mod-med-consult`）。5 棚・8 テーマ・12 カード（各カードはちょうど 1 モジュールに対応）・4 教材をすべて網羅。症例 C-01〜C-10 の参照先として使えること（C-03・C-06・C-10 の第一優先が TIER_3）も参照テストで確認。
+- `sister-apps.json`：`mi-practice`（医療者向け。テーマ `ambivalence-dialogue`・`medication-ambivalence`）と `sleep-atelier`（両方向け。テーマ `sleep-rhythm`）。どちらも未稼働のため `launchUrl` なし。境界案内は「別の独立アプリを開きます。入力内容や個人記録は引き継がれません。」。
+- `forbidden-phrases.json`：16 項目・6 分類（効果の保証／病因の断定／服薬判断／自己診断／安全の保証／受診・相談の先送り）。分類「受診・相談の先送り（`care_avoidance`）」は今回追加。
+- 作成中に辞書の自己検査と追加の探索が見つけた不具合と対処（いずれも検出を強める・精度を上げる方向で、辞書の緩和ではない）：①「〜から」（理由づけ）を問いかけと誤認して断定を見逃していた → 問いかけの判定から「から」を除外し、テストを追加。②「減らして」「増やして」の活用が抜けていた → パターンを修正。③「脳内物質のバランスが原因」を見逃していた → パターンを広げ、必ず検出する例文に追加。④「〜だと決めつけないでください」（否定）を断定と誤認しないよう、否定の目印に「と決めつけな」を追加し、テストを追加。
+- 追加の確認：実データの写しに 9 種類の違反（TIER_3 のセルフ練習・当事者向けアプリへの接続、TIER_2 の空の注意書き・代案なし、L3 の効果断定、TIER_3 の服薬助言、URL への個人パラメータ、未登録テーマ、PersonalResource の混入）を注入し、すべて想定どおりのルールで検出された。当事者向けの全 131 文に禁止表現がないことを、ルール 3 の対象外（L2）も含めてテストで固定した。
+- 要確認：①現行 0.4.0 の 12 カード・4 教材の本文はこのリポジトリにない（`main` の `public/` は現在の公開版で、履歴にも 0.4.0 の本文がない）ため、各カードの意味は ID と仕様第 2.1 節の対応表から推定し、当事者コピーは新しく書いた草案。教材とモジュールの組み合わせも同表に沿った推定。②証拠水準は根拠台帳との照合前の暫定値で、`sourceIds` は全件空（Task 5 の CLI で件数を表示する）。③TIER_3 の証拠水準 `L1` は「医療につなぐ」という臨床上の推奨の水準を指す。④当事者コピーの代案に 119・110 を書いたが、通常相談と緊急連絡を別見出しに分ける画面上の要件は Task 8・Phase 4 の範囲。⑤レジストリ自体の境界案内とテーマ識別子の形の検査（ルール 4 のレジストリ側）は Task 5 の CLI で行う。
 
 **Dependencies:** Task 3
 

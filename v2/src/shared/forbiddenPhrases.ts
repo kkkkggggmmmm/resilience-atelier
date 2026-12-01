@@ -16,6 +16,7 @@ export const FORBIDDEN_CATEGORIES = [
   "medication_decision",
   "self_diagnosis",
   "absolute_safety",
+  "care_avoidance",
 ] as const;
 export type ForbiddenCategory = (typeof FORBIDDEN_CATEGORIES)[number];
 
@@ -70,10 +71,14 @@ export const NEGATION_MARKERS = [
   "ものではあ",
   "保証はでき",
   "保証できな",
+  "と決めつけな",
 ] as const;
 
-/** 「〜てよいか」「〜かどうか」のような問いかけ。ただし「〜かもしれない」は断定の言い換えなので除く。 */
-const QUESTION_FOLLOWS = /^か(?!も)/u;
+/**
+ * 「〜てよいか」「〜かどうか」のような問いかけ。
+ * ただし「〜かもしれない」（断定の言い換え）と「〜から」（理由づけ。断定を強める）は問いかけではないので除く。
+ */
+const QUESTION_FOLLOWS = /^か(?!も|ら)/u;
 const SENTENCE_END = /[。.!?]/u;
 /** 否定・問いかけを探す範囲（一致の直後から、文の終わりまで。最大この文字数） */
 const CLAUSE_LIMIT = 24;
