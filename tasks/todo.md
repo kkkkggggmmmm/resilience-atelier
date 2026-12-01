@@ -208,14 +208,25 @@
 [spec/SPEC-architecture-and-roadmap.md](../spec/SPEC-architecture-and-roadmap.md) 第 2.1 節・第 3 節に従い、ブラウザ依存 API を隔離する 5 つのアダプタ（`storageAdapter`, `cryptoAdapter`, `mediaAdapter`, `externalLinkAdapter`, `notificationAdapter`）を実装する。特に `cryptoAdapter` は Web Crypto API（PBKDF2-SHA256 ＋ AES-GCM-256）によるクライアント側 E2E 暗号化のラウンドトリップと改ざん・誤鍵検知を実装し、`notificationAdapter` はデフォルト完全オフを強制する。
 
 **Acceptance criteria:**
-- [ ] `v2/src/adapters/cryptoAdapter.ts` がランダム salt／IV 付きで任意 JSON を暗号化・復号でき、誤ったパスフレーズ／リカバリキーや暗号文改ざん時に確実に例外または `Err` を返す
-- [ ] `v2/src/adapters/storageAdapter.ts` がローカル保存・取得・個別削除・全削除を提供し、保存不可環境でもクラッシュせず `unavailable` 結果を返す
-- [ ] `v2/src/adapters/externalLinkAdapter.ts` が `tel:` 番号サニタイズと姉妹アプリ疎結合ディープリンク（`topicSlug` 以外の一切のクエリ付与禁止）を強制する
-- [ ] `v2/src/adapters/notificationAdapter.ts` は初期状態 `enabled: false`（デフォルトオフ）であり、明示オプトインなしに通知をスケジュールしない
-- [ ] `v2/src/adapters/mediaAdapter.ts` が `prefers-reduced-motion` の検知とデフォルト無音再生の制御契約を提供する
+- [x] `v2/src/adapters/cryptoAdapter.ts` がランダム salt／IV 付きで任意 JSON を暗号化・復号でき、誤ったパスフレーズ／リカバリキーや暗号文改ざん時に確実に例外または `Err` を返す
+- [x] `v2/src/adapters/storageAdapter.ts` がローカル保存・取得・個別削除・全削除を提供し、保存不可環境でもクラッシュせず `unavailable` 結果を返す
+- [x] `v2/src/adapters/externalLinkAdapter.ts` が `tel:` 番号サニタイズと姉妹アプリ疎結合ディープリンク（`topicSlug` 以外の一切のクエリ付与禁止）を強制する
+- [x] `v2/src/adapters/notificationAdapter.ts` は初期状態 `enabled: false`（デフォルトオフ）であり、明示オプトインなしに通知をスケジュールしない
+- [x] `v2/src/adapters/mediaAdapter.ts` が `prefers-reduced-motion` の検知とデフォルト無音再生の制御契約を提供する
 
 **Verification:**
-- [ ] `npm --prefix v2 run test -- tests/adapters/adapters.test.ts` が暗号化・誤鍵・改ざん・URL 汚染遮断・通知デフォルトオフ含め全件 PASS
+- [x] `npm --prefix v2 run test -- tests/adapters/adapters.test.ts` が暗号化・誤鍵・改ざん・URL 汚染遮断・通知デフォルトオフ含め全件 PASS
+
+**検証結果メモ（2026-12-01 実測）:**
+- 先行テスト `v2/tests/adapters/adapters.test.ts` は実装前に読み込みエラーで失敗 → 実装後 61/61 PASS（全体 208/208）。lint の指摘 4 件（文字数の数え方など）は、規則を止めずにコードを直して解消。
+- `cryptoAdapter`（Web Crypto だけを使用）：乱数の「データ鍵」（AES-GCM-256）を、合言葉から導いた鍵とリカバリキーから導いた鍵の 2 通りで暗号化して「鍵束」に保存（導出は PBKDF2-SHA256・60 万回・salt 16 バイト）。暗号文の形は `{ format: "atelier-e2e", version: 1, context, iv, ciphertext }`、鍵束は `{ format: "atelier-keyring", version: 1, passphrase, recovery }` で固定。用途ラベル（例 `patient/personal-resources`）を追加認証データに結びつけ、別用途へのすり替えも検知。誤った合言葉・リカバリキー、暗号文・IV・鍵束の改ざん、別人の鍵、壊れた形、https でないページ（Web Crypto なし）は、すべて例外ではなく Err で返る。
+- リカバリキーは紙に控えやすい 40 文字（5 文字 × 8 組。読み間違えやすい I・L・O・U を使わない）で、秘密 176 ビット＋打ち間違い検出 24 ビット。小文字・空白・全角・O と 0 の取り違えは許し、打ち間違いは「キーが違う」と区別して知らせる。追加確認：乱数のリカバリキー 20 本がすべて往復で一致、約 50 万文字の大きなデータも往復、末尾を 1 文字削った暗号文も検知。
+- `storageAdapter`：保存領域ごとに IndexedDB のデータベースを分け、保存・取得・一覧・1 件削除・全削除を提供。保存できない環境は "unavailable"、容量不足は "quota_exceeded"、保存できない値は "failed" を返し、例外を投げない（`fake-indexeddb` で検証）。
+- `externalLinkAdapter`：電話番号は全角・ハイフン・かっこを許して数字（3〜15 桁）だけの `tel:` にし、`*`・`,`・`;`・文字は拒否。姉妹アプリへのリンクは、未稼働なら作らず（参照ラベルだけ）、登録済みテーマのときだけ `from=atelier&topic=…` を付け、出来上がりをルール 4 の検査にもう一度かける。別サイトは `noopener noreferrer`・`referrerPolicy: no-referrer` で開く。印刷の依頼も用意。
+- `notificationAdapter`：初期状態は `{ enabled: false }`。本人が時刻と一文を選んで明示的にオンにし、許可が得られたときだけ 1 件予定する。1 回の操作でオフにして予定も取り消す。Phase 1 の Web 版は確実に予定を作るしくみがないため「非対応」で、オンにならない。
+- `mediaAdapter`：「動きを減らす」設定を検知（分からない環境では減らす側）・変化を追跡。再生計画は常に自動再生なし・音は本人がオンにするまで無音・動画は字幕を最初から表示・動きを減らす設定ではアニメの代わりに静止図。
+- 文字数は人が見て 1 文字と感じる単位（書記素）で数える `v2/src/shared/text.ts` を追加（合言葉の長さ・通知文の長さに使用）。
+- 要確認：①リカバリキーの形（40 文字・176 ビット＋検出 24 ビット）と、合言葉の全角・半角を同一視する正規化（NFKC）は設計判断。②暗号文が結びつくのは用途ラベルまで。同じ用途の中で記録どうしを入れ替えられないようにするには、ラベルに記録 ID を含める（例 `patient/personal-resources/pr-123`。形は許可済み）運用を Phase 4 の同期で決める。③電話番号に日本の短縮ダイヤル（`#7119` など。`tel:%237119`）を許した（仕様の例は 119・110 のみ）。④Phase 1 の端末内保存は暗号化していない（仕様はクラウド同期の前に暗号化する設計）。⑤`Intl.Segmenter` が必要（Chrome 87・Safari 14.1・Firefox 125 以降）。⑥PBKDF2 60 万回はこの環境で約 0.1 秒、古いスマートフォンでは 1 秒前後かかりうる。
 
 **Dependencies:** Task 2
 
