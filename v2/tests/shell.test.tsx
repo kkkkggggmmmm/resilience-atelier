@@ -86,11 +86,66 @@ describe("支援先 (support)", () => {
     // The CSS rule itself (white-space: nowrap; flex: none) is checked in tests/shell-styles.test.ts.
     render(<App />);
     tap("支援先");
+    const urgent = screen.getByRole("region", { name: "いますぐ危ないとき" });
     for (const number of ["119", "110"]) {
-      const link = screen.getByRole("link", { name: new RegExp(number, "u") });
+      const link = within(urgent).getByRole("link", { name: new RegExp(`^${number} `, "u") });
       expect(link.textContent).toBe(number);
       expect(link.classList.contains("support-number")).toBe(true);
     }
+  });
+
+  it("lists the public consultation lines that were chosen, each under its own heading", () => {
+    render(<App />);
+    tap("支援先");
+    const expected: [string, string[]][] = [
+      ["救急車を呼ぶか迷うとき", ["tel:%237119"]],
+      ["こころがつらいとき（24 時間）", ["tel:0120061338", "tel:0120279338"]],
+      ["電話がつらいとき（チャット）", []],
+      ["住んでいる地域の相談", ["tel:0570064556", "tel:0120783556"]],
+      ["暴力や被害にあっているとき", ["tel:0120279889", "tel:%238891", "tel:%239110"]],
+      ["職場のハラスメント", []],
+    ];
+    for (const [heading, tels] of expected) {
+      const region = screen.getByRole("region", { name: heading });
+      const hrefs = within(region)
+        .getAllByRole("link")
+        .map((link) => link.getAttribute("href") ?? "");
+      for (const tel of tels) {
+        expect(hrefs, heading).toContain(tel);
+      }
+    }
+  });
+
+  it("opens web consultations in a new tab, marked as external, without telling the other site where the person came from", () => {
+    render(<App />);
+    tap("支援先");
+    for (const heading of ["電話がつらいとき（チャット）", "職場のハラスメント"]) {
+      const links = within(screen.getByRole("region", { name: heading })).getAllByRole("link");
+      expect(links.length, heading).toBeGreaterThan(0);
+      for (const link of links) {
+        expect(link.getAttribute("href")).toMatch(/^https:\/\//u);
+        expect(link.getAttribute("target")).toBe("_blank");
+        expect(link.getAttribute("rel")).toBe("noopener noreferrer");
+        expect(link.getAttribute("referrerpolicy")).toBe("no-referrer");
+        expect(link.textContent).toContain("外部サイト");
+      }
+    }
+  });
+
+  it("says where the numbers came from and when they were checked", () => {
+    render(<App />);
+    tap("支援先");
+    const sources = screen.getByRole("region", { name: "出典と確認日" });
+    expect(sources.textContent).toContain("2026 年 12 月 1 日");
+    expect(within(sources).getAllByRole("link").length).toBeGreaterThanOrEqual(5);
+  });
+
+  it("lets a long number break only after a hyphen when the screen is very narrow", () => {
+    render(<App />);
+    tap("支援先");
+    const link = screen.getByRole("link", { name: /^0120-061-338 /u });
+    expect(link.textContent).toBe("0120-061-338");
+    expect(link.querySelectorAll("wbr")).toHaveLength(2);
   });
 
   it("asks the browser to print, and suggests a paper copy when printing is not possible", () => {

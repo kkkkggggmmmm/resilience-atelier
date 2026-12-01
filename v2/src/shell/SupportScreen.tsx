@@ -1,10 +1,12 @@
 /**
  * 支援先。どの画面からでも 1 回の操作で開ける（ヘッダーの「支援先」）。
- * 「いますぐ危ないとき」（119・110）と「いつもの相談」を別の見出しに分ける。
+ * 「いますぐ危ないとき」（119・110）を一番上に置き、公的な相談窓口と「いつもの相談」は別の見出しに分ける。
  * 119・110 は、どんなに狭い画面でも 2 行に分かれない（base.css の .support-number: white-space: nowrap; flex: none）。
+ * ほかの長い番号は、狭い画面で文字を大きくしたときだけ、ハイフンの後ろで折り返す（数字の途中では切らない）。
  */
-import { useId, useState, type Ref } from "react";
-import { requestPrint, telHref } from "../adapters/externalLinkAdapter.ts";
+import { Fragment, useId, useState, type Ref } from "react";
+import { externalLinkProps, requestPrint, telHref } from "../adapters/externalLinkAdapter.ts";
+import { SUPPORT_SECTIONS, SUPPORT_VERIFIED_ON, type SupportEntry, type SupportSection, type SupportSource } from "./supportLines.ts";
 
 const EMERGENCY_LINES = [
   { number: "119", label: "救急車・火事" },
@@ -12,6 +14,100 @@ const EMERGENCY_LINES = [
 ] as const;
 
 const PRINT_UNAVAILABLE = "この環境では印刷できません。番号を紙に書き写しておくと安心です。";
+
+/** "2026-12-01" → "2026 年 12 月 1 日" */
+function formatDate(isoDate: string): string {
+  const [year = "", month = "", day = ""] = isoDate.split("-");
+  return `${year} 年 ${String(Number(month))} 月 ${String(Number(day))} 日`;
+}
+
+/** 番号を、ハイフンの後ろでだけ折り返せる形で表示する。 */
+function PhoneDigits({ value }: { readonly value: string }) {
+  return value.split("-").map((part, index) => (
+    <Fragment key={`${String(index)}:${part}`}>
+      {index > 0 ? (
+        <>
+          -<wbr />
+        </>
+      ) : null}
+      {part}
+    </Fragment>
+  ));
+}
+
+function TelLink({ number, label, className }: { readonly number: string; readonly label: string; readonly className: string }) {
+  const href = telHref(number);
+  if (!href.ok) {
+    return (
+      <span className={className}>
+        <PhoneDigits value={number} />
+      </span>
+    );
+  }
+  return (
+    <a className={className} href={href.value} aria-label={`${number} に電話する（${label}）`}>
+      <PhoneDigits value={number} />
+    </a>
+  );
+}
+
+function SupportEntryItem({ entry }: { readonly entry: SupportEntry }) {
+  return (
+    <li className="support-entry">
+      <p className="support-entry__name">{entry.name}</p>
+      <div className="support-entry__contact">
+        {entry.tel !== undefined ? <TelLink number={entry.tel} label={entry.name} className="support-tel" /> : null}
+        {entry.url !== undefined ? (
+          <a className="support-web" {...externalLinkProps(entry.url)}>
+            {entry.linkLabel ?? entry.name}（外部サイト）
+          </a>
+        ) : null}
+      </div>
+      <p className="support-hours">{entry.hours}</p>
+      {entry.notes !== undefined && entry.notes.length > 0 ? (
+        <ul className="support-notes">
+          {entry.notes.map((note) => (
+            <li key={note}>{note}</li>
+          ))}
+        </ul>
+      ) : null}
+      {entry.altTels !== undefined && entry.altTels.length > 0 ? (
+        <ul className="support-alt">
+          {entry.altTels.map((alt) => (
+            <li key={alt.tel}>
+              <span>{alt.label}</span>
+              <TelLink number={alt.tel} label={`${entry.name}・${alt.label}`} className="support-tel support-tel--small" />
+            </li>
+          ))}
+        </ul>
+      ) : null}
+    </li>
+  );
+}
+
+function SupportSectionBlock({ section }: { readonly section: SupportSection }) {
+  const titleId = useId();
+  return (
+    <section className="support-group" aria-labelledby={titleId}>
+      <h2 id={titleId}>{section.heading}</h2>
+      <ul className="support-entries">
+        {section.entries.map((entry) => (
+          <SupportEntryItem key={entry.id} entry={entry} />
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+const uniqueSources = (): SupportSource[] => {
+  const seen = new Map<string, SupportSource>();
+  for (const entry of SUPPORT_SECTIONS.flatMap((section) => section.entries)) {
+    if (!seen.has(entry.source.url)) {
+      seen.set(entry.source.url, entry.source);
+    }
+  }
+  return [...seen.values()];
+};
 
 export interface SupportScreenProps {
   readonly headingRef: Ref<HTMLHeadingElement>;
@@ -22,6 +118,7 @@ export function SupportScreen({ headingRef, onBack }: SupportScreenProps) {
   const titleId = useId();
   const urgentId = useId();
   const usualId = useId();
+  const sourcesId = useId();
   const [printMessage, setPrintMessage] = useState("");
 
   return (
@@ -49,13 +146,29 @@ export function SupportScreen({ headingRef, onBack }: SupportScreenProps) {
           })}
         </ul>
       </section>
+      {SUPPORT_SECTIONS.map((section) => (
+        <SupportSectionBlock key={section.id} section={section} />
+      ))}
       <section className="support-group" aria-labelledby={usualId}>
         <h2 id={usualId}>いつもの相談</h2>
         <ul className="support-plain">
           <li>主治医や、かかりつけの医療機関に連絡する</li>
           <li>家族や信頼できる人に、そばにいてもらう</li>
         </ul>
-        <p className="support-note">公的な相談窓口の一覧は、医学レビューのあとに加えます（開発版）。</p>
+      </section>
+      <section className="support-group support-sources" aria-labelledby={sourcesId}>
+        <h2 id={sourcesId}>出典と確認日</h2>
+        <p>
+          番号と受付時間は {formatDate(SUPPORT_VERIFIED_ON)}{" "}
+          に、各窓口の公式ページで確認しました。変わることがあるため、つながらないときは出典のページで確かめてください。
+        </p>
+        <ul className="support-source-list">
+          {uniqueSources().map((source) => (
+            <li key={source.url}>
+              <a {...externalLinkProps(source.url)}>{source.title}（外部サイト）</a>
+            </li>
+          ))}
+        </ul>
       </section>
       <div className="support-actions">
         <button
