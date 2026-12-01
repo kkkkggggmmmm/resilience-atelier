@@ -150,7 +150,8 @@ export interface ReviewStatus {
   readerCheck: "NOT_RUN" | "OBSERVED";
 }
 
-interface SharedModuleCommon {
+/** リスク区分によらず、すべてのモジュールが持つ項目。 */
+export interface SharedModuleCommon {
   /** 安定した kebab-case の ID（例: "mod-pause-reply"） */
   id: string;
   version: string;

@@ -81,18 +81,25 @@
 [spec/SPEC-shared-ontology.md](../spec/SPEC-shared-ontology.md) 第 6.3 節の 6 つの自動違反検知ルールをテスト駆動（失敗テスト先行 → 実装 → グリーン）で構築する。違反時はどのモジュール ID・どのルールに違反したかが人間と CI で即座に特定できる構造化エラー配列を返す。
 
 **Acceptance criteria:**
-- [ ] ルール 1〜6 すべてを検証する関数群（`validateModules`, `validateSisterAppLink`, `validateInterventionMapRefs`, `validatePersonalResourceBoundary` 等）が `v2/src/shared/validators.ts` に実装されている：
+- [x] ルール 1〜6 すべてを検証する関数群（`validateModules`, `validateSisterAppLink`, `validateInterventionMapRefs`, `validatePersonalResourceBoundary` 等）が `v2/src/shared/validators.ts` に実装されている：
   1. `TIER_3_CONSULT_SAFETY_ONLY` かつ `patientCopy.allowSelfPractice === true` → Error
   2. `TIER_2_CONDITIONAL_SKILL` かつ `whenNotToUse` または `alternatives` が空 → Error
   3. `clinicianSpec.evidenceLevel` が `L3`/`L4` かつ `patientCopy` に禁止断定表現辞書の一致語が含まれる → Error
   4. `sisterApps[].launchUrl` または `topicSlug` に許可リスト外のクエリ・個人パラメータ（`uid`, `token`, `note`, `card` 等）や不正プロトコルが含まれる → Error
   5. 医療者介入マップが未登録の `moduleId`／`appId` を参照、または重篤症例（`C-03`, `C-06`, `C-10`）の第一優先モジュールが `TIER_3` 以外 → Error
   6. `PersonalResource` に `clinicianSpec` 混入、または外部送信ペイロードビルダーへ渡された場合 → Error
-- [ ] 各ルールについて「違反データで確実に Error を返すテスト」と「正常データでエラー 0 件になるテスト」が `v2/tests/shared/ontology.test.ts` に揃っている
+- [x] 各ルールについて「違反データで確実に Error を返すテスト」と「正常データでエラー 0 件になるテスト」が `v2/tests/shared/ontology.test.ts` に揃っている
 
 **Verification:**
-- [ ] `npm --prefix v2 run test -- tests/shared/ontology.test.ts` が全件 PASS
-- [ ] `npm --prefix v2 run typecheck` がエラー 0 で通る
+- [x] `npm --prefix v2 run test -- tests/shared/ontology.test.ts` が全件 PASS
+- [x] `npm --prefix v2 run typecheck` がエラー 0 で通る
+
+**検証結果メモ（2026-12-01 実測）:**
+- 先行テスト `v2/tests/shared/ontology.test.ts` は実装前に読み込みエラーで失敗 → 実装後 66/66 PASS。途中で、否定文「必ず治るとは限りません」を誤検出する不具合をテストが捕まえた（否定の目印に「とは限り」が抜けていた）ため修正。
+- 構造化エラー：`{ rule, target, path, message }`（例：`R1_TIER3_SELF_PRACTICE` / `mod-med-consult` / `patientCopy.allowSelfPractice`）。ルール名の平易な説明は `ONTOLOGY_RULES`（`v2/src/shared/issues.ts`）。
+- 実装の分担：`validators.ts`（ルール 1〜6 と `validateModules`）、`forbiddenPhrases.ts`（禁止表現の照合。NFKC 正規化・空白除去、直後の否定・留保・問いかけ「〜てよいかどうか」は許可例外、「〜かもしれない」は例外にしない）、`externalPayload.ts`（外部送信の唯一の入口。PersonalResource・許可外の項目・複数行の文を拒否）。
+- 禁止表現辞書は読み込み時に自己検査する（正規表現として読めない／空文字に一致／「必ず検出する例文」を取りこぼす＝緩めすぎ／「検出してはいけない例文」を拾う＝広げすぎ、のいずれでも失敗）。辞書を黙って緩める変更を機械的に止めるため。
+- 仕様の読み方として補ったもの（要確認）：ルール 1 は「TIER_3 から当事者向け・両方向けの姉妹アプリへつなぐこと」も練習への接続として禁止（医療者向け `mi-practice` は可）。ルール 3 は辞書の説明どおり L3/L4 に加えて TIER_3 の当事者コピーにも適用。ルール 4 の許可クエリは仕様第 5 節の例に合わせ `from=atelier` と `topic` の 2 つ。ルール 5 はモジュール側の姉妹アプリ参照（登録・テーマ・表示内容・未稼働時の URL 禁止）も検査。
 
 **Dependencies:** Task 2
 
@@ -105,10 +112,12 @@
 ---
 
 ## Checkpoint 1: Core Types & Validators
-- [ ] `npm --prefix v2 run typecheck` PASS
-- [ ] `npm --prefix v2 run test` PASS（6 大違反検知ルールすべてが異常系・正常系ともに検証済み）
-- [ ] `git diff main -- public/ vercel.json README.md` が空
-- [ ] 実装内容に `@ts-ignore` やテストスキップがないことを確認
+- [x] `npm --prefix v2 run typecheck` PASS
+- [x] `npm --prefix v2 run test` PASS（6 大違反検知ルールすべてが異常系・正常系ともに検証済み）
+- [x] `git diff main -- public/ vercel.json README.md` が空
+- [x] 実装内容に `@ts-ignore` やテストスキップがないことを確認
+
+**Checkpoint 1 実測（2026-12-01）:** typecheck 終了コード 0／test 3 ファイル 79/79 PASS／lint 終了コード 0／保護ファイル差分 0 バイト／`v2/`（`node_modules`・`dist` を除く）に `@ts-ignore`・`@ts-nocheck`・`eslint-disable`・`.skip(`・`.only(` は 0 件。`@ts-expect-error` はテスト内の型エラー検証（`tests/shared/types.test.ts`）だけ。
 
 ---
 
