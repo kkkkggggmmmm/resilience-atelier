@@ -161,6 +161,39 @@ describe("支援先 (support)", () => {
   });
 });
 
+describe("how 支援先 is laid out", () => {
+  it("offers an index of the other places to ask, and every entry in it leads to its section", () => {
+    render(<App />);
+    tap("支援先");
+    const index = screen.getByRole("navigation", { name: "ほかの相談先" });
+    const links = within(index).getAllByRole("link");
+    expect(links.length).toBe(7);
+    for (const link of links) {
+      const target = link.getAttribute("href") ?? "";
+      expect(target).toMatch(/^#support-/u);
+      const section = document.getElementById(target.slice(1));
+      expect(section, target).not.toBeNull();
+      expect(section?.querySelector("h2")).not.toBeNull();
+    }
+  });
+
+  it("states urgency in words as well as colour: 緊急 for 119/110, 急ぎの相談 for #7119", () => {
+    render(<App />);
+    tap("支援先");
+    expect(within(screen.getByRole("region", { name: "いますぐ危ないとき" })).getByText("緊急")).toBeDefined();
+    expect(within(screen.getByRole("region", { name: "救急車を呼ぶか迷うとき" })).getByText("急ぎの相談")).toBeDefined();
+  });
+
+  it("gives every place to ask its own heading, so it can be reached by heading navigation", () => {
+    render(<App />);
+    tap("支援先");
+    const names = screen.getAllByRole("heading", { level: 3 }).map((heading) => heading.textContent);
+    expect(names).toContain("#いのちSOS");
+    expect(names).toContain("総合労働相談コーナー");
+    expect(names.length).toBeGreaterThanOrEqual(11);
+  });
+});
+
 describe("the ontology placeholder", () => {
   it.each([[[]], [["医療者・支援者向け"]]])("shows on each home screen that the shared data loaded with no violation", (before: string[]) => {
     render(<App />);
@@ -176,5 +209,19 @@ describe("the ontology placeholder", () => {
     render(<App />);
     const shelves = screen.getByRole("list", { name: "アトリエの 5 つの棚" });
     expect(within(shelves).getAllByRole("listitem")).toHaveLength(5);
+  });
+
+  it("shows how many entries each shelf holds, counted from the shared data", () => {
+    render(<App />);
+    const shelves = within(screen.getByRole("list", { name: "アトリエの 5 つの棚" })).getAllByRole("listitem");
+    const text = shelves.map((item) => item.textContent.replace(/\s+/gu, " "));
+    expect(text).toContain("対人・境界工夫 5 件");
+    expect(text).toContain("治療相談・安全計画相談の準備 4 件");
+  });
+
+  it("marks the home screens as in preparation with a label, not in the heading's words", () => {
+    render(<App />);
+    expect(mainHeading().textContent).toBe("当事者向け準備中");
+    expect(within(mainHeading()).getByText("準備中")).toBeDefined();
   });
 });

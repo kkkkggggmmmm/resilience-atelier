@@ -37,6 +37,10 @@ export interface SupportEntry {
 export interface SupportSection {
   readonly id: string;
   readonly heading: string;
+  /** 「ほかの相談先」の目次に出す短い名前 */
+  readonly shortLabel: string;
+  /** "urgent": 急ぎの相談（NHS のケアカードの urgent に当たる）。なければ通常の相談。 */
+  readonly level?: "urgent";
   readonly entries: readonly SupportEntry[];
 }
 
@@ -54,6 +58,8 @@ export const SUPPORT_SECTIONS: readonly SupportSection[] = [
   {
     id: "unsure-emergency",
     heading: "救急車を呼ぶか迷うとき",
+    shortLabel: "救急車を呼ぶか迷う",
+    level: "urgent",
     entries: [
       {
         id: "fdma-7119",
@@ -75,6 +81,7 @@ export const SUPPORT_SECTIONS: readonly SupportSection[] = [
   {
     id: "mind-24h",
     heading: "こころがつらいとき（24 時間）",
+    shortLabel: "こころ（24 時間）",
     entries: [
       {
         id: "inochi-sos",
@@ -100,6 +107,7 @@ export const SUPPORT_SECTIONS: readonly SupportSection[] = [
   {
     id: "chat",
     heading: "電話がつらいとき（チャット）",
+    shortLabel: "チャット",
     entries: [
       {
         id: "anata-no-ibasho",
@@ -122,6 +130,7 @@ export const SUPPORT_SECTIONS: readonly SupportSection[] = [
   {
     id: "local",
     heading: "住んでいる地域の相談",
+    shortLabel: "住んでいる地域",
     entries: [
       {
         id: "kokoro-dial",
@@ -151,6 +160,7 @@ export const SUPPORT_SECTIONS: readonly SupportSection[] = [
   {
     id: "violence",
     heading: "暴力や被害にあっているとき",
+    shortLabel: "暴力・被害",
     entries: [
       {
         id: "dv-plus",
@@ -187,6 +197,7 @@ export const SUPPORT_SECTIONS: readonly SupportSection[] = [
   {
     id: "workplace",
     heading: "職場のハラスメント",
+    shortLabel: "職場のハラスメント",
     entries: [
       {
         id: "labour-consult",

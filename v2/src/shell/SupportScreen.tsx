@@ -1,17 +1,22 @@
 /**
  * 支援先。どの画面からでも 1 回の操作で開ける（ヘッダーの「支援先」）。
- * 「いますぐ危ないとき」（119・110）を一番上に置き、公的な相談窓口と「いつもの相談」は別の見出しに分ける。
+ * 並びと見せ方は NHS のケアカードに倣い、緊急度の重い順に、色と言葉の両方で示す:
+ *   緊急（119・110。深緋の欄）→ 急ぎの相談（#7119。琥珀の欄）→ 通常の相談（囲まずに罫と余白で分ける）。
  * 119・110 は、どんなに狭い画面でも 2 行に分かれない（base.css の .support-number: white-space: nowrap; flex: none）。
  * ほかの長い番号は、狭い画面で文字を大きくしたときだけ、ハイフンの後ろで折り返す（数字の途中では切らない）。
  */
 import { Fragment, useId, useState, type Ref } from "react";
 import { externalLinkProps, requestPrint, telHref } from "../adapters/externalLinkAdapter.ts";
+import { IconArrowDown, IconExternal, IconPhone } from "./icons.tsx";
 import { SUPPORT_SECTIONS, SUPPORT_VERIFIED_ON, type SupportEntry, type SupportSection, type SupportSource } from "./supportLines.ts";
 
 const EMERGENCY_LINES = [
   { number: "119", label: "救急車・火事" },
   { number: "110", label: "警察（事件・事故・暴力）" },
 ] as const;
+
+const USUAL_SECTION_ID = "support-usual";
+const sectionAnchor = (section: SupportSection): string => `support-${section.id}`;
 
 const PRINT_UNAVAILABLE = "この環境では印刷できません。番号を紙に書き写しておくと安心です。";
 
@@ -46,7 +51,10 @@ function TelLink({ number, label, className }: { readonly number: string; readon
   }
   return (
     <a className={className} href={href.value} aria-label={`${number} に電話する（${label}）`}>
-      <PhoneDigits value={number} />
+      <IconPhone />
+      <span>
+        <PhoneDigits value={number} />
+      </span>
     </a>
   );
 }
@@ -54,12 +62,13 @@ function TelLink({ number, label, className }: { readonly number: string; readon
 function SupportEntryItem({ entry }: { readonly entry: SupportEntry }) {
   return (
     <li className="support-entry">
-      <p className="support-entry__name">{entry.name}</p>
+      <h3>{entry.name}</h3>
       <div className="support-entry__contact">
         {entry.tel !== undefined ? <TelLink number={entry.tel} label={entry.name} className="support-tel" /> : null}
         {entry.url !== undefined ? (
           <a className="support-web" {...externalLinkProps(entry.url)}>
-            {entry.linkLabel ?? entry.name}（外部サイト）
+            <IconExternal />
+            <span>{entry.linkLabel ?? entry.name}（外部サイト）</span>
           </a>
         ) : null}
       </div>
@@ -87,14 +96,28 @@ function SupportEntryItem({ entry }: { readonly entry: SupportEntry }) {
 
 function SupportSectionBlock({ section }: { readonly section: SupportSection }) {
   const titleId = useId();
+  const entries = (
+    <ul className="support-entries">
+      {section.entries.map((entry) => (
+        <SupportEntryItem key={entry.id} entry={entry} />
+      ))}
+    </ul>
+  );
+  if (section.level === "urgent") {
+    return (
+      <section id={sectionAnchor(section)} className="care-card care-card--urgent" aria-labelledby={titleId}>
+        <div className="care-card__head">
+          <span className="care-label">急ぎの相談</span>
+          <h2 id={titleId}>{section.heading}</h2>
+        </div>
+        <div className="care-card__body">{entries}</div>
+      </section>
+    );
+  }
   return (
-    <section className="support-group" aria-labelledby={titleId}>
+    <section id={sectionAnchor(section)} className="support-section" aria-labelledby={titleId}>
       <h2 id={titleId}>{section.heading}</h2>
-      <ul className="support-entries">
-        {section.entries.map((entry) => (
-          <SupportEntryItem key={entry.id} entry={entry} />
-        ))}
-      </ul>
+      {entries}
     </section>
   );
 }
@@ -123,40 +146,70 @@ export function SupportScreen({ headingRef, onBack }: SupportScreenProps) {
 
   return (
     <section className="support" aria-labelledby={titleId}>
-      <h1 id={titleId} ref={headingRef} tabIndex={-1}>
-        支援先
-      </h1>
-      <section className="support-group support-group--urgent" aria-labelledby={urgentId}>
-        <h2 id={urgentId}>いますぐ危ないとき</h2>
-        <ul className="support-list">
-          {EMERGENCY_LINES.map(({ number, label }) => {
-            const href = telHref(number);
-            return (
-              <li className="support-line" key={number}>
-                <span className="support-label">{label}</span>
-                {href.ok ? (
-                  <a className="support-number" href={href.value} aria-label={`${number} に電話する（${label}）`}>
-                    {number}
-                  </a>
-                ) : (
-                  <span className="support-number">{number}</span>
-                )}
-              </li>
-            );
-          })}
-        </ul>
+      <div className="page-head">
+        <h1 id={titleId} ref={headingRef} tabIndex={-1}>
+          支援先
+        </h1>
+        <p className="lead">いまの状況に近いところから、電話やチャットで相談できます。</p>
+      </div>
+      <section className="care-card care-card--emergency" aria-labelledby={urgentId}>
+        <div className="care-card__head">
+          <span className="care-label">緊急</span>
+          <h2 id={urgentId}>いますぐ危ないとき</h2>
+        </div>
+        <div className="care-card__body">
+          <ul className="support-list">
+            {EMERGENCY_LINES.map(({ number, label }) => {
+              const href = telHref(number);
+              return (
+                <li className="support-line" key={number}>
+                  <span className="support-label">{label}</span>
+                  {href.ok ? (
+                    <a className="support-number" href={href.value} aria-label={`${number} に電話する（${label}）`}>
+                      <IconPhone />
+                      {number}
+                    </a>
+                  ) : (
+                    <span className="support-number">{number}</span>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        </div>
       </section>
+      <nav className="support-index" aria-label="ほかの相談先">
+        <p className="support-index__title" aria-hidden="true">
+          ほかの相談先
+        </p>
+        <ul>
+          {SUPPORT_SECTIONS.map((section) => (
+            <li key={section.id}>
+              <a href={`#${sectionAnchor(section)}`}>
+                <IconArrowDown />
+                {section.shortLabel}
+              </a>
+            </li>
+          ))}
+          <li>
+            <a href={`#${USUAL_SECTION_ID}`}>
+              <IconArrowDown />
+              いつもの相談
+            </a>
+          </li>
+        </ul>
+      </nav>
       {SUPPORT_SECTIONS.map((section) => (
         <SupportSectionBlock key={section.id} section={section} />
       ))}
-      <section className="support-group" aria-labelledby={usualId}>
+      <section id={USUAL_SECTION_ID} className="support-section" aria-labelledby={usualId}>
         <h2 id={usualId}>いつもの相談</h2>
         <ul className="support-plain">
           <li>主治医や、かかりつけの医療機関に連絡する</li>
           <li>家族や信頼できる人に、そばにいてもらう</li>
         </ul>
       </section>
-      <section className="support-group support-sources" aria-labelledby={sourcesId}>
+      <section className="support-sources" aria-labelledby={sourcesId}>
         <h2 id={sourcesId}>出典と確認日</h2>
         <p>
           番号と受付時間は {formatDate(SUPPORT_VERIFIED_ON)}{" "}

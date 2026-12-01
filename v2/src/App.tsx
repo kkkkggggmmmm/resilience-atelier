@@ -7,6 +7,7 @@
  */
 import { useEffect, useRef, useState } from "react";
 import { ClinicianHome, PatientHome } from "./shell/HomeScreens.tsx";
+import { IconInfo, IconPhone } from "./shell/icons.tsx";
 import { SupportScreen } from "./shell/SupportScreen.tsx";
 
 type View = "patient" | "clinician";
@@ -55,7 +56,12 @@ export function App() {
       </a>
       <header className="app-header">
         <p className="brand">
-          レジリエンス・アトリエ <span className="brand-tag">開発版</span>
+          <span className="brand-mark">
+            レジリエンス・
+            <wbr />
+            アトリエ
+          </span>
+          <span className="brand-tag">開発版</span>
         </p>
         <button
           type="button"
@@ -65,6 +71,7 @@ export function App() {
             go(view, "support");
           }}
         >
+          <IconPhone />
           支援先
         </button>
         <div className="view-switch" role="group" aria-label="表示する版">
@@ -84,13 +91,18 @@ export function App() {
               go("clinician", "home");
             }}
           >
-            医療者・支援者向け
+            医療者・
+            <wbr />
+            支援者向け
           </button>
         </div>
       </header>
       {view === "clinician" && page === "home" ? (
         <div className="domain-sign" role="note">
-          <p>医療者・支援者向けの検討教材です。</p>
+          <p>
+            <IconInfo />
+            医療者・支援者向けの検討教材です。
+          </p>
           <button
             type="button"
             onClick={() => {
