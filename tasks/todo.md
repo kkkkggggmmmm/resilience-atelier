@@ -315,3 +315,11 @@ Phase 1 の土台がブラウザ上で実動することを証明する最小の
 - [ ] 本チェックポイント完了時点で実装を止め、成果・テスト実測・残課題を人間へ報告して Phase 2 承認を待つ（2026-12-01：ここで実装を停止。報告を済ませ、Phase 2 の承認待ち。push・main へのマージはしていない）
 
 **Checkpoint 3 実測（2026-12-01、コマンドを 1 つずつ実行）:** typecheck 終了コード 0／lint 終了コード 0／validate:all 終了コード 0・違反 0 件（モジュール 15 件＝TIER_1 9・TIER_2 2・TIER_3 4、棚 5/5、生活テーマ 8/8、現行カード 12/12、教材 4/4、医学レビュー・読者確認とも NOT_RUN 15/15）／test 10 ファイル 245/245 PASS（adapters 61・boundary 18・ontology 68・parse 27・seed-data 16・types 8・validate-cli 23・shell-styles 7・shell 12・workspace 5）／build 終了コード 0（`v2/dist/index.html` 生成）／保護ファイル差分 0 バイト／`@ts-ignore`・`@ts-nocheck`・`eslint-disable`・`.skip(`・`.only(` は 0 件（`@ts-expect-error` は型の検査テスト `tests/shared/types.test.ts` だけ）。
+
+**Phase 1 レビューでの判断（2026-12-01、人間が選択）:**
+- 姉妹アプリへのリンクに載せる情報は、仕様第 5 節の例どおり `from=atelier` と `topic` の 2 つ（Task 3 の解釈を確定）。
+- 仕様に足した 4 点（`legacyMaterialIds`／ルール 1・3・5 の適用拡大／禁止表現の分類「受診・相談の先送り」／医療者コードからの `PersonalResource` 型の読み込み禁止）は、すべて残す。
+- 端末内暗号化の形（鍵束、40 文字のリカバリキー、合言葉の NFKC 正規化と 8 文字以上、PBKDF2-SHA256 60 万回）を確定。Phase 4 の同期はこの形の上に作る。
+- 当事者向けの文章は草案のまま進め、医学レビューと読者確認で直す（`reviewStatus` は NOT_RUN のまま）。
+- 支援先に載せる公的な相談窓口は、候補と出典を調べて提案する。画面への掲載は確認のあと。
+- `v2/phase1` を push し、ドラフト PR を作成。main への取り込みと Phase 2 の着手は、人間の確認を待つ。
