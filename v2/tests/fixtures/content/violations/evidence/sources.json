@@ -1,0 +1,26 @@
+{
+  "version": "0.1.0",
+  "sources": [
+    {
+      "id": "src-test-guideline",
+      "kind": "guideline",
+      "title": "テスト用ガイドライン",
+      "publisher": "テスト学会",
+      "year": 2022,
+      "url": "https://example.org/guideline",
+      "checkedOn": "2026-12-03",
+      "checkScope": "書誌情報のみ（テスト用）"
+    },
+    {
+      "id": "src-test-theory",
+      "kind": "theory",
+      "title": "テスト用の理論",
+      "authors": "Test A",
+      "publisher": "Test Journal",
+      "year": 2001,
+      "url": "https://example.org/theory",
+      "checkedOn": "2026-12-03",
+      "checkScope": "書誌情報のみ（テスト用）"
+    }
+  ]
+}

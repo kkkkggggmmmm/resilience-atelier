@@ -1,0 +1,346 @@
+{
+  "version": "0.1.0",
+  "description": "医療者版の根拠台帳（spec/SPEC-clinician-formulation-os.md 第 3 節・第 6.2 節）。書誌情報は 2026-12-03 に公開ページで照合した。各出典の checkScope に、何を確かめ、何を確かめていないかを書く。本文の精読と、症例への当てはめの妥当性は、独立した医学レビューで確認する（未実施）。",
+  "sources": [
+    {
+      "id": "src-jsmd-depression-2025",
+      "kind": "guideline",
+      "title": "うつ病診療ガイドライン2025",
+      "publisher": "日本うつ病学会（Web 公開）",
+      "year": 2025,
+      "url": "https://www.secretariat.ne.jp/jsmd/iinkai/katsudou/kibun.html",
+      "checkedOn": "2026-12-03",
+      "checkScope": "学会の委員会ページと PDF の表紙・序文で、書名・発行者・公開日（2025-12-25）と、2016 年版からの全面改訂であることを確認。推奨本文の精読は医学レビューで確認する。"
+    },
+    {
+      "id": "src-jsmd-bipolar-2023",
+      "kind": "guideline",
+      "title": "日本うつ病学会診療ガイドライン 双極性障害（双極症）2023",
+      "publisher": "日本うつ病学会（Web 公開）",
+      "year": 2023,
+      "url": "https://www.secretariat.ne.jp/jsmd/iinkai/katsudou/kibun.html",
+      "checkedOn": "2026-12-03",
+      "checkScope": "学会の委員会ページと PDF の表紙・序文で、書名・作成日（2023-03-01）と現行版であることを確認。推奨本文の精読は医学レビューで確認する。"
+    },
+    {
+      "id": "src-jsnp-schizophrenia-2022",
+      "kind": "guideline",
+      "title": "統合失調症薬物治療ガイドライン2022",
+      "publisher": "日本神経精神薬理学会・日本臨床精神神経薬理学会（Web 版。書籍版は医学書院）",
+      "year": 2022,
+      "url": "https://www.jsnp-org.jp/csrinfo/03_2.html",
+      "checkedOn": "2026-12-03",
+      "checkScope": "学会のガイドラインページと Minds の要約で、書名・編者・現行版（Web 版の改訂 2023-08-17・2025-12-05）であることを確認。推奨本文の精読は医学レビューで確認する。"
+    },
+    {
+      "id": "src-nice-ng222",
+      "kind": "guideline",
+      "title": "Depression in adults: treatment and management (NICE guideline NG222)",
+      "publisher": "National Institute for Health and Care Excellence",
+      "year": 2022,
+      "url": "https://www.nice.org.uk/guidance/ng222",
+      "checkedOn": "2026-12-03",
+      "checkScope": "NICE の概要ページで、書誌情報・対象範囲・現行版であることを確認。推奨本文の精読と、症例への当てはめの妥当性は医学レビューで確認する。"
+    },
+    {
+      "id": "src-nice-cg185",
+      "kind": "guideline",
+      "title": "Bipolar disorder: assessment and management (NICE clinical guideline CG185)",
+      "publisher": "National Institute for Health and Care Excellence",
+      "year": 2014,
+      "url": "https://www.nice.org.uk/guidance/cg185",
+      "checkedOn": "2026-12-03",
+      "checkScope": "NICE の概要ページで、書誌情報・対象範囲・現行版であることを確認。推奨本文の精読と、症例への当てはめの妥当性は医学レビューで確認する。"
+    },
+    {
+      "id": "src-nice-cg178",
+      "kind": "guideline",
+      "title": "Psychosis and schizophrenia in adults: prevention and management (NICE clinical guideline CG178)",
+      "publisher": "National Institute for Health and Care Excellence",
+      "year": 2014,
+      "url": "https://www.nice.org.uk/guidance/cg178",
+      "checkedOn": "2026-12-03",
+      "checkScope": "NICE の概要ページで、書誌情報・対象範囲・現行版であることを確認。推奨本文の精読と、症例への当てはめの妥当性は医学レビューで確認する。"
+    },
+    {
+      "id": "src-nice-cg78",
+      "kind": "guideline",
+      "title": "Borderline personality disorder: recognition and management (NICE clinical guideline CG78)",
+      "publisher": "National Institute for Health and Care Excellence",
+      "year": 2009,
+      "url": "https://www.nice.org.uk/guidance/cg78",
+      "checkedOn": "2026-12-03",
+      "checkScope": "NICE の概要ページで、書誌情報・対象範囲・現行版であることを確認。推奨本文の精読と、症例への当てはめの妥当性は医学レビューで確認する。 2026 年 6 月に、ICD-11 の変更を受けた見直しが決まっている。"
+    },
+    {
+      "id": "src-nice-cg113",
+      "kind": "guideline",
+      "title": "Generalised anxiety disorder and panic disorder in adults: management (NICE clinical guideline CG113)",
+      "publisher": "National Institute for Health and Care Excellence",
+      "year": 2011,
+      "url": "https://www.nice.org.uk/guidance/cg113",
+      "checkedOn": "2026-12-03",
+      "checkScope": "NICE の概要ページで、書誌情報・対象範囲・現行版であることを確認。推奨本文の精読と、症例への当てはめの妥当性は医学レビューで確認する。"
+    },
+    {
+      "id": "src-nice-cg31",
+      "kind": "guideline",
+      "title": "Obsessive-compulsive disorder and body dysmorphic disorder: treatment (NICE clinical guideline CG31)",
+      "publisher": "National Institute for Health and Care Excellence",
+      "year": 2005,
+      "url": "https://www.nice.org.uk/guidance/cg31",
+      "checkedOn": "2026-12-03",
+      "checkScope": "NICE の概要ページで、書誌情報・対象範囲・現行版であることを確認。推奨本文の精読と、症例への当てはめの妥当性は医学レビューで確認する。 改訂作業が進行中と表示されている。"
+    },
+    {
+      "id": "src-nice-ng225",
+      "kind": "guideline",
+      "title": "Self-harm: assessment, management and preventing recurrence (NICE guideline NG225)",
+      "publisher": "National Institute for Health and Care Excellence",
+      "year": 2022,
+      "url": "https://www.nice.org.uk/guidance/ng225",
+      "checkedOn": "2026-12-03",
+      "checkScope": "NICE の概要ページで、書誌情報・対象範囲・現行版であることを確認。推奨本文の精読と、症例への当てはめの妥当性は医学レビューで確認する。"
+    },
+    {
+      "id": "src-jspn-ect-2013",
+      "kind": "guideline",
+      "title": "電気けいれん療法（ECT）推奨事項 改訂版",
+      "authors": "本橋伸高 ほか",
+      "publisher": "精神神経学雑誌 115(6):586-600（日本精神神経学会 ECT 検討委員会）",
+      "year": 2013,
+      "url": "https://journal.jspn.or.jp/jspn/openpdf/1150060586.pdf",
+      "checkedOn": "2026-12-03",
+      "checkScope": "学会誌の公開 PDF で、書誌情報と章立て（適応・術前評価・同意・継続治療など）を確認。本文の精読は医学レビューで確認する。"
+    },
+    {
+      "id": "src-dsm5tr",
+      "kind": "classification",
+      "title": "Diagnostic and Statistical Manual of Mental Disorders, Fifth Edition, Text Revision (DSM-5-TR)（日本語版: DSM-5-TR 精神疾患の診断・統計マニュアル、医学書院、2023）",
+      "authors": "American Psychiatric Association",
+      "publisher": "American Psychiatric Association Publishing",
+      "year": 2022,
+      "url": "https://doi.org/10.1176/appi.books.9780890425787",
+      "checkedOn": "2026-12-03",
+      "checkScope": "DOI の書誌記録と、日本語版の出版社ページ・国立国会図書館の記録で書誌情報を確認。診断基準の本文は医学レビューで照合する。"
+    },
+    {
+      "id": "src-icd11",
+      "kind": "classification",
+      "title": "ICD-11 for Mortality and Morbidity Statistics (ICD-11 MMS), release 2026-01",
+      "publisher": "World Health Organization",
+      "year": 2026,
+      "url": "https://icd.who.int/browse/2026-01/mms/en",
+      "checkedOn": "2026-12-03",
+      "checkScope": "WHO の ICD-11 閲覧ページで、2026-01 版が最新の公開版であることを確認。分類の本文は医学レビューで照合する。"
+    },
+    {
+      "id": "src-mhlw-harassment-2020",
+      "kind": "regulation",
+      "title": "事業主が職場における優越的な関係を背景とした言動に起因する問題に関して雇用管理上講ずべき措置等についての指針（令和2年厚生労働省告示第5号）",
+      "publisher": "厚生労働省",
+      "year": 2020,
+      "url": "https://www.mhlw.go.jp/stf/seisakunitsuite/bunya/koyou_roudou/koyoukintou/seisaku06/index.html",
+      "checkedOn": "2026-12-03",
+      "checkScope": "厚生労働省のハラスメント対策ページと指針の PDF で、告示番号と内容（パワーハラスメントの 3 要素と事業主の措置）を確認。現在は令和 8 年 10 月 1 日適用の改正版が掲載されている。"
+    },
+    {
+      "id": "src-frank-2005-ipsrt",
+      "kind": "rct",
+      "title": "Two-year outcomes for interpersonal and social rhythm therapy in individuals with bipolar I disorder. Arch Gen Psychiatry. 62(9):996-1004",
+      "authors": "Frank E, Kupfer DJ, Thase ME, et al.",
+      "publisher": "Archives of General Psychiatry",
+      "year": 2005,
+      "url": "https://pubmed.ncbi.nlm.nih.gov/16143731/",
+      "checkedOn": "2026-12-03",
+      "checkScope": "PubMed の書誌情報と抄録を確認。本文の精読は医学レビューで確認する。"
+    },
+    {
+      "id": "src-bateman-2009-mbt",
+      "kind": "rct",
+      "title": "Randomized controlled trial of outpatient mentalization-based treatment versus structured clinical management for borderline personality disorder. Am J Psychiatry. 166(12):1355-1364",
+      "authors": "Bateman A, Fonagy P",
+      "publisher": "American Journal of Psychiatry",
+      "year": 2009,
+      "url": "https://pubmed.ncbi.nlm.nih.gov/19833787/",
+      "checkedOn": "2026-12-03",
+      "checkScope": "PubMed の書誌情報と抄録を確認。本文の精読は医学レビューで確認する。"
+    },
+    {
+      "id": "src-linehan-2006-dbt",
+      "kind": "rct",
+      "title": "Two-year randomized controlled trial and follow-up of dialectical behavior therapy vs therapy by experts for suicidal behaviors and borderline personality disorder. Arch Gen Psychiatry. 63(7):757-766",
+      "authors": "Linehan MM, Comtois KA, Murray AM, et al.",
+      "publisher": "Archives of General Psychiatry",
+      "year": 2006,
+      "url": "https://pubmed.ncbi.nlm.nih.gov/16818865/",
+      "checkedOn": "2026-12-03",
+      "checkScope": "PubMed の書誌情報と抄録を確認。本文の精読は医学レビューで確認する。"
+    },
+    {
+      "id": "src-harvey-2008",
+      "kind": "review",
+      "title": "Sleep and circadian rhythms in bipolar disorder: seeking synchrony, harmony, and regulation. Am J Psychiatry. 165(7):820-829",
+      "authors": "Harvey AG",
+      "publisher": "American Journal of Psychiatry",
+      "year": 2008,
+      "url": "https://pubmed.ncbi.nlm.nih.gov/18519522/",
+      "checkedOn": "2026-12-03",
+      "checkScope": "PubMed の書誌情報と抄録を確認。本文の精読は医学レビューで確認する。"
+    },
+    {
+      "id": "src-grupe-2013",
+      "kind": "review",
+      "title": "Uncertainty and anticipation in anxiety: an integrated neurobiological and psychological perspective. Nat Rev Neurosci. 14(7):488-501",
+      "authors": "Grupe DW, Nitschke JB",
+      "publisher": "Nature Reviews Neuroscience",
+      "year": 2013,
+      "url": "https://pubmed.ncbi.nlm.nih.gov/23783199/",
+      "checkedOn": "2026-12-03",
+      "checkScope": "PubMed の書誌情報と抄録を確認。本文の精読は医学レビューで確認する。"
+    },
+    {
+      "id": "src-green-1996",
+      "kind": "review",
+      "title": "What are the functional consequences of neurocognitive deficits in schizophrenia? Am J Psychiatry. 153(3):321-330",
+      "authors": "Green MF",
+      "publisher": "American Journal of Psychiatry",
+      "year": 1996,
+      "url": "https://pubmed.ncbi.nlm.nih.gov/8610818/",
+      "checkedOn": "2026-12-03",
+      "checkScope": "PubMed の書誌情報と抄録を確認。本文の精読は医学レビューで確認する。"
+    },
+    {
+      "id": "src-harvey-strassnig-2012",
+      "kind": "review",
+      "title": "Predicting the severity of everyday functional disability in people with schizophrenia: cognitive deficits, functional capacity, symptoms, and health status. World Psychiatry. 11(2):73-79",
+      "authors": "Harvey PD, Strassnig M",
+      "publisher": "World Psychiatry",
+      "year": 2012,
+      "url": "https://pubmed.ncbi.nlm.nih.gov/22654932/",
+      "checkedOn": "2026-12-03",
+      "checkScope": "PubMed の書誌情報と抄録を確認。本文の精読は医学レビューで確認する。"
+    },
+    {
+      "id": "src-kirkpatrick-2006",
+      "kind": "review",
+      "title": "The NIMH-MATRICS consensus statement on negative symptoms. Schizophr Bull. 32(2):214-219",
+      "authors": "Kirkpatrick B, Fenton WS, Carpenter WT Jr, Marder SR",
+      "publisher": "Schizophrenia Bulletin",
+      "year": 2006,
+      "url": "https://pubmed.ncbi.nlm.nih.gov/16481659/",
+      "checkedOn": "2026-12-03",
+      "checkScope": "PubMed の書誌情報を確認（抄録なし）。本文の精読は医学レビューで確認する。"
+    },
+    {
+      "id": "src-rothschild-2013",
+      "kind": "review",
+      "title": "Challenges in the treatment of major depressive disorder with psychotic features. Schizophr Bull. 39(4):787-796",
+      "authors": "Rothschild AJ",
+      "publisher": "Schizophrenia Bulletin",
+      "year": 2013,
+      "url": "https://pubmed.ncbi.nlm.nih.gov/23599251/",
+      "checkedOn": "2026-12-03",
+      "checkScope": "PubMed の書誌情報と抄録を確認。本文の精読は医学レビューで確認する。"
+    },
+    {
+      "id": "src-angst-2005-hcl32",
+      "kind": "observational",
+      "title": "The HCL-32: towards a self-assessment tool for hypomanic symptoms in outpatients. J Affect Disord. 88(2):217-233",
+      "authors": "Angst J, Adolfsson R, Benazzi F, et al.",
+      "publisher": "Journal of Affective Disorders",
+      "year": 2005,
+      "url": "https://pubmed.ncbi.nlm.nih.gov/16125784/",
+      "checkedOn": "2026-12-03",
+      "checkScope": "PubMed の書誌情報と抄録を確認。本文の精読は医学レビューで確認する。"
+    },
+    {
+      "id": "src-cloitre-2013",
+      "kind": "observational",
+      "title": "Evidence for proposed ICD-11 PTSD and complex PTSD: a latent profile analysis. Eur J Psychotraumatol. 4:20706",
+      "authors": "Cloitre M, Garvert DW, Brewin CR, Bryant RA, Maercker A",
+      "publisher": "European Journal of Psychotraumatology",
+      "year": 2013,
+      "url": "https://pubmed.ncbi.nlm.nih.gov/23687563/",
+      "checkedOn": "2026-12-03",
+      "checkScope": "PubMed の書誌情報と抄録を確認。本文の精読は医学レビューで確認する。"
+    },
+    {
+      "id": "src-nesse-2001-smoke",
+      "kind": "theory",
+      "title": "The smoke detector principle. Natural selection and the regulation of defensive responses. Ann N Y Acad Sci. 935:75-85",
+      "authors": "Nesse RM",
+      "publisher": "Annals of the New York Academy of Sciences",
+      "year": 2001,
+      "url": "https://pubmed.ncbi.nlm.nih.gov/11411177/",
+      "checkedOn": "2026-12-03",
+      "checkScope": "PubMed の書誌情報と抄録を確認。本文の精読は医学レビューで確認する。"
+    },
+    {
+      "id": "src-nesse-2000",
+      "kind": "theory",
+      "title": "Is depression an adaptation? Arch Gen Psychiatry. 57(1):14-20",
+      "authors": "Nesse RM",
+      "publisher": "Archives of General Psychiatry",
+      "year": 2000,
+      "url": "https://pubmed.ncbi.nlm.nih.gov/10632228/",
+      "checkedOn": "2026-12-03",
+      "checkScope": "PubMed の書誌情報と抄録を確認。本文の精読は医学レビューで確認する。"
+    },
+    {
+      "id": "src-michie-2011-bcw",
+      "kind": "theory",
+      "title": "The behaviour change wheel: a new method for characterising and designing behaviour change interventions. Implement Sci. 6:42",
+      "authors": "Michie S, van Stralen MM, West R",
+      "publisher": "Implementation Science",
+      "year": 2011,
+      "url": "https://doi.org/10.1186/1748-5908-6-42",
+      "checkedOn": "2026-12-03",
+      "checkScope": "PubMed の書誌情報と抄録を確認（COM-B モデルを含む枠組みの提案）。本文の精読は医学レビューで確認する。"
+    },
+    {
+      "id": "src-kahneman-1979",
+      "kind": "theory",
+      "title": "Prospect Theory: An Analysis of Decision under Risk. Econometrica. 47(2):263-291",
+      "authors": "Kahneman D, Tversky A",
+      "publisher": "Econometrica",
+      "year": 1979,
+      "url": "https://doi.org/10.2307/1914185",
+      "checkedOn": "2026-12-03",
+      "checkScope": "DOI の書誌記録と学会の論文ページで書誌情報を確認（PubMed 収載なし）。本文の精読は医学レビューで確認する。"
+    },
+    {
+      "id": "src-ainslie-1975",
+      "kind": "theory",
+      "title": "Specious reward: a behavioral theory of impulsiveness and impulse control. Psychol Bull. 82(4):463-496",
+      "authors": "Ainslie G",
+      "publisher": "Psychological Bulletin",
+      "year": 1975,
+      "url": "https://pubmed.ncbi.nlm.nih.gov/1099599/",
+      "checkedOn": "2026-12-03",
+      "checkScope": "PubMed の書誌情報を確認（抄録なし）。本文の精読は医学レビューで確認する。"
+    },
+    {
+      "id": "src-salkovskis-1985",
+      "kind": "theory",
+      "title": "Obsessional-compulsive problems: a cognitive-behavioural analysis. Behav Res Ther. 23(5):571-583",
+      "authors": "Salkovskis PM",
+      "publisher": "Behaviour Research and Therapy",
+      "year": 1985,
+      "url": "https://pubmed.ncbi.nlm.nih.gov/4051930/",
+      "checkedOn": "2026-12-03",
+      "checkScope": "PubMed の書誌情報を確認（抄録なし）。本文の精読は医学レビューで確認する。"
+    },
+    {
+      "id": "src-gabbard-2014",
+      "kind": "textbook",
+      "title": "Psychodynamic Psychiatry in Clinical Practice, Fifth Edition",
+      "authors": "Gabbard GO",
+      "publisher": "American Psychiatric Publishing",
+      "year": 2014,
+      "url": "https://doi.org/10.1176/appi.books.9781615378395",
+      "checkedOn": "2026-12-03",
+      "checkScope": "DOI の書誌記録で書誌情報と最新版であることを確認。本文の精読は医学レビューで確認する。"
+    }
+  ]
+}

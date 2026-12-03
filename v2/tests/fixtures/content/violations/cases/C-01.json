@@ -1,0 +1,352 @@
+{
+  "id": "C-01",
+  "version": "0.1.0",
+  "batch": "V1a",
+  "synthetic": true,
+  "clinicalLevel": "神経症水準",
+  "workingTitle": "テスト用の合成症例",
+  "baselineFocus": "鑑別と安全の確認",
+  "keyLayers": [
+    "L2_learning_cognition",
+    "L3_decision_friction"
+  ],
+  "safetyFirst": false,
+  "facts": [
+    {
+      "id": "F01",
+      "section": "chief_complaint",
+      "text": "確認をやめられない。"
+    },
+    {
+      "id": "F02",
+      "section": "cross_sectional",
+      "text": "不安が強い。"
+    },
+    {
+      "id": "F03",
+      "section": "longitudinal",
+      "text": "半年前から続く。"
+    },
+    {
+      "id": "F04",
+      "section": "physical_medication",
+      "text": "服薬はしていない。"
+    },
+    {
+      "id": "F05",
+      "section": "life_environment",
+      "text": "職場で指示が曖昧。"
+    },
+    {
+      "id": "F06",
+      "section": "life_environment",
+      "text": "前医で不安症と診断されたことがある。"
+    }
+  ],
+  "baseline": {
+    "priorityNote": "安全と鑑別を先に確かめる。",
+    "sourceIds": [
+      "src-test-guideline"
+    ],
+    "symptoms": [
+      {
+        "item": "確認行動",
+        "status": "observed",
+        "factIds": [
+          "F01"
+        ]
+      }
+    ],
+    "course": [
+      {
+        "item": "半年の経過",
+        "status": "observed",
+        "factIds": [
+          "F03"
+        ]
+      }
+    ],
+    "differentials": [
+      {
+        "item": "不安症",
+        "status": "observed",
+        "factIds": [
+          "F02"
+        ]
+      },
+      {
+        "item": "職場の威圧",
+        "status": "to_confirm",
+        "factIds": []
+      }
+    ],
+    "safety": [
+      {
+        "item": "希死念慮の有無",
+        "status": "to_confirm",
+        "factIds": []
+      }
+    ]
+  },
+  "lenses": [
+    {
+      "id": "lens-test-1",
+      "layer": "L1_body_pharma",
+      "discipline": "テスト用の学問",
+      "evidenceLevel": "L1_GUIDELINE_RCT",
+      "summary": "このレンズで見える維持の仕組みの要約です。",
+      "sourceIds": [
+        "src-test-guideline"
+      ],
+      "groundedFactIds": [
+        "F01",
+        "F02"
+      ],
+      "falsificationCheck": "この仮説が外れているときに観察される所見です。",
+      "nextQuestion": "次に確かめる一問をここに書きます。",
+      "doNotOverclaim": "このレンズだけで決めつけてはいけない点です。",
+      "animationIds": [
+        "anim-friction-energy"
+      ]
+    },
+    {
+      "id": "lens-test-2",
+      "layer": "L2_learning_cognition",
+      "discipline": "テスト用の学問",
+      "evidenceLevel": "L2_OBSERVATIONAL_BASIC",
+      "summary": "このレンズで見える維持の仕組みの要約です。",
+      "sourceIds": [
+        "src-test-theory"
+      ],
+      "groundedFactIds": [
+        "F01",
+        "F02"
+      ],
+      "falsificationCheck": "この仮説が外れているときに観察される所見です。",
+      "nextQuestion": "次に確かめる一問をここに書きます。",
+      "doNotOverclaim": "このレンズだけで決めつけてはいけない点です。",
+      "animationIds": [
+        "anim-avoidance-loop"
+      ]
+    },
+    {
+      "id": "lens-test-3",
+      "layer": "L3_decision_friction",
+      "discipline": "テスト用の学問",
+      "evidenceLevel": "L3_WORKING_HYPOTHESIS",
+      "summary": "このレンズで見える維持の仕組みの要約です。",
+      "sourceIds": [
+        "src-test-theory"
+      ],
+      "groundedFactIds": [
+        "F01",
+        "F02"
+      ],
+      "falsificationCheck": "この仮説が外れているときに観察される所見です。",
+      "nextQuestion": "次に確かめる一問をここに書きます。",
+      "doNotOverclaim": "このレンズだけで決めつけてはいけない点です。",
+      "competingHypothesis": "競合する代替仮説です。",
+      "animationIds": [
+        "anim-med-vs-function"
+      ]
+    },
+    {
+      "id": "lens-test-4",
+      "layer": "L4_relation_psychodynamic",
+      "discipline": "テスト用の学問",
+      "evidenceLevel": "L4_INTERPRETIVE_FRAME",
+      "summary": "このレンズで見える維持の仕組みの要約です。",
+      "sourceIds": [
+        "src-test-theory"
+      ],
+      "groundedFactIds": [
+        "F01",
+        "F02"
+      ],
+      "falsificationCheck": "この仮説が外れているときに観察される所見です。",
+      "nextQuestion": "次に確かめる一問をここに書きます。",
+      "doNotOverclaim": "このレンズだけで決めつけてはいけない点です。",
+      "competingHypothesis": "競合する代替仮説です。",
+      "animationIds": [
+        "anim-defense-projection"
+      ]
+    },
+    {
+      "id": "lens-test-5",
+      "layer": "L5_evolution_ecology",
+      "discipline": "テスト用の学問",
+      "evidenceLevel": "L4_INTERPRETIVE_FRAME",
+      "summary": "このレンズで見える維持の仕組みの要約です。",
+      "sourceIds": [
+        "src-test-theory"
+      ],
+      "groundedFactIds": [
+        "F01",
+        "F02"
+      ],
+      "falsificationCheck": "この仮説が外れているときに観察される所見です。",
+      "nextQuestion": "次に確かめる一問をここに書きます。",
+      "doNotOverclaim": "このレンズだけで決めつけてはいけない点です。",
+      "competingHypothesis": "競合する代替仮説です。",
+      "animationIds": [
+        "anim-smoke-detector"
+      ]
+    }
+  ],
+  "forbiddenLeaps": [
+    "進化の説明だけで職場の現実の問題を見落とす。"
+  ],
+  "selfCheck": {
+    "ruleOutOptions": [
+      {
+        "id": "check-a",
+        "label": "希死念慮"
+      },
+      {
+        "id": "check-b",
+        "label": "職場の威圧"
+      },
+      {
+        "id": "check-c",
+        "label": "身体疾患"
+      },
+      {
+        "id": "check-d",
+        "label": "物質使用"
+      }
+    ]
+  },
+  "conference": {
+    "topics": [
+      {
+        "id": "topic-one",
+        "kind": "debate",
+        "question": "確認行動は何に維持されているか。",
+        "fixedDebate": {
+          "turns": [
+            {
+              "perspective": "symptom_pharma",
+              "statement": "この視点から見える論点を述べます（F01）。",
+              "factIds": [
+                "F01"
+              ],
+              "evidenceLevel": "L3_WORKING_HYPOTHESIS",
+              "falsificationCheck": "外れていれば別の所見が見えるはずです。"
+            },
+            {
+              "perspective": "behavior_economics",
+              "statement": "この視点から見える論点を述べます（F01）。",
+              "factIds": [
+                "F01"
+              ],
+              "evidenceLevel": "L3_WORKING_HYPOTHESIS",
+              "falsificationCheck": "外れていれば別の所見が見えるはずです。"
+            },
+            {
+              "perspective": "dynamic_development",
+              "statement": "この視点から見える論点を述べます（F01）。",
+              "factIds": [
+                "F01"
+              ],
+              "evidenceLevel": "L3_WORKING_HYPOTHESIS",
+              "falsificationCheck": "外れていれば別の所見が見えるはずです。"
+            }
+          ],
+          "tensions": [
+            "学習と力動のどちらを先に見るか。"
+          ],
+          "nextQuestions": [
+            "確認をしなかった日に何が起きたか。"
+          ]
+        }
+      },
+      {
+        "id": "topic-two",
+        "kind": "translate",
+        "question": "損失回避を ABA の言葉に言い換える。",
+        "fixedDebate": {
+          "turns": [
+            {
+              "perspective": "behavior_economics",
+              "statement": "この視点から見える論点を述べます（F01）。",
+              "factIds": [
+                "F01"
+              ],
+              "evidenceLevel": "L3_WORKING_HYPOTHESIS",
+              "falsificationCheck": "外れていれば別の所見が見えるはずです。"
+            },
+            {
+              "perspective": "evolution_health",
+              "statement": "この視点から見える論点を述べます（F01）。",
+              "factIds": [
+                "F01"
+              ],
+              "evidenceLevel": "L3_WORKING_HYPOTHESIS",
+              "falsificationCheck": "外れていれば別の所見が見えるはずです。"
+            },
+            {
+              "perspective": "symptom_pharma",
+              "statement": "この視点から見える論点を述べます（F01）。",
+              "factIds": [
+                "F01"
+              ],
+              "evidenceLevel": "L3_WORKING_HYPOTHESIS",
+              "falsificationCheck": "外れていれば別の所見が見えるはずです。"
+            }
+          ],
+          "tensions": [
+            "比喩が強すぎないか。"
+          ],
+          "nextQuestions": [
+            "本人の言葉ではどう言うか。"
+          ]
+        }
+      }
+    ]
+  },
+  "interventionMap": [
+    {
+      "layer": "baseline_clinical",
+      "priority": 1,
+      "ruleOutFirst": [
+        "希死念慮の確認"
+      ],
+      "patientModuleIds": [
+        "mod-safety-support"
+      ],
+      "sisterAppIds": [],
+      "reviseWhen": "危険が見えたら、ほかの層より先に扱う。"
+    },
+    {
+      "layer": "L2_learning_cognition",
+      "priority": 2,
+      "ruleOutFirst": [
+        "強迫症状の程度"
+      ],
+      "patientModuleIds": [
+        "mod-compare-guess"
+      ],
+      "sisterAppIds": [],
+      "reviseWhen": "確認が減らないときは見直す。"
+    },
+    {
+      "layer": "L3_decision_friction",
+      "priority": 3,
+      "ruleOutFirst": [
+        "業務量の現実"
+      ],
+      "patientModuleIds": [
+        "mod-reschedule"
+      ],
+      "sisterAppIds": [
+        "mi-practice"
+      ],
+      "reviseWhen": "両価性が見えないときは見直す。"
+    }
+  ],
+  "reviewStatus": {
+    "medicalReview": "NOT_RUN",
+    "readerCheck": "NOT_RUN"
+  },
+  "patientName": "実在の人の名前（入れてはいけない項目）"
+}

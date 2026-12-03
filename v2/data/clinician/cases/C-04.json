@@ -1,0 +1,493 @@
+{
+  "id": "C-04",
+  "version": "0.1.0",
+  "batch": "V1a",
+  "synthetic": true,
+  "clinicalLevel": "双極症",
+  "workingTitle": "「自分らしさ」を理由に服薬が不規則な交代勤務の人（30 代）",
+  "baselineFocus": "いまの病相と希死念慮の確認、軽躁の見落としの防止、身体の安全",
+  "keyLayers": [
+    "L1_body_pharma",
+    "L3_decision_friction",
+    "L4_relation_psychodynamic"
+  ],
+  "safetyFirst": false,
+  "facts": [
+    {
+      "id": "F01",
+      "section": "chief_complaint",
+      "text": "「薬を飲むと自分らしさがなくなる。もう飲みたくない」と話して受診した。"
+    },
+    {
+      "id": "F02",
+      "section": "cross_sectional",
+      "text": "いま、気分の高揚はない。気分はやや低く、朝起きるのがつらい。"
+    },
+    {
+      "id": "F03",
+      "section": "longitudinal",
+      "text": "20 代から、数か月続くうつ病のエピソードを 3 回経験している。"
+    },
+    {
+      "id": "F04",
+      "section": "longitudinal",
+      "text": "2 年前、睡眠が 3〜4 時間でも疲れを感じず、高額の買い物を続けた時期が 1 週間ほどあった。"
+    },
+    {
+      "id": "F05",
+      "section": "longitudinal",
+      "text": "本人はその時期を「一番調子が良かった」と振り返る。"
+    },
+    {
+      "id": "F06",
+      "section": "physical_medication",
+      "text": "気分安定薬を飲んでいるが、眠気と体重の増加がつらく、ときどき飲まない日がある。"
+    },
+    {
+      "id": "F07",
+      "section": "physical_medication",
+      "text": "予定されていた血液検査を、仕事を理由に先延ばしにしている。"
+    },
+    {
+      "id": "F08",
+      "section": "life_environment",
+      "text": "交代制の勤務で、夜勤のある週は、睡眠の時間が日によって大きく変わる。"
+    },
+    {
+      "id": "F09",
+      "section": "life_environment",
+      "text": "寝る前にスマートフォンを長く使い、寝る時刻が遅くなる。"
+    },
+    {
+      "id": "F10",
+      "section": "life_environment",
+      "text": "配偶者は服薬を続けてほしいと願っているが、本人は「自分らしさが奪われる」と感じている。"
+    },
+    {
+      "id": "F11",
+      "section": "cross_sectional",
+      "text": "いまの希死念慮は否定している。過去のうつ病のエピソードでは「消えたい」と思った時期があった。"
+    }
+  ],
+  "baseline": {
+    "priorityNote": "解釈の前に、いまの病相（うつ・軽躁・混合）と希死念慮を確かめる。気分安定薬の副作用と血液検査の先延ばし（F06・F07）は、身体の安全の問題として主治医と共有する。",
+    "sourceIds": [
+      "src-jsmd-bipolar-2023",
+      "src-nice-cg185",
+      "src-dsm5tr"
+    ],
+    "symptoms": [
+      {
+        "item": "やや低い気分と、朝のつらさ（高揚はない）",
+        "status": "observed",
+        "factIds": [
+          "F02"
+        ]
+      },
+      {
+        "item": "いまの希死念慮は否定。過去のうつ病相では希死念慮があった",
+        "status": "observed",
+        "factIds": [
+          "F11"
+        ]
+      }
+    ],
+    "course": [
+      {
+        "item": "繰り返すうつ病のエピソード",
+        "status": "observed",
+        "factIds": [
+          "F03"
+        ]
+      },
+      {
+        "item": "2 年前の、軽躁と考えられる時期",
+        "status": "observed",
+        "factIds": [
+          "F04",
+          "F05"
+        ]
+      },
+      {
+        "item": "交代勤務の週と、気分の変化の関係",
+        "status": "to_confirm",
+        "factIds": [
+          "F08"
+        ]
+      }
+    ],
+    "differentials": [
+      {
+        "item": "双極症 II 型",
+        "status": "to_confirm",
+        "factIds": [
+          "F03",
+          "F04"
+        ]
+      },
+      {
+        "item": "双極症 I 型（入院や精神病症状を伴う躁病相の有無）",
+        "status": "to_confirm",
+        "factIds": []
+      },
+      {
+        "item": "単極性のうつ病と、物質による高揚",
+        "status": "to_confirm",
+        "factIds": []
+      },
+      {
+        "item": "甲状腺などの身体の要因",
+        "status": "to_confirm",
+        "factIds": [
+          "F07"
+        ]
+      }
+    ],
+    "safety": [
+      {
+        "item": "過去のうつ病相の希死念慮と、再発したときの計画",
+        "status": "observed",
+        "factIds": [
+          "F11"
+        ]
+      },
+      {
+        "item": "気分安定薬の副作用と、血液検査の遅れ",
+        "status": "observed",
+        "factIds": [
+          "F06",
+          "F07"
+        ]
+      },
+      {
+        "item": "軽躁のときの浪費などの、社会的な損失",
+        "status": "observed",
+        "factIds": [
+          "F04"
+        ]
+      }
+    ]
+  },
+  "lenses": [
+    {
+      "id": "lens-c04-maintenance",
+      "layer": "L1_body_pharma",
+      "discipline": "精神医学・臨床ガイドライン",
+      "evidenceLevel": "L1_GUIDELINE_RCT",
+      "summary": "双極症では、再発を防ぐための維持療法が、ガイドラインで治療の柱の一つとされる。この症例では、眠気と体重の増加（F06）が、飲み方を不規則にしている。副作用の負担と、再発を防ぐ働きの釣り合いを、本人と主治医が一緒に見直せるかが論点になる（F01・F10）。",
+      "sourceIds": [
+        "src-jsmd-bipolar-2023",
+        "src-nice-cg185"
+      ],
+      "groundedFactIds": [
+        "F01",
+        "F06",
+        "F10"
+      ],
+      "falsificationCheck": "副作用の負担が軽くなっても飲まない日が変わらないなら、副作用以外の理由（自分らしさの感覚など）が主因である。",
+      "nextQuestion": "飲まない日を選ぶとき、いちばん気になっていることは何ですか。",
+      "doNotOverclaim": "ガイドラインは群の平均に基づく。薬の種類や量の見直しは、主治医が判断する。",
+      "animationIds": [
+        "anim-med-vs-function"
+      ]
+    },
+    {
+      "id": "lens-c04-rhythm",
+      "layer": "L1_body_pharma",
+      "discipline": "時間生物学・対人関係社会リズム療法",
+      "evidenceLevel": "L1_GUIDELINE_RCT",
+      "summary": "睡眠と生活のリズムの乱れは、双極症の再発のきっかけになりうる。交代勤務（F08）と、寝る前のスマートフォン（F09）は、リズムを乱す要因として見る。社会リズムを整える心理療法には、維持期の効果を調べた試験がある。",
+      "sourceIds": [
+        "src-frank-2005-ipsrt",
+        "src-harvey-2008",
+        "src-nice-cg185"
+      ],
+      "groundedFactIds": [
+        "F08",
+        "F09"
+      ],
+      "falsificationCheck": "リズムが整っている時期にも同じように気分が揺れるなら、リズムの乱れは主な引き金ではない。",
+      "nextQuestion": "夜勤のある週と、ない週で、気分はどう違いますか。",
+      "doNotOverclaim": "試験の結果は群についてのもので、この人の再発を予測するものではない。勤務の問題を、本人の努力だけで解決しようとしない。"
+    },
+    {
+      "id": "lens-c04-recall-bias",
+      "layer": "L2_learning_cognition",
+      "discipline": "精神病理学・評価の研究",
+      "evidenceLevel": "L2_OBSERVATIONAL_BASIC",
+      "summary": "軽躁の時期は、本人にとって「一番調子が良かった」と記憶されやすく（F05）、病相として振り返られにくい。そのため、本人の報告だけでは軽躁が見落とされやすい。周りの人の観察や、自己記入式の質問票の情報を合わせて見る（F04）。",
+      "sourceIds": [
+        "src-angst-2005-hcl32"
+      ],
+      "groundedFactIds": [
+        "F04",
+        "F05"
+      ],
+      "falsificationCheck": "配偶者の観察でも、その時期に変わった様子がなかったと分かれば、記憶の偏りという読みは弱まる。",
+      "nextQuestion": "2 年前のその時期、配偶者から見て、いつもと違うところはありましたか。",
+      "doNotOverclaim": "質問票は見落としを減らす手がかりで、それだけで診断を決めるものではない。"
+    },
+    {
+      "id": "lens-c04-discounting",
+      "layer": "L3_decision_friction",
+      "discipline": "行動経済学",
+      "evidenceLevel": "L3_WORKING_HYPOTHESIS",
+      "summary": "飲む不快（眠気・体重）は今日すぐに感じるが、再発を防ぐ利益は遠い先にしか見えない（双曲割引）。さらに、軽躁の時期の活力を「失う」ことが、損失として重く感じられている（F05）。飲まない日の選択（F06）は、この二つの傾きで読める。",
+      "sourceIds": [
+        "src-ainslie-1975",
+        "src-kahneman-1979"
+      ],
+      "groundedFactIds": [
+        "F05",
+        "F06"
+      ],
+      "falsificationCheck": "副作用が軽くなり、軽躁の時期についても話し合った後で選択が変わらないなら、別の理由がある。",
+      "nextQuestion": "再発を防げるとしたら、あなたは何を守りたいですか。",
+      "doNotOverclaim": "割引の説明は、本人の判断を誤りと見なすためのものではない。両価性（迷い）として一緒に整理する。",
+      "competingHypothesis": "飲まない日の選択は割引ではなく、副作用の現実の重さによる合理的な判断である（F06）。",
+      "animationIds": [
+        "anim-friction-energy"
+      ]
+    },
+    {
+      "id": "lens-c04-identity",
+      "layer": "L4_relation_psychodynamic",
+      "discipline": "精神力動",
+      "evidenceLevel": "L4_INTERPRETIVE_FRAME",
+      "summary": "「自分らしさが奪われる」（F01・F10）という言葉には、病気と自分を切り分けにくい体験と、配偶者の願いとのあいだの葛藤が表れている。薬を飲むことが、自分が誰であるかをめぐる問題として体験されているのかもしれない。",
+      "sourceIds": [
+        "src-gabbard-2014"
+      ],
+      "groundedFactIds": [
+        "F01",
+        "F10"
+      ],
+      "falsificationCheck": "副作用が軽くなると「自分らしさ」の訴えも消えるなら、この訴えは主に副作用の体験である。",
+      "nextQuestion": "あなたにとっての「自分らしさ」は、どんなときに感じられますか。",
+      "doNotOverclaim": "解釈の枠であって、薬についての判断の根拠ではない。",
+      "competingHypothesis": "「自分らしさ」の訴えは、同一性の葛藤ではなく、眠気による活力の低下の言い換えである（F06）。"
+    },
+    {
+      "id": "lens-c04-shift-work",
+      "layer": "L5_evolution_ecology",
+      "discipline": "時間生物学・労働環境",
+      "evidenceLevel": "L3_WORKING_HYPOTHESIS",
+      "summary": "人の体内時計は、昼に活動し夜に眠る環境に合わせてできている。交代制の勤務（F08）は、その仕組みと社会の時間割のずれを大きくする。症状を本人だけの問題として見ず、勤務の形という社会の構造の問題としても見る（F09）。",
+      "sourceIds": [
+        "src-harvey-2008"
+      ],
+      "groundedFactIds": [
+        "F08",
+        "F09"
+      ],
+      "falsificationCheck": "日勤だけの時期にも同じように気分が揺れるなら、勤務の形は主な要因ではない。",
+      "nextQuestion": "職場で、夜勤の回数や並びを相談できる人はいますか。",
+      "doNotOverclaim": "勤務の形が影響していても、勤務を変えれば再発を防げると約束はできない。",
+      "competingHypothesis": "気分の揺れは勤務の形とは関係なく、双極症の病相の自然な経過による（F03）。"
+    }
+  ],
+  "forbiddenLeaps": [
+    "軽躁の時期を「調子が良かった時期」として、病相の評価から外す。",
+    "「自分らしさ」の訴えを、病識のなさとだけ見なす。",
+    "リズムの乱れだけで、気分の変化を説明しきる。"
+  ],
+  "selfCheck": {
+    "ruleOutOptions": [
+      {
+        "id": "check-c04-episode",
+        "label": "いまの病相（うつ・軽躁・混合）"
+      },
+      {
+        "id": "check-c04-suicidal",
+        "label": "希死念慮と、再発したときの計画"
+      },
+      {
+        "id": "check-c04-lab",
+        "label": "血液検査の遅れと、身体の安全"
+      },
+      {
+        "id": "check-c04-side-effects",
+        "label": "副作用（眠気・体重）の程度"
+      },
+      {
+        "id": "check-c04-substance",
+        "label": "物質や、抗うつ薬による高揚の有無"
+      },
+      {
+        "id": "check-c04-spouse",
+        "label": "配偶者から見た、過去の高揚の時期"
+      },
+      {
+        "id": "check-c04-thyroid",
+        "label": "甲状腺など、身体の要因"
+      }
+    ]
+  },
+  "conference": {
+    "topics": [
+      {
+        "id": "topic-c04-adherence",
+        "kind": "debate",
+        "question": "飲まない日の選択は、何によって続いているのか。",
+        "fixedDebate": {
+          "turns": [
+            {
+              "perspective": "symptom_pharma",
+              "statement": "眠気と体重の増加（F06）は、飲み方を不規則にする現実の負担である。血液検査の先延ばし（F07）も含めて、身体の安全の問題として主治医と共有する。",
+              "factIds": [
+                "F06",
+                "F07"
+              ],
+              "evidenceLevel": "L1_GUIDELINE_RCT",
+              "falsificationCheck": "副作用が軽くなっても飲まない日が変わらないなら、負担以外の理由がある。"
+            },
+            {
+              "perspective": "behavior_economics",
+              "statement": "飲む不快は今日すぐに来るが、再発を防ぐ利益は遠い（F06）。さらに、軽躁の時期を失うことが、損失として重く感じられている（F05）。",
+              "factIds": [
+                "F05",
+                "F06"
+              ],
+              "evidenceLevel": "L3_WORKING_HYPOTHESIS",
+              "falsificationCheck": "利益と損失を一緒に整理した後も選択が変わらないなら、割引だけでは説明できない。"
+            },
+            {
+              "perspective": "dynamic_development",
+              "statement": "「自分らしさが奪われる」（F01）は、病気と自分の境目をめぐる葛藤の言葉である。配偶者の願い（F10）との板挟みも、その葛藤を強めている。",
+              "factIds": [
+                "F01",
+                "F10"
+              ],
+              "evidenceLevel": "L4_INTERPRETIVE_FRAME",
+              "falsificationCheck": "配偶者と話し合った後に訴えが和らぐなら、関係の葛藤の比重が大きい。"
+            },
+            {
+              "perspective": "evolution_health",
+              "statement": "交代勤務（F08）と夜のスマートフォン（F09）は、体内時計と生活の時間割のずれを大きくする。飲まない日が、夜勤の週と重なっていないかも見る。",
+              "factIds": [
+                "F08",
+                "F09"
+              ],
+              "evidenceLevel": "L3_WORKING_HYPOTHESIS",
+              "falsificationCheck": "飲まない日が勤務の形と関係なく起きるなら、リズムの説明は弱まる。"
+            }
+          ],
+          "tensions": [
+            "副作用への対応を先にするか、「自分らしさ」の葛藤を先に扱うか。",
+            "本人の選択を尊重することと、再発の危険を伝えることの釣り合い。"
+          ],
+          "nextQuestions": [
+            "飲まない日は、どんな日に多いか。",
+            "配偶者は、2 年前の時期をどう見ていたか。"
+          ]
+        }
+      },
+      {
+        "id": "topic-c04-translate",
+        "kind": "translate",
+        "question": "「自分らしさ」という力動の言葉を、行動経済学の言葉に言い換えると何になるか。",
+        "fixedDebate": {
+          "turns": [
+            {
+              "perspective": "dynamic_development",
+              "statement": "「自分らしさ」は、自分が自分であるという感覚で、病気によって脅かされると体験されている（F01）。",
+              "factIds": [
+                "F01"
+              ],
+              "evidenceLevel": "L4_INTERPRETIVE_FRAME",
+              "falsificationCheck": "副作用が軽くなると訴えが消えるなら、同一性の問題ではないかもしれない。"
+            },
+            {
+              "perspective": "behavior_economics",
+              "statement": "行動経済学の言葉では、軽躁の時期の活力を「参照点」として、いまの状態をそこからの損失と感じている、と言い換えられる（F05）。",
+              "factIds": [
+                "F05"
+              ],
+              "evidenceLevel": "L3_WORKING_HYPOTHESIS",
+              "falsificationCheck": "参照点について話し合っても損失の感じ方が変わらないなら、この言い換えは当てはまらない。"
+            },
+            {
+              "perspective": "symptom_pharma",
+              "statement": "言い換えの前に、いまの気分がやや低いこと（F02）を押さえる。うつ病相の始まりなら、「自分らしさ」の訴えは症状の一部かもしれない。",
+              "factIds": [
+                "F02"
+              ],
+              "evidenceLevel": "L2_OBSERVATIONAL_BASIC",
+              "falsificationCheck": "気分が回復しても訴えが続くなら、症状だけでは説明できない。"
+            }
+          ],
+          "tensions": [
+            "参照点という言葉は、本人の体験を損得の計算に縮めてしまう。"
+          ],
+          "nextQuestions": [
+            "本人は、どの時期の自分を「自分らしい」と感じているか。"
+          ]
+        }
+      }
+    ]
+  },
+  "interventionMap": [
+    {
+      "layer": "baseline_clinical",
+      "priority": 1,
+      "ruleOutFirst": [
+        "いまの病相",
+        "希死念慮",
+        "血液検査の遅れ"
+      ],
+      "patientModuleIds": [
+        "mod-consult-severe-depression",
+        "mod-safety-support"
+      ],
+      "sisterAppIds": [],
+      "reviseWhen": "うつ病相が深まる、または軽躁の兆しが出たときは、ほかの層より先に扱う。"
+    },
+    {
+      "layer": "L1_body_pharma",
+      "priority": 2,
+      "ruleOutFirst": [
+        "副作用の程度",
+        "主治医と話せているか"
+      ],
+      "patientModuleIds": [
+        "mod-med-consult"
+      ],
+      "sisterAppIds": [
+        "mi-practice"
+      ],
+      "reviseWhen": "副作用の話し合いが進まないときは、本人の迷いを整理する面接の練習を先にする。"
+    },
+    {
+      "layer": "L1_body_pharma",
+      "priority": 2,
+      "ruleOutFirst": [
+        "交代勤務の並び"
+      ],
+      "patientModuleIds": [
+        "mod-make-rest"
+      ],
+      "sisterAppIds": [
+        "sleep-atelier"
+      ],
+      "reviseWhen": "睡眠の記録で気分の変化との関係が見えないときは、リズムの仮説を見直す。"
+    },
+    {
+      "layer": "L3_decision_friction",
+      "priority": 3,
+      "ruleOutFirst": [
+        "両価性（迷い）の整理"
+      ],
+      "patientModuleIds": [
+        "mod-compare-guess"
+      ],
+      "sisterAppIds": [
+        "mi-practice"
+      ],
+      "reviseWhen": "比べる練習が本人を追い詰めるときは、話を聞くことに戻る。"
+    }
+  ],
+  "reviewStatus": {
+    "medicalReview": "NOT_RUN",
+    "readerCheck": "NOT_RUN"
+  }
+}

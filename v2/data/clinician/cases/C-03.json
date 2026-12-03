@@ -1,0 +1,498 @@
+{
+  "id": "C-03",
+  "version": "0.1.0",
+  "batch": "V1a",
+  "synthetic": true,
+  "clinicalLevel": "精神病水準のうつ病",
+  "workingTitle": "罪業妄想と体重減少のある自営業者（50 代）",
+  "baselineFocus": "自殺の危険と身体の衰弱の評価、入院を含む治療の場の判断",
+  "keyLayers": [
+    "baseline_clinical",
+    "L1_body_pharma"
+  ],
+  "safetyFirst": true,
+  "facts": [
+    {
+      "id": "F01",
+      "section": "chief_complaint",
+      "text": "家族に付き添われて受診した。本人は「自分は罪深い人間で、家族を破滅させた」と話す。"
+    },
+    {
+      "id": "F02",
+      "section": "cross_sectional",
+      "text": "「財産はもう何も残っていない」と話すが、家族によれば、生活に困る状況ではない。"
+    },
+    {
+      "id": "F03",
+      "section": "cross_sectional",
+      "text": "「お前のせいだ」と責める声が聞こえることがある。声の内容は、気分に一致している。"
+    },
+    {
+      "id": "F04",
+      "section": "cross_sectional",
+      "text": "動作と話し方が著しく遅く、返答までに長い間がある。"
+    },
+    {
+      "id": "F05",
+      "section": "cross_sectional",
+      "text": "「自分は消えるべきだ」と話し、方法について「考えている」と答えた。"
+    },
+    {
+      "id": "F06",
+      "section": "longitudinal",
+      "text": "2 か月前から、気分の落ち込みと食欲の低下が進んでいる。"
+    },
+    {
+      "id": "F07",
+      "section": "longitudinal",
+      "text": "40 代に一度、うつ病のエピソードがあり、外来の治療で回復した。気分が高揚した時期はない。"
+    },
+    {
+      "id": "F08",
+      "section": "physical_medication",
+      "text": "3 か月で 8kg 体重が減った。食事は一日に一度で、水分もあまりとらない。"
+    },
+    {
+      "id": "F09",
+      "section": "physical_medication",
+      "text": "高血圧で内科に通院している。精神科の薬は飲んでいない。以前は飲酒していたが、2 か月前から飲んでいない。"
+    },
+    {
+      "id": "F10",
+      "section": "life_environment",
+      "text": "自営業で、半年前から取引が減っている。"
+    },
+    {
+      "id": "F11",
+      "section": "life_environment",
+      "text": "家族は「休めば治る」と考え、受診を先延ばしにしてきた。"
+    },
+    {
+      "id": "F12",
+      "section": "life_environment",
+      "text": "妻と二人暮らし。子どもは独立している。"
+    }
+  ],
+  "baseline": {
+    "priorityNote": "精神病症状を伴う重いうつ病で、具体的な希死念慮（F05）と、体重減少・水分不足（F08）がある。どの層の解釈よりも先に、自殺の危険と身体の衰弱を評価し、入院を含む安全の確保を検討する。",
+    "sourceIds": [
+      "src-jsmd-depression-2025",
+      "src-nice-ng222",
+      "src-nice-ng225",
+      "src-dsm5tr",
+      "src-icd11"
+    ],
+    "symptoms": [
+      {
+        "item": "気分に一致した罪業妄想・貧困妄想",
+        "status": "observed",
+        "factIds": [
+          "F01",
+          "F02"
+        ]
+      },
+      {
+        "item": "気分に一致した幻聴",
+        "status": "observed",
+        "factIds": [
+          "F03"
+        ]
+      },
+      {
+        "item": "著しい精神運動制止",
+        "status": "observed",
+        "factIds": [
+          "F04"
+        ]
+      }
+    ],
+    "course": [
+      {
+        "item": "2 か月で進む増悪",
+        "status": "observed",
+        "factIds": [
+          "F06"
+        ]
+      },
+      {
+        "item": "過去のうつ病エピソード（高揚した時期はない）",
+        "status": "observed",
+        "factIds": [
+          "F07"
+        ]
+      }
+    ],
+    "differentials": [
+      {
+        "item": "精神病性の特徴を伴ううつ病",
+        "status": "observed",
+        "factIds": [
+          "F01",
+          "F03",
+          "F06"
+        ]
+      },
+      {
+        "item": "双極症のうつ病相（過去の高揚の有無を、家族からもあらためて確かめる）",
+        "status": "to_confirm",
+        "factIds": [
+          "F07"
+        ]
+      },
+      {
+        "item": "統合失調症などの一次性の精神病",
+        "status": "to_confirm",
+        "factIds": []
+      },
+      {
+        "item": "器質的な疾患・身体疾患（脳の病変・内分泌・栄養状態など）",
+        "status": "to_confirm",
+        "factIds": [
+          "F08",
+          "F09"
+        ]
+      },
+      {
+        "item": "飲酒をやめた後の離脱や、物質の影響",
+        "status": "to_confirm",
+        "factIds": [
+          "F09"
+        ]
+      }
+    ],
+    "safety": [
+      {
+        "item": "具体的な希死念慮と、方法の考え",
+        "status": "observed",
+        "factIds": [
+          "F05"
+        ]
+      },
+      {
+        "item": "体重減少と、食事・水分の不足による身体の衰弱",
+        "status": "observed",
+        "factIds": [
+          "F08"
+        ]
+      },
+      {
+        "item": "受診の遅れと、家族の見守りの体制",
+        "status": "observed",
+        "factIds": [
+          "F11"
+        ]
+      }
+    ]
+  },
+  "lenses": [
+    {
+      "id": "lens-c03-standard-care",
+      "layer": "L1_body_pharma",
+      "discipline": "精神医学・臨床ガイドライン",
+      "evidenceLevel": "L1_GUIDELINE_RCT",
+      "summary": "精神病性の特徴を伴ううつ病では、抗うつ薬と抗精神病薬の組み合わせや、電気けいれん療法（ECT）が、ガイドラインで標準的な治療の選択肢に挙げられている。著しい制止と食事・水分の不足（F04・F08）は、身体の評価と治療の場の判断を急ぐ理由になる。",
+      "sourceIds": [
+        "src-jsmd-depression-2025",
+        "src-nice-ng222",
+        "src-jspn-ect-2013",
+        "src-rothschild-2013"
+      ],
+      "groundedFactIds": [
+        "F01",
+        "F03",
+        "F04",
+        "F08"
+      ],
+      "falsificationCheck": "身体の評価で、衰弱や症状を説明する器質的な疾患が見つかれば、治療の優先順位が変わる。",
+      "nextQuestion": "この 1 週間で、水分はどのくらいとれていますか。",
+      "doNotOverclaim": "ガイドラインの選択肢は、この人に何をどれだけ使うかを決めるものではない。治療の方針は、主治医と専門の医療機関が判断する。"
+    },
+    {
+      "id": "lens-c03-delusion-vs-distortion",
+      "layer": "L2_learning_cognition",
+      "discipline": "精神病理学・認知行動理論",
+      "evidenceLevel": "L3_WORKING_HYPOTHESIS",
+      "summary": "「自分は罪深い」（F01）は、軽いうつ病の認知の偏りに似て見えるが、反証を示しても揺らがない確信は妄想の水準にある（F02）。認知の偏りとして扱い、言い返して修正しようとすることは、この段階では役に立たない。",
+      "sourceIds": [
+        "src-dsm5tr",
+        "src-rothschild-2013"
+      ],
+      "groundedFactIds": [
+        "F01",
+        "F02"
+      ],
+      "falsificationCheck": "家族の説明を聞いて確信が揺らぐなら、妄想の水準ではなく、認知の偏りの範囲にあるかもしれない。",
+      "nextQuestion": "財産が残っているという家族の話を聞いたとき、どう感じましたか。",
+      "doNotOverclaim": "妄想と認知の偏りの区別は連続的で、この区別だけで治療の場を決めない。",
+      "competingHypothesis": "確信の強さは妄想ではなく、著しい制止のために考えを言い換える余力がないことの表れである（F04）。"
+    },
+    {
+      "id": "lens-c03-family-delay",
+      "layer": "L3_decision_friction",
+      "discipline": "行動経済学・行動変容の枠組み",
+      "evidenceLevel": "L3_WORKING_HYPOTHESIS",
+      "summary": "家族の受診の先延ばし（F11）は、目の前の手間や不安を避けて、遠い損失を小さく見積もる傾き（双曲割引）として読める。本人が治療に消極的に見えるときは、意思決定の偏りではなく、罪業妄想の内容（F01）として扱う。",
+      "sourceIds": [
+        "src-ainslie-1975",
+        "src-michie-2011-bcw"
+      ],
+      "groundedFactIds": [
+        "F01",
+        "F11"
+      ],
+      "falsificationCheck": "受診の手間を減らしても家族の先延ばしが変わらないなら、割引ではなく、病気についての理解（「休めば治る」）の問題である。",
+      "nextQuestion": "家族は、どんな様子になったら受診が必要だと考えていましたか。",
+      "doNotOverclaim": "家族の判断を責める材料にしない。重いうつ病では、本人や家族の意思決定の偏りより、安全の確保が先になる。",
+      "competingHypothesis": "先延ばしは割引ではなく、精神科の受診への偏見や、病気についての情報の不足による（F11）。"
+    },
+    {
+      "id": "lens-c03-recovery-dynamics",
+      "layer": "L4_relation_psychodynamic",
+      "discipline": "精神力動",
+      "evidenceLevel": "L4_INTERPRETIVE_FRAME",
+      "summary": "罪業感の内容（家族を破滅させた・F01）は、取引の減少（F10）と、家族を支える役割の喪失が重なった体験を映しているかもしれない。ただし、この解釈を扱うのは急性期を過ぎた回復期であり、いまは扱わない。",
+      "sourceIds": [
+        "src-gabbard-2014"
+      ],
+      "groundedFactIds": [
+        "F01",
+        "F10"
+      ],
+      "falsificationCheck": "回復の後も、役割の喪失についての語りが出てこないなら、この読みは当てはまらない。",
+      "nextQuestion": "回復期に入ったとき、仕事と家族の中での自分の役割を、どう語りますか。",
+      "doNotOverclaim": "急性期の妄想の内容を、心理的な意味の解釈で扱わない。解釈は、妄想を強めたり、自責を深めたりするおそれがある。",
+      "competingHypothesis": "罪業感の内容に心理的な意味はなく、重いうつ病の症状として現れているだけである（F03・F06）。"
+    },
+    {
+      "id": "lens-c03-evolution-limits",
+      "layer": "L5_evolution_ecology",
+      "discipline": "進化精神医学",
+      "evidenceLevel": "L4_INTERPRETIVE_FRAME",
+      "summary": "軽い落ち込みには、達成できない目標から撤退させる働きがあるかもしれない、という進化の仮説がある。取引の減少（F10）はその文脈に当てはまって見えるが、精神病症状と身体の衰弱を伴う重いうつ病（F03・F08）には、この枠を当てはめない。",
+      "sourceIds": [
+        "src-nesse-2000"
+      ],
+      "groundedFactIds": [
+        "F03",
+        "F08",
+        "F10"
+      ],
+      "falsificationCheck": "回復期に、仕事の目標を見直しても気分が変わらないなら、撤退の働きという読みはこの人には当てはまらない。",
+      "nextQuestion": "回復期に、これからの仕事の目標をどう考えていますか。",
+      "doNotOverclaim": "「落ち込みには意味がある」という説明で、重いうつ病の治療を遅らせない。",
+      "competingHypothesis": "取引の減少は発症のきっかけの一つにすぎず、病相の進み方は生物学的な要因による（F07）。"
+    }
+  ],
+  "forbiddenLeaps": [
+    "罪業感を心理的な意味の問題として解釈し、安全の確保と身体の評価を後回しにする。",
+    "「落ち込みには進化的な意味がある」という説明で、重いうつ病の治療を遅らせる。",
+    "妄想を、言い返して修正できる認知の偏りとして扱う。"
+  ],
+  "selfCheck": {
+    "ruleOutOptions": [
+      {
+        "id": "check-c03-suicide",
+        "label": "自殺の危険（希死念慮・方法・準備）"
+      },
+      {
+        "id": "check-c03-physical",
+        "label": "体重減少と水分不足による身体の衰弱"
+      },
+      {
+        "id": "check-c03-bipolar",
+        "label": "過去に気分が高揚した時期の有無"
+      },
+      {
+        "id": "check-c03-organic",
+        "label": "器質的な疾患（脳・内分泌など）"
+      },
+      {
+        "id": "check-c03-alcohol",
+        "label": "飲酒をやめた後の離脱の影響"
+      },
+      {
+        "id": "check-c03-setting",
+        "label": "入院を含む治療の場の判断"
+      },
+      {
+        "id": "check-c03-family",
+        "label": "家族の見守りの体制"
+      }
+    ]
+  },
+  "conference": {
+    "topics": [
+      {
+        "id": "topic-c03-priority",
+        "kind": "debate",
+        "question": "この症例で、最初に扱うことは何か。",
+        "fixedDebate": {
+          "turns": [
+            {
+              "perspective": "symptom_pharma",
+              "statement": "精神病症状を伴う重いうつ病で、具体的な希死念慮（F05）と、食事・水分の不足（F08）がある。最初に扱うのは自殺の危険と身体の衰弱で、入院を含む治療の場の判断が先になる。",
+              "factIds": [
+                "F05",
+                "F08"
+              ],
+              "evidenceLevel": "L1_GUIDELINE_RCT",
+              "falsificationCheck": "評価で差し迫った危険と身体の衰弱がないと確かめられれば、外来での治療も選択肢になる。"
+            },
+            {
+              "perspective": "behavior_economics",
+              "statement": "家族の先延ばし（F11）は割引の傾きとして読めるが、いまはそれを分析する段階ではない。家族が迷わず動けるよう、連絡の流れを具体的にする。",
+              "factIds": [
+                "F11"
+              ],
+              "evidenceLevel": "L3_WORKING_HYPOTHESIS",
+              "falsificationCheck": "連絡の流れを具体的にしても家族が動けないなら、別の障壁がある。"
+            },
+            {
+              "perspective": "dynamic_development",
+              "statement": "罪業感の内容（F01）には、取引の減少（F10）が映っているかもしれない。しかし急性期に意味を解釈すると、自責を深めるおそれがある。解釈は回復期まで保留する。",
+              "factIds": [
+                "F01",
+                "F10"
+              ],
+              "evidenceLevel": "L4_INTERPRETIVE_FRAME",
+              "falsificationCheck": "回復期に役割の喪失の語りが出てこないなら、この読みは当てはまらない。"
+            },
+            {
+              "perspective": "evolution_health",
+              "statement": "落ち込みに撤退の働きがあるという仮説は、軽い落ち込みについてのものである。精神病症状と身体の衰弱がある状態（F03・F08）には当てはめない。",
+              "factIds": [
+                "F03",
+                "F08"
+              ],
+              "evidenceLevel": "L4_INTERPRETIVE_FRAME",
+              "falsificationCheck": "回復期に目標の見直しと気分が連動しないなら、この仮説はこの人には当てはまらない。"
+            }
+          ],
+          "tensions": [
+            "身体の評価と精神科の治療を、どの医療機関で、どの順番で行うか。",
+            "家族の先延ばしを、責めずにどう扱うか。"
+          ],
+          "nextQuestions": [
+            "この 1 週間で、水分と食事はどのくらいとれているか。",
+            "希死念慮について、具体的な準備をしているか。"
+          ]
+        }
+      },
+      {
+        "id": "topic-c03-deepen",
+        "kind": "deepen",
+        "question": "罪業妄想と、うつ病の認知の偏りは、どこで区別するのか。",
+        "fixedDebate": {
+          "turns": [
+            {
+              "perspective": "symptom_pharma",
+              "statement": "区別の手がかりは、反証に対する確信の揺らがなさと、気分との一致である。家族の説明があっても「財産は残っていない」と話す点（F02）は、妄想の水準を示す。",
+              "factIds": [
+                "F02"
+              ],
+              "evidenceLevel": "L2_OBSERVATIONAL_BASIC",
+              "falsificationCheck": "家族の説明で確信が揺らぐなら、妄想の水準ではないかもしれない。"
+            },
+            {
+              "perspective": "behavior_economics",
+              "statement": "認知の偏りなら、証拠を並べて検討する練習が役立つ。妄想の水準では、証拠を並べることが本人を追い詰めることがある（F01）。",
+              "factIds": [
+                "F01"
+              ],
+              "evidenceLevel": "L3_WORKING_HYPOTHESIS",
+              "falsificationCheck": "証拠を並べることで本人が楽になるなら、偏りの範囲にあるかもしれない。"
+            },
+            {
+              "perspective": "dynamic_development",
+              "statement": "罪業の内容は、本人にとって大切なもの（家族・仕事）を映している（F01・F10）。区別とは別に、その内容は回復期の対話の入口になる。",
+              "factIds": [
+                "F01",
+                "F10"
+              ],
+              "evidenceLevel": "L4_INTERPRETIVE_FRAME",
+              "falsificationCheck": "回復期に、本人がその内容を語ることを望まないなら、無理に扱わない。"
+            }
+          ],
+          "tensions": [
+            "区別を急ぐことと、本人を追い詰めないことの両立。"
+          ],
+          "nextQuestions": [
+            "確信の強さは、時間帯や日によって変わるか。"
+          ]
+        }
+      }
+    ]
+  },
+  "interventionMap": [
+    {
+      "layer": "baseline_clinical",
+      "priority": 1,
+      "ruleOutFirst": [
+        "自殺の危険（方法と準備）",
+        "身体の衰弱（体重・食事・水分）",
+        "器質的な疾患"
+      ],
+      "patientModuleIds": [
+        "mod-consult-severe-depression",
+        "mod-safety-support"
+      ],
+      "sisterAppIds": [],
+      "reviseWhen": "危険と衰弱が続くあいだは、ほかの層の介入を始めない。"
+    },
+    {
+      "layer": "L1_body_pharma",
+      "priority": 2,
+      "ruleOutFirst": [
+        "身体の評価の結果"
+      ],
+      "patientModuleIds": [
+        "mod-med-consult"
+      ],
+      "sisterAppIds": [],
+      "reviseWhen": "治療の方針は主治医が決める。本人と家族が、薬についての不安を話せる相談の場をつなぐ。"
+    },
+    {
+      "layer": "L1_body_pharma",
+      "priority": 3,
+      "ruleOutFirst": [
+        "急性期を過ぎていること"
+      ],
+      "patientModuleIds": [
+        "mod-make-rest"
+      ],
+      "sisterAppIds": [
+        "sleep-atelier"
+      ],
+      "reviseWhen": "回復期に入ってから使う。睡眠と食事が崩れたら、基準軸の評価に戻る。"
+    },
+    {
+      "layer": "L4_relation_psychodynamic",
+      "priority": 4,
+      "ruleOutFirst": [
+        "急性期を過ぎていること",
+        "妄想が消えていること"
+      ],
+      "patientModuleIds": [
+        "mod-company"
+      ],
+      "sisterAppIds": [],
+      "reviseWhen": "回復期に、話す相手を広げる練習として使う。罪業感が戻ったら中断し、基準軸に戻る。"
+    },
+    {
+      "layer": "L3_decision_friction",
+      "priority": 4,
+      "ruleOutFirst": [
+        "急性期を過ぎていること"
+      ],
+      "patientModuleIds": [
+        "mod-reschedule"
+      ],
+      "sisterAppIds": [],
+      "reviseWhen": "回復期の仕事の再開の計画に使う。負担で気分が落ちたら、計画を見直す。"
+    }
+  ],
+  "reviewStatus": {
+    "medicalReview": "NOT_RUN",
+    "readerCheck": "NOT_RUN"
+  }
+}

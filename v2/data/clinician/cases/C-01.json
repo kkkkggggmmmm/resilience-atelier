@@ -1,0 +1,518 @@
+{
+  "id": "C-01",
+  "version": "0.1.0",
+  "batch": "V1a",
+  "synthetic": true,
+  "clinicalLevel": "神経症水準",
+  "workingTitle": "異動の後、確認が止まらなくなった会社員（30 代）",
+  "baselineFocus": "強迫症・不安症・適応の問題の鑑別と、職場の威圧の確認",
+  "keyLayers": [
+    "L2_learning_cognition",
+    "L3_decision_friction",
+    "L5_evolution_ecology"
+  ],
+  "safetyFirst": false,
+  "facts": [
+    {
+      "id": "F01",
+      "section": "chief_complaint",
+      "text": "「メールを送る前の確認がやめられず、1 通に 30 分以上かかる」と訴えて受診した。"
+    },
+    {
+      "id": "F02",
+      "section": "chief_complaint",
+      "text": "「確認しないと、取り返しのつかない失敗をする気がする」と話す。"
+    },
+    {
+      "id": "F03",
+      "section": "cross_sectional",
+      "text": "汚染・加害・対称性に関する強迫観念は語られない。確認の対象は、仕事の文書とメールに限られる。"
+    },
+    {
+      "id": "F04",
+      "section": "cross_sectional",
+      "text": "気分の落ち込みは軽く、週末には趣味を楽しめている。希死念慮は否定し、「消えたいとまでは思わない」と話す。"
+    },
+    {
+      "id": "F05",
+      "section": "cross_sectional",
+      "text": "週に 3 日ほど、寝つくまでに 1 時間ほどかかる。"
+    },
+    {
+      "id": "F06",
+      "section": "longitudinal",
+      "text": "学生時代から、提出物を何度も見直す傾向があったが、生活に支障はなかった。"
+    },
+    {
+      "id": "F07",
+      "section": "longitudinal",
+      "text": "半年前に部署を異動した。その後、会議の場で上司から強い口調の叱責を何度か受けている。確認が増えたのは異動の後からである。"
+    },
+    {
+      "id": "F08",
+      "section": "longitudinal",
+      "text": "休日には、確認行動がほとんど起きない。"
+    },
+    {
+      "id": "F09",
+      "section": "physical_medication",
+      "text": "精神科の服薬歴はない。カフェイン飲料を日に 4〜5 本飲む。飲酒は週末に少量。身体疾患の指摘はない。"
+    },
+    {
+      "id": "F10",
+      "section": "life_environment",
+      "text": "一人暮らし。新しい部署には手順書がなく、指示は口頭で、基準がその都度変わる。"
+    },
+    {
+      "id": "F11",
+      "section": "life_environment",
+      "text": "同じ部署の同僚も、指示の曖昧さに戸惑っていると話す。"
+    },
+    {
+      "id": "F12",
+      "section": "life_environment",
+      "text": "社内に相談窓口があることは知っているが、使ったことはない。"
+    },
+    {
+      "id": "F13",
+      "section": "cross_sectional",
+      "text": "確認の途中で話しかけられると強い不安が出て、最初からやり直す。"
+    },
+    {
+      "id": "F14",
+      "section": "life_environment",
+      "text": "確認に時間を取られ、残業が増えている。"
+    }
+  ],
+  "baseline": {
+    "priorityNote": "解釈の前に、強迫症・不安症・うつ病エピソード・適応の問題・カフェインの影響を鑑別し、職場の威圧の有無を確かめる。希死念慮は否定しているが、経過の中で繰り返し確かめる。",
+    "sourceIds": [
+      "src-dsm5tr",
+      "src-icd11",
+      "src-nice-cg31",
+      "src-nice-cg113",
+      "src-mhlw-harassment-2020"
+    ],
+    "symptoms": [
+      {
+        "item": "仕事の文書とメールに限った確認行動と、それに伴う不安",
+        "status": "observed",
+        "factIds": [
+          "F01",
+          "F02",
+          "F13"
+        ]
+      },
+      {
+        "item": "確認以外の強迫観念は語られない",
+        "status": "observed",
+        "factIds": [
+          "F03"
+        ]
+      },
+      {
+        "item": "軽い抑うつ気分と入眠困難",
+        "status": "observed",
+        "factIds": [
+          "F04",
+          "F05"
+        ]
+      }
+    ],
+    "course": [
+      {
+        "item": "もともとの見直し傾向に、異動の後の増悪が重なる",
+        "status": "observed",
+        "factIds": [
+          "F06",
+          "F07"
+        ]
+      },
+      {
+        "item": "休日には確認が起きない（状況への依存）",
+        "status": "observed",
+        "factIds": [
+          "F08"
+        ]
+      },
+      {
+        "item": "確認に費やす時間と、生活への支障の程度",
+        "status": "to_confirm",
+        "factIds": [
+          "F14"
+        ]
+      }
+    ],
+    "differentials": [
+      {
+        "item": "強迫症（確認の内容が限られ、状況に依存する点も含めて検討する）",
+        "status": "observed",
+        "factIds": [
+          "F01",
+          "F03",
+          "F08"
+        ]
+      },
+      {
+        "item": "全般不安症",
+        "status": "to_confirm",
+        "factIds": []
+      },
+      {
+        "item": "適応の問題（異動と叱責の後からの増悪）",
+        "status": "observed",
+        "factIds": [
+          "F07"
+        ]
+      },
+      {
+        "item": "うつ病エピソードの有無（抑うつ気分は軽い）",
+        "status": "to_confirm",
+        "factIds": [
+          "F04"
+        ]
+      },
+      {
+        "item": "カフェインの影響（不安と入眠困難）",
+        "status": "observed",
+        "factIds": [
+          "F05",
+          "F09"
+        ]
+      }
+    ],
+    "safety": [
+      {
+        "item": "希死念慮（現在は否定。経過の中で繰り返し確かめる）",
+        "status": "observed",
+        "factIds": [
+          "F04"
+        ]
+      },
+      {
+        "item": "職場の威圧（パワーハラスメントに当たる言動）の有無",
+        "status": "to_confirm",
+        "factIds": [
+          "F07"
+        ]
+      },
+      {
+        "item": "過重労働（残業の時間と睡眠の確保）",
+        "status": "to_confirm",
+        "factIds": [
+          "F14"
+        ]
+      }
+    ]
+  },
+  "lenses": [
+    {
+      "id": "lens-c01-standard-care",
+      "layer": "L1_body_pharma",
+      "discipline": "精神医学・臨床ガイドライン",
+      "evidenceLevel": "L1_GUIDELINE_RCT",
+      "summary": "強迫症や不安症が疑われるときの標準的な治療の枠組み（心理教育、曝露反応妨害を含む認知行動療法、薬物療法）を確かめる層。あわせて、カフェインと睡眠不足が、不安と確認を強めている可能性を見る（F05・F09）。",
+      "sourceIds": [
+        "src-nice-cg31",
+        "src-nice-cg113"
+      ],
+      "groundedFactIds": [
+        "F01",
+        "F05",
+        "F09"
+      ],
+      "falsificationCheck": "カフェインを控え、睡眠が整っても、確認の時間と不安が変わらなければ、身体の側の要因は主因ではない。",
+      "nextQuestion": "カフェインを飲む時間帯と量は、確認が長引く日と重なっていますか。",
+      "doNotOverclaim": "ガイドラインは群の平均に基づく。この人の確認が強迫症によるものかは、基準軸の鑑別を経てから判断する。"
+    },
+    {
+      "id": "lens-c01-negative-reinforcement",
+      "layer": "L2_learning_cognition",
+      "discipline": "応用行動分析・認知行動理論",
+      "evidenceLevel": "L3_WORKING_HYPOTHESIS",
+      "summary": "確認すると、不安がすぐに下がる。この短い安堵が確認を強める（負の強化）。さらに「失敗しなかった」ことが確認のおかげに見え、確認しなかったときの結果を学ぶ機会がなくなる（F01・F02・F13）。",
+      "sourceIds": [
+        "src-salkovskis-1985",
+        "src-grupe-2013"
+      ],
+      "groundedFactIds": [
+        "F01",
+        "F02",
+        "F13"
+      ],
+      "falsificationCheck": "確認を途中で止めても不安が上がらない、または確認の後も不安が下がらないなら、負の強化による維持は主因ではない。",
+      "nextQuestion": "確認を終えた直後、不安は 0 から 10 でどのくらい下がりますか。",
+      "doNotOverclaim": "強化の仕組みは維持を説明するが、確認が始まった原因や、職場の現実の問題を説明するものではない。",
+      "competingHypothesis": "確認は、基準が変わり続ける職場への合理的な適応で、学習の問題ではなく情報の不足で続いている（F10・F11）。",
+      "animationIds": [
+        "anim-avoidance-loop"
+      ]
+    },
+    {
+      "id": "lens-c01-loss-aversion",
+      "layer": "L3_decision_friction",
+      "discipline": "行動経済学",
+      "evidenceLevel": "L3_WORKING_HYPOTHESIS",
+      "summary": "「取り返しのつかない失敗」を避けることの重みが、確認にかかる時間のコストより大きく感じられている。損失を重く見る傾き（損失回避）が、確認を止める判断を難しくしている（F02・F14）。",
+      "sourceIds": [
+        "src-kahneman-1979"
+      ],
+      "groundedFactIds": [
+        "F02",
+        "F14"
+      ],
+      "falsificationCheck": "失敗したときの実際の損失を一緒に見積もった後も、確認を止める判断が変わらないなら、損失の見積もりの偏りだけでは説明できない。",
+      "nextQuestion": "確認を一度減らして誤りがあったら、実際には何が起きると思いますか。",
+      "doNotOverclaim": "プロスペクト理論は、実験の場面での選択から作られた理論で、この人の確認をそのまま予測するものではない。",
+      "competingHypothesis": "叱責を受けた経験から、損失の見積もりは偏りではなく、現実の危険を反映している（F07）。"
+    },
+    {
+      "id": "lens-c01-evaluation-fear",
+      "layer": "L4_relation_psychodynamic",
+      "discipline": "精神力動",
+      "evidenceLevel": "L4_INTERPRETIVE_FRAME",
+      "summary": "評価する側（上司）への恐れが、確認という形で表れている可能性がある。公の場での叱責が、以前からある「見られて裁かれる」体験を呼び起こしているのかもしれない（F06・F07）。",
+      "sourceIds": [
+        "src-gabbard-2014"
+      ],
+      "groundedFactIds": [
+        "F06",
+        "F07"
+      ],
+      "falsificationCheck": "叱責の少ない上司のもとでも確認が同じように続くなら、評価への恐れという枠は主な説明にならない。",
+      "nextQuestion": "確認しているとき、頭に浮かんでいるのは誰の顔ですか。",
+      "doNotOverclaim": "解釈の枠であって、診断や事実の根拠ではない。職場の威圧が現実にあるなら、内面の問題として扱う前に、環境の問題として扱う。",
+      "competingHypothesis": "恐れは過去の体験の再現ではなく、いまの職場の威圧への現実的な反応である（F07・F11）。",
+      "animationIds": [
+        "anim-defense-projection"
+      ]
+    },
+    {
+      "id": "lens-c01-smoke-detector",
+      "layer": "L5_evolution_ecology",
+      "discipline": "進化精神医学・職場の社会構造",
+      "evidenceLevel": "L4_INTERPRETIVE_FRAME",
+      "summary": "見逃しの損失が大きい場面では、警報は誤報が多めになるように調整される（煙探知器の原理）。基準が変わり、叱責が公の場で起きる職場は、警報の感度を上げる環境になっている（F07・F10・F11）。",
+      "sourceIds": [
+        "src-nesse-2001-smoke",
+        "src-mhlw-harassment-2020"
+      ],
+      "groundedFactIds": [
+        "F07",
+        "F10",
+        "F11"
+      ],
+      "falsificationCheck": "手順が文書になり、叱責がなくなっても確認が減らないなら、環境による感度の上昇だけでは説明できない。",
+      "nextQuestion": "手順が紙に書いてある仕事では、確認の時間はどう変わりますか。",
+      "doNotOverclaim": "進化の説明は「なぜその仕組みがあるのか」の枠で、この人の症状の原因を示すものではない。職場の威圧を、本人の感じ方の問題にすり替えない。",
+      "competingHypothesis": "職場の環境とは別に、強迫症の経過として確認が強まっている（F06）。",
+      "animationIds": [
+        "anim-smoke-detector"
+      ]
+    }
+  ],
+  "forbiddenLeaps": [
+    "進化や力動の説明を使って、職場の威圧という現実の問題を、本人の内面の問題にすり替える。",
+    "確認行動があることだけで、強迫症と決めつける。",
+    "損失回避の理論から、この人の行動を予測できると考える。"
+  ],
+  "selfCheck": {
+    "ruleOutOptions": [
+      {
+        "id": "check-c01-suicidal",
+        "label": "希死念慮の有無と経過"
+      },
+      {
+        "id": "check-c01-harassment",
+        "label": "職場の威圧（パワーハラスメント）の有無"
+      },
+      {
+        "id": "check-c01-caffeine",
+        "label": "カフェインと睡眠の影響"
+      },
+      {
+        "id": "check-c01-depression",
+        "label": "うつ病エピソードの有無"
+      },
+      {
+        "id": "check-c01-other-obsessions",
+        "label": "確認以外の強迫観念や儀式の有無"
+      },
+      {
+        "id": "check-c01-physical",
+        "label": "甲状腺機能などの身体の要因"
+      },
+      {
+        "id": "check-c01-overwork",
+        "label": "残業の時間と過重労働"
+      }
+    ]
+  },
+  "conference": {
+    "topics": [
+      {
+        "id": "topic-c01-maintenance",
+        "kind": "debate",
+        "question": "確認行動を、いまも続けさせているのは何か。",
+        "fixedDebate": {
+          "turns": [
+            {
+              "perspective": "symptom_pharma",
+              "statement": "確認の対象は仕事の文書に限られ、休日には起きない（F03・F08）。強迫症を考えるなら、この状況への依存をどう説明するかが論点になる。カフェインと入眠困難（F05・F09）が、不安の土台を上げている可能性も先に確かめたい。",
+              "factIds": [
+                "F03",
+                "F05",
+                "F08",
+                "F09"
+              ],
+              "evidenceLevel": "L2_OBSERVATIONAL_BASIC",
+              "falsificationCheck": "職場以外の場面でも確認や儀式が見つかれば、状況への依存という見方は弱まる。"
+            },
+            {
+              "perspective": "behavior_economics",
+              "statement": "確認の直後に不安が下がる体験（F01・F13）が、確認を強めている。加えて、損失を重く見る傾き（F02）が、確認を止める判断のコストを高くしている。",
+              "factIds": [
+                "F01",
+                "F02",
+                "F13"
+              ],
+              "evidenceLevel": "L3_WORKING_HYPOTHESIS",
+              "falsificationCheck": "確認を途中で止めても不安が上がらないなら、負の強化の説明は弱まる。"
+            },
+            {
+              "perspective": "dynamic_development",
+              "statement": "学生時代からの見直し傾向（F06）に、公の場での叱責（F07）が重なった。評価する他者への恐れが、確認という形で表れているのかもしれない。",
+              "factIds": [
+                "F06",
+                "F07"
+              ],
+              "evidenceLevel": "L4_INTERPRETIVE_FRAME",
+              "falsificationCheck": "叱責のない場面でも確認が同じなら、評価への恐れという見方は弱まる。"
+            },
+            {
+              "perspective": "evolution_health",
+              "statement": "見逃しの損失が大きい環境では、警報は感度を上げる方へ調整される。手順書がなく基準が変わる職場（F10・F11）は、その条件に当てはまる。",
+              "factIds": [
+                "F10",
+                "F11"
+              ],
+              "evidenceLevel": "L4_INTERPRETIVE_FRAME",
+              "falsificationCheck": "手順が文書になっても確認が減らないなら、環境の説明は弱まる。"
+            }
+          ],
+          "tensions": [
+            "確認を症状として扱うか、職場への適応として扱うか。",
+            "職場の威圧への対応を先にするか、確認そのものへの介入を先にするか。"
+          ],
+          "nextQuestions": [
+            "手順が文書になっている仕事で、確認の時間はどう変わるか。",
+            "叱責の有無と、その日の確認の時間に関係はあるか。"
+          ]
+        }
+      },
+      {
+        "id": "topic-c01-translate",
+        "kind": "translate",
+        "question": "損失回避を、ABA（応用行動分析）の言葉に言い換えると何になるか。",
+        "fixedDebate": {
+          "turns": [
+            {
+              "perspective": "behavior_economics",
+              "statement": "損失回避は、失うことが得ることより重く感じられる傾きである。ABA の言葉では、失敗という嫌な結果を避ける行動（回避）が、嫌な結果が起きないことで強められる、と言い換えられる（F02）。",
+              "factIds": [
+                "F02"
+              ],
+              "evidenceLevel": "L3_WORKING_HYPOTHESIS",
+              "falsificationCheck": "失敗の結果を見積もり直しても確認が変わらないなら、損失の重みづけだけでは説明できない。"
+            },
+            {
+              "perspective": "symptom_pharma",
+              "statement": "言い換えは便利だが、症候の評価の代わりにはならない。確認以外の強迫観念がないこと（F03）や、睡眠とカフェインの影響（F05・F09）は、別に確かめる必要がある。",
+              "factIds": [
+                "F03",
+                "F05",
+                "F09"
+              ],
+              "evidenceLevel": "L2_OBSERVATIONAL_BASIC",
+              "falsificationCheck": "症候の評価で別の病態が見つかれば、言い換えの前提が変わる。"
+            },
+            {
+              "perspective": "evolution_health",
+              "statement": "どちらの言葉も、見逃しを避けるために誤報を多めにする仕組みとして読める。叱責のある職場（F07）では、その仕組みが強く働く。",
+              "factIds": [
+                "F07"
+              ],
+              "evidenceLevel": "L4_INTERPRETIVE_FRAME",
+              "falsificationCheck": "叱責がなくなっても確認が変わらなければ、環境への調整という読みは弱まる。"
+            }
+          ],
+          "tensions": [
+            "行動の言葉に置き換えると、本人の「怖さ」の体験が見えにくくなる。"
+          ],
+          "nextQuestions": [
+            "本人は、確認をやめたときに何が起きると言葉にしているか。"
+          ]
+        }
+      }
+    ]
+  },
+  "interventionMap": [
+    {
+      "layer": "baseline_clinical",
+      "priority": 1,
+      "ruleOutFirst": [
+        "希死念慮の経過",
+        "職場の威圧の有無",
+        "うつ病エピソードの有無"
+      ],
+      "patientModuleIds": [
+        "mod-safety-support"
+      ],
+      "sisterAppIds": [],
+      "reviseWhen": "希死念慮が出てきたとき、または威圧が明らかになったときは、ほかの層より先に扱う。"
+    },
+    {
+      "layer": "L2_learning_cognition",
+      "priority": 2,
+      "ruleOutFirst": [
+        "確認以外の強迫症状",
+        "確認にかかる時間の記録"
+      ],
+      "patientModuleIds": [
+        "mod-compare-guess",
+        "mod-describe-facts"
+      ],
+      "sisterAppIds": [],
+      "reviseWhen": "確認を減らす練習で不安が強く上がり続けるときは、段階を戻して見直す。"
+    },
+    {
+      "layer": "L3_decision_friction",
+      "priority": 3,
+      "ruleOutFirst": [
+        "業務の量と締め切りの現実"
+      ],
+      "patientModuleIds": [
+        "mod-one-question",
+        "mod-reschedule"
+      ],
+      "sisterAppIds": [],
+      "reviseWhen": "確認を減らす判断の負担が下がらないときは、仕事の側の調整を先に検討する。"
+    },
+    {
+      "layer": "L5_evolution_ecology",
+      "priority": 3,
+      "ruleOutFirst": [
+        "相談窓口を使う意向"
+      ],
+      "patientModuleIds": [
+        "mod-ask-line"
+      ],
+      "sisterAppIds": [],
+      "reviseWhen": "職場への相談で本人が不利になる心配があるときは、相談の順番と相手を一緒に見直す。"
+    }
+  ],
+  "reviewStatus": {
+    "medicalReview": "NOT_RUN",
+    "readerCheck": "NOT_RUN"
+  }
+}

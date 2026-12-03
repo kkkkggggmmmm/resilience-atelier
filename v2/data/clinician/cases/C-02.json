@@ -1,0 +1,509 @@
+{
+  "id": "C-02",
+  "version": "0.1.0",
+  "batch": "V1a",
+  "synthetic": true,
+  "clinicalLevel": "境界水準",
+  "workingTitle": "連絡が途切れた夜に自傷した若者（20 代）",
+  "baselineFocus": "自傷の危険の評価と、双極症・複雑性 PTSD・物質使用との鑑別",
+  "keyLayers": [
+    "baseline_clinical",
+    "L2_learning_cognition",
+    "L4_relation_psychodynamic"
+  ],
+  "safetyFirst": false,
+  "facts": [
+    {
+      "id": "F01",
+      "section": "chief_complaint",
+      "text": "前夜、恋人と連絡が取れなかった後に、腕を浅く切ったと話して受診した。"
+    },
+    {
+      "id": "F02",
+      "section": "cross_sectional",
+      "text": "傷は浅く、処置は済んでいる。現在の自殺の意図は否定するが、「また同じことをするかもしれない」と話す。"
+    },
+    {
+      "id": "F03",
+      "section": "cross_sectional",
+      "text": "約束の時間に 5 分遅れた相手に、強い怒りが出る。"
+    },
+    {
+      "id": "F04",
+      "section": "cross_sectional",
+      "text": "気分の変化は数時間単位で、数日続く高揚や、睡眠の減少はない。"
+    },
+    {
+      "id": "F05",
+      "section": "cross_sectional",
+      "text": "返信が来ないと「見捨てられた」と感じ、何十通もメッセージを送る。"
+    },
+    {
+      "id": "F06",
+      "section": "cross_sectional",
+      "text": "強い緊張のとき、「自分が自分でないような感じ」になることがある。"
+    },
+    {
+      "id": "F07",
+      "section": "longitudinal",
+      "text": "10 代後半から、相手を理想化した後に急にこき下ろす対人関係を繰り返している。"
+    },
+    {
+      "id": "F08",
+      "section": "longitudinal",
+      "text": "3 年前に、処方された薬をまとめて飲み、救急で処置を受けた。"
+    },
+    {
+      "id": "F09",
+      "section": "longitudinal",
+      "text": "子どものころ、家庭では怒鳴り声が多く、暴言を受けていたと話す。"
+    },
+    {
+      "id": "F10",
+      "section": "physical_medication",
+      "text": "前医から抗うつ薬と睡眠薬が処方されているが、飲み忘れと、つらいときのまとめ飲みがある。"
+    },
+    {
+      "id": "F11",
+      "section": "physical_medication",
+      "text": "気持ちが荒れると、飲酒の量が増える。身体疾患の指摘はない。"
+    },
+    {
+      "id": "F12",
+      "section": "life_environment",
+      "text": "アルバイトで働いている。家族とは疎遠で、相談できる相手は恋人に限られる。"
+    },
+    {
+      "id": "F13",
+      "section": "life_environment",
+      "text": "夜間に、恋人へのメッセージが集中する。"
+    }
+  ],
+  "baseline": {
+    "priorityNote": "解釈の前に、自傷の危険（前夜の自傷と過去の過量服薬）を評価し、手元の薬の管理と安全の計画を確かめる。そのうえで、双極症・複雑性 PTSD・物質使用・うつ病との鑑別を進める。",
+    "sourceIds": [
+      "src-nice-ng225",
+      "src-nice-cg78",
+      "src-dsm5tr",
+      "src-icd11"
+    ],
+    "symptoms": [
+      {
+        "item": "見捨てられ不安と、関係の中での強い怒り",
+        "status": "observed",
+        "factIds": [
+          "F03",
+          "F05"
+        ]
+      },
+      {
+        "item": "理想化とこき下ろしの交代",
+        "status": "observed",
+        "factIds": [
+          "F07"
+        ]
+      },
+      {
+        "item": "強い緊張のときの、解離に近い体験",
+        "status": "observed",
+        "factIds": [
+          "F06"
+        ]
+      }
+    ],
+    "course": [
+      {
+        "item": "10 代後半から続く、対人関係のパターン",
+        "status": "observed",
+        "factIds": [
+          "F07"
+        ]
+      },
+      {
+        "item": "数時間単位の気分の変化（病相としての持続はない）",
+        "status": "observed",
+        "factIds": [
+          "F04"
+        ]
+      },
+      {
+        "item": "自傷・過量服薬の頻度と、きっかけの流れ",
+        "status": "to_confirm",
+        "factIds": [
+          "F01",
+          "F08"
+        ]
+      }
+    ],
+    "differentials": [
+      {
+        "item": "境界性パーソナリティ症の特徴（見捨てられ不安・不安定な対人関係）",
+        "status": "observed",
+        "factIds": [
+          "F03",
+          "F05",
+          "F07"
+        ]
+      },
+      {
+        "item": "複雑性 PTSD（子どものころの暴言の体験と、現在の再体験症状）",
+        "status": "to_confirm",
+        "factIds": [
+          "F09"
+        ]
+      },
+      {
+        "item": "双極症（数日続く高揚や睡眠の減少は語られない）",
+        "status": "to_confirm",
+        "factIds": [
+          "F04"
+        ]
+      },
+      {
+        "item": "アルコール使用症",
+        "status": "to_confirm",
+        "factIds": [
+          "F11"
+        ]
+      },
+      {
+        "item": "うつ病エピソード",
+        "status": "to_confirm",
+        "factIds": []
+      }
+    ],
+    "safety": [
+      {
+        "item": "前夜の自傷と、再発の可能性",
+        "status": "observed",
+        "factIds": [
+          "F01",
+          "F02"
+        ]
+      },
+      {
+        "item": "過量服薬の既往と、手元に残っている薬",
+        "status": "observed",
+        "factIds": [
+          "F08",
+          "F10"
+        ]
+      },
+      {
+        "item": "飲酒と自傷の重なり",
+        "status": "to_confirm",
+        "factIds": [
+          "F11"
+        ]
+      }
+    ]
+  },
+  "lenses": [
+    {
+      "id": "lens-c02-safety-medication",
+      "layer": "L1_body_pharma",
+      "discipline": "精神医学・臨床ガイドライン",
+      "evidenceLevel": "L1_GUIDELINE_RCT",
+      "summary": "境界性パーソナリティ症の中核の症状に対して、薬物療法の効果を示す確かな根拠は乏しい、とガイドラインは整理している。この症例では、手元の薬が過量服薬の手段にもなりうること（F08・F10）と、飲酒が衝動を強めること（F11）を、身体の安全の問題として見る。",
+      "sourceIds": [
+        "src-nice-cg78",
+        "src-nice-ng225"
+      ],
+      "groundedFactIds": [
+        "F08",
+        "F10",
+        "F11"
+      ],
+      "falsificationCheck": "薬の管理が整い、飲酒が減っても、自傷の頻度や危険が変わらないなら、身体と薬の側の要因は主因ではない。",
+      "nextQuestion": "いま手元に、飲んでいない薬はどのくらい残っていますか。",
+      "doNotOverclaim": "ガイドラインの整理は群についてのもので、この人の処方の見直しを決めるものではない。処方の判断は主治医が行う。"
+    },
+    {
+      "id": "lens-c02-reinforcement",
+      "layer": "L2_learning_cognition",
+      "discipline": "弁証法的行動療法・応用行動分析",
+      "evidenceLevel": "L3_WORKING_HYPOTHESIS",
+      "summary": "自傷の直後に、耐えがたい緊張が下がる（負の強化）。行動の連鎖を、きっかけ・感情・行動・結果の順に分けて見ると、どこで別の行動を選べるかが見えてくる（F01・F02・F06）。",
+      "sourceIds": [
+        "src-linehan-2006-dbt",
+        "src-nice-ng225"
+      ],
+      "groundedFactIds": [
+        "F01",
+        "F02",
+        "F06"
+      ],
+      "falsificationCheck": "自傷の後に緊張が下がらない場面でも、同じ頻度で起きるなら、強化による維持は主因ではない。",
+      "nextQuestion": "前夜、切る前と切った後で、緊張は 0 から 10 でどう変わりましたか。",
+      "doNotOverclaim": "強化の説明は、自傷を「注目を引くための行動」と見なす根拠ではない。危険の評価は、機能の分析とは別に必ず行う。",
+      "competingHypothesis": "自傷は緊張の調整ではなく、解離から抜け出すための行動である（F06）。",
+      "animationIds": [
+        "anim-avoidance-loop"
+      ]
+    },
+    {
+      "id": "lens-c02-present-bias",
+      "layer": "L3_decision_friction",
+      "discipline": "行動経済学",
+      "evidenceLevel": "L3_WORKING_HYPOTHESIS",
+      "summary": "いますぐ緊張が下がる行動（自傷・飲酒・連続のメッセージ）は、後で起きる損失より大きく感じられる（現在バイアス・双曲割引）。夜に一人になると、その傾きが強まる（F05・F11・F13）。",
+      "sourceIds": [
+        "src-ainslie-1975"
+      ],
+      "groundedFactIds": [
+        "F05",
+        "F11",
+        "F13"
+      ],
+      "falsificationCheck": "夜間でも、相談先とつながっているときに同じ行動が起きるなら、時間による割引だけでは説明できない。",
+      "nextQuestion": "夜にメッセージを送りたくなったとき、10 分待てたことはありますか。そのとき何が役立ちましたか。",
+      "doNotOverclaim": "割引の理論は、本人の意志の弱さを示すものではない。環境と手がかりの側の調整を先に考える。",
+      "competingHypothesis": "行動は時間の割引ではなく、見捨てられる恐れへの反応で、相手の反応しだいで変わる（F05）。"
+    },
+    {
+      "id": "lens-c02-splitting",
+      "layer": "L4_relation_psychodynamic",
+      "discipline": "精神力動・メンタライゼーション",
+      "evidenceLevel": "L4_INTERPRETIVE_FRAME",
+      "summary": "相手を理想化した後にこき下ろす交代（F07）は、良い面と悪い面を一人の人物の中に保ちにくい「分裂」として読める。治療者との関係にも、同じ交代が起きる可能性がある（転移）。強い感情の中で、相手の心を思い描く力（メンタライゼーション）が落ちている（F03・F05）。",
+      "sourceIds": [
+        "src-gabbard-2014",
+        "src-bateman-2009-mbt"
+      ],
+      "groundedFactIds": [
+        "F03",
+        "F05",
+        "F07"
+      ],
+      "falsificationCheck": "落ち着いた場面でも相手の意図を同じように読み違えるなら、強い感情による一時的な低下という読みは弱まる。",
+      "nextQuestion": "返信が来なかったとき、相手はどんな気持ちだったと思いますか。別の可能性はありますか。",
+      "doNotOverclaim": "分裂や転移は解釈の枠で、診断の根拠ではない。治療者への怒りを、すべて転移として扱わない。",
+      "competingHypothesis": "交代は内面の分裂ではなく、予測できない家庭（F09）で身につけた、相手の変化への警戒である。",
+      "animationIds": [
+        "anim-defense-projection"
+      ]
+    },
+    {
+      "id": "lens-c02-exclusion-alarm",
+      "layer": "L5_evolution_ecology",
+      "discipline": "進化精神医学",
+      "evidenceLevel": "L4_INTERPRETIVE_FRAME",
+      "summary": "集団から外れることは、祖先の環境では生存にかかわる損失だった。返信がないことを「見捨てられた」と受け取る警報は、見逃しを避けるために誤報が多めになる（煙探知器の原理）。予測できない家庭（F09）は、その警報の感度を上げる方へ働いた可能性がある（F05）。",
+      "sourceIds": [
+        "src-nesse-2001-smoke"
+      ],
+      "groundedFactIds": [
+        "F05",
+        "F09"
+      ],
+      "falsificationCheck": "安定した相手との関係でも警報が同じ強さで鳴るなら、育ちの環境による調整という読みは弱まる。",
+      "nextQuestion": "返信がなくても大丈夫だった経験は、誰との間にありますか。",
+      "doNotOverclaim": "進化の説明は、自傷の危険を小さく見せるためのものではない。危険の評価は基準軸で行う。",
+      "competingHypothesis": "警報の強さは進化的な調整ではなく、トラウマによる過覚醒の一部である（F06・F09）。",
+      "animationIds": [
+        "anim-smoke-detector"
+      ]
+    }
+  ],
+  "forbiddenLeaps": [
+    "自傷を「注目を引くため」と決めつけ、危険の評価を省く。",
+    "理想化とこき下ろしだけで、境界性パーソナリティ症と決めつける。",
+    "子どものころの体験から、いまの行動の原因を一つに決める。"
+  ],
+  "selfCheck": {
+    "ruleOutOptions": [
+      {
+        "id": "check-c02-self-harm-risk",
+        "label": "自傷の再発の危険と、手段へのアクセス"
+      },
+      {
+        "id": "check-c02-overdose",
+        "label": "手元にある薬と、過量服薬の危険"
+      },
+      {
+        "id": "check-c02-alcohol",
+        "label": "飲酒の量と、自傷との重なり"
+      },
+      {
+        "id": "check-c02-bipolar",
+        "label": "数日続く高揚や、睡眠の減少の有無"
+      },
+      {
+        "id": "check-c02-trauma",
+        "label": "子どものころの体験と、現在の再体験症状"
+      },
+      {
+        "id": "check-c02-current-abuse",
+        "label": "いまの関係の中での暴力や支配の有無"
+      },
+      {
+        "id": "check-c02-dissociation",
+        "label": "解離の程度と頻度"
+      }
+    ]
+  },
+  "conference": {
+    "topics": [
+      {
+        "id": "topic-c02-self-harm-function",
+        "kind": "debate",
+        "question": "前夜の自傷は、本人にとって何の役に立っていたのか。",
+        "fixedDebate": {
+          "turns": [
+            {
+              "perspective": "symptom_pharma",
+              "statement": "機能を論じる前に、危険の評価が先である。前夜の自傷（F01）と、過去の過量服薬（F08）、手元の薬の不規則な飲み方（F10）が重なっている。安全の計画を先に確かめる。",
+              "factIds": [
+                "F01",
+                "F08",
+                "F10"
+              ],
+              "evidenceLevel": "L1_GUIDELINE_RCT",
+              "falsificationCheck": "危険の評価で差し迫った兆候がないと確かめられれば、機能の検討へ進める。"
+            },
+            {
+              "perspective": "behavior_economics",
+              "statement": "切った後に緊張が下がったなら（F02・F06）、自傷は緊張を下げる働きで強められている。夜に一人のとき（F13）に起きやすいなら、手がかりの側を変える余地がある。",
+              "factIds": [
+                "F02",
+                "F06",
+                "F13"
+              ],
+              "evidenceLevel": "L3_WORKING_HYPOTHESIS",
+              "falsificationCheck": "切った後に緊張が下がらなかったなら、この説明は弱まる。"
+            },
+            {
+              "perspective": "dynamic_development",
+              "statement": "恋人と連絡が取れないこと（F01・F05）が、見捨てられる恐れを呼び起こした。自傷は、言葉にできない恐れを体で表したものとも読める。",
+              "factIds": [
+                "F01",
+                "F05"
+              ],
+              "evidenceLevel": "L4_INTERPRETIVE_FRAME",
+              "falsificationCheck": "見捨てられの手がかりがない場面でも自傷が起きるなら、この読みは弱まる。"
+            },
+            {
+              "perspective": "evolution_health",
+              "statement": "つながりが切れる合図に強く反応する警報は、予測できない環境（F09）で感度が上がる。警報そのものは異常ではなく、警報の後の行動の選択肢が少ないことが問題である。",
+              "factIds": [
+                "F09"
+              ],
+              "evidenceLevel": "L4_INTERPRETIVE_FRAME",
+              "falsificationCheck": "安定した関係の中でも同じ強さで反応するなら、環境による調整の読みは弱まる。"
+            }
+          ],
+          "tensions": [
+            "機能の分析と危険の評価を、どの順番で行うか。",
+            "自傷を緊張の調整と見るか、関係への訴えと見るか。"
+          ],
+          "nextQuestions": [
+            "前夜、切る前の 1 時間に何が起きていたか。",
+            "緊張が高いときに、自傷以外で役立ったことは何か。"
+          ]
+        }
+      },
+      {
+        "id": "topic-c02-translate",
+        "kind": "translate",
+        "question": "「転移」という力動の言葉を、行動分析の言葉に言い換えると何になるか。",
+        "fixedDebate": {
+          "turns": [
+            {
+              "perspective": "dynamic_development",
+              "statement": "転移は、過去の重要な人物との関係の型を、いまの相手（治療者を含む）に向けることである。理想化とこき下ろしの交代（F07）が、治療関係でも起きる可能性がある。",
+              "factIds": [
+                "F07"
+              ],
+              "evidenceLevel": "L4_INTERPRETIVE_FRAME",
+              "falsificationCheck": "治療関係で交代が起きないなら、転移という読みは弱まる。"
+            },
+            {
+              "perspective": "behavior_economics",
+              "statement": "行動分析の言葉では、過去に強められた関係の行動が、似た手がかりのある相手に広がっている（般化）、と言い換えられる。返信の遅れ（F05）が、その手がかりの一つかもしれない。",
+              "factIds": [
+                "F05"
+              ],
+              "evidenceLevel": "L3_WORKING_HYPOTHESIS",
+              "falsificationCheck": "似た手がかりがあっても同じ行動が出ないなら、般化の説明は弱まる。"
+            },
+            {
+              "perspective": "symptom_pharma",
+              "statement": "どちらの言葉を使っても、解離に近い体験（F06）や、子どものころの体験（F09）の評価を省いてよいことにはならない。",
+              "factIds": [
+                "F06",
+                "F09"
+              ],
+              "evidenceLevel": "L2_OBSERVATIONAL_BASIC",
+              "falsificationCheck": "評価で再体験症状が見つかれば、言い換えの前に扱う問題が変わる。"
+            }
+          ],
+          "tensions": [
+            "言い換えると、本人にとっての体験の意味が抜け落ちる。"
+          ],
+          "nextQuestions": [
+            "治療者への怒りが出たとき、本人はそれをどう言葉にしているか。"
+          ]
+        }
+      }
+    ]
+  },
+  "interventionMap": [
+    {
+      "layer": "baseline_clinical",
+      "priority": 1,
+      "ruleOutFirst": [
+        "自傷の再発の危険",
+        "手元にある薬と過量服薬の危険",
+        "飲酒の量"
+      ],
+      "patientModuleIds": [
+        "mod-safety-support"
+      ],
+      "sisterAppIds": [],
+      "reviseWhen": "自傷の危険が高まったときは、ほかの層より先に安全の確保に戻る。"
+    },
+    {
+      "layer": "L1_body_pharma",
+      "priority": 2,
+      "ruleOutFirst": [
+        "薬の管理を誰が手伝えるか"
+      ],
+      "patientModuleIds": [
+        "mod-med-consult"
+      ],
+      "sisterAppIds": [
+        "mi-practice"
+      ],
+      "reviseWhen": "薬の飲み方が整わないときは、主治医への相談を先に勧める。"
+    },
+    {
+      "layer": "L2_learning_cognition",
+      "priority": 2,
+      "ruleOutFirst": [
+        "自傷の前後の流れの記録"
+      ],
+      "patientModuleIds": [
+        "mod-pause-reply",
+        "mod-describe-facts"
+      ],
+      "sisterAppIds": [],
+      "reviseWhen": "待つ練習で緊張が強く上がり続けるときは、段階を戻し、安全の計画を見直す。"
+    },
+    {
+      "layer": "L4_relation_psychodynamic",
+      "priority": 3,
+      "ruleOutFirst": [
+        "治療関係の中での怒りの扱い方"
+      ],
+      "patientModuleIds": [
+        "mod-ask-wish"
+      ],
+      "sisterAppIds": [],
+      "reviseWhen": "相手の気持ちを確かめることが不安を強めるときは、練習の場面を選び直す。"
+    }
+  ],
+  "reviewStatus": {
+    "medicalReview": "NOT_RUN",
+    "readerCheck": "NOT_RUN"
+  }
+}

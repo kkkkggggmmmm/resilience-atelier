@@ -1,0 +1,180 @@
+{
+  "version": "0.1.0",
+  "animations": [
+    {
+      "id": "anim-avoidance-loop",
+      "title": "テスト用の図解",
+      "disciplines": [
+        "行動経済学"
+      ],
+      "evidenceLevel": "L3_WORKING_HYPOTHESIS",
+      "sourceIds": [
+        "src-test-theory"
+      ],
+      "durationSeconds": 20,
+      "params": [
+        {
+          "id": "friction",
+          "label": "摩擦",
+          "min": 0,
+          "max": 10,
+          "step": 1,
+          "default": 42,
+          "lowLabel": "低い",
+          "highLabel": "高い"
+        }
+      ],
+      "steps": [
+        "一段目",
+        "二段目",
+        "三段目"
+      ],
+      "modelNotice": "説明用の模式図です。実データや個人の予測ではありません。",
+      "doNotOverclaim": "図の形をそのまま個人に当てはめない。",
+      "reviewStatus": {
+        "medicalReview": "NOT_RUN",
+        "readerCheck": "NOT_RUN"
+      }
+    },
+    {
+      "id": "anim-friction-energy",
+      "title": "テスト用の図解",
+      "disciplines": [
+        "行動経済学"
+      ],
+      "evidenceLevel": "L3_WORKING_HYPOTHESIS",
+      "sourceIds": [
+        "src-test-theory"
+      ],
+      "durationSeconds": 20,
+      "params": [
+        {
+          "id": "friction",
+          "label": "摩擦",
+          "min": 0,
+          "max": 10,
+          "step": 1,
+          "default": 5,
+          "lowLabel": "低い",
+          "highLabel": "高い"
+        }
+      ],
+      "steps": [
+        "一段目",
+        "二段目",
+        "三段目"
+      ],
+      "modelNotice": "説明用の模式図です。実データや個人の予測ではありません。",
+      "doNotOverclaim": "図の形をそのまま個人に当てはめない。",
+      "reviewStatus": {
+        "medicalReview": "NOT_RUN",
+        "readerCheck": "NOT_RUN"
+      }
+    },
+    {
+      "id": "anim-smoke-detector",
+      "title": "テスト用の図解",
+      "disciplines": [
+        "行動経済学"
+      ],
+      "evidenceLevel": "L3_WORKING_HYPOTHESIS",
+      "sourceIds": [
+        "src-test-theory"
+      ],
+      "durationSeconds": 20,
+      "params": [
+        {
+          "id": "friction",
+          "label": "摩擦",
+          "min": 0,
+          "max": 10,
+          "step": 1,
+          "default": 5,
+          "lowLabel": "低い",
+          "highLabel": "高い"
+        }
+      ],
+      "steps": [
+        "一段目",
+        "二段目",
+        "三段目"
+      ],
+      "modelNotice": "説明用の模式図です。実データや個人の予測ではありません。",
+      "doNotOverclaim": "図の形をそのまま個人に当てはめない。",
+      "reviewStatus": {
+        "medicalReview": "NOT_RUN",
+        "readerCheck": "NOT_RUN"
+      }
+    },
+    {
+      "id": "anim-med-vs-function",
+      "title": "テスト用の図解",
+      "disciplines": [
+        "行動経済学"
+      ],
+      "evidenceLevel": "L3_WORKING_HYPOTHESIS",
+      "sourceIds": [
+        "src-test-theory"
+      ],
+      "durationSeconds": 20,
+      "params": [
+        {
+          "id": "friction",
+          "label": "摩擦",
+          "min": 0,
+          "max": 10,
+          "step": 1,
+          "default": 5,
+          "lowLabel": "低い",
+          "highLabel": "高い"
+        }
+      ],
+      "steps": [
+        "一段目",
+        "二段目",
+        "三段目"
+      ],
+      "modelNotice": "説明用の模式図です。実データや個人の予測ではありません。",
+      "doNotOverclaim": "図の形をそのまま個人に当てはめない。",
+      "reviewStatus": {
+        "medicalReview": "NOT_RUN",
+        "readerCheck": "NOT_RUN"
+      }
+    },
+    {
+      "id": "anim-defense-projection",
+      "title": "テスト用の図解",
+      "disciplines": [
+        "行動経済学"
+      ],
+      "evidenceLevel": "L3_WORKING_HYPOTHESIS",
+      "sourceIds": [
+        "src-test-theory"
+      ],
+      "durationSeconds": 20,
+      "params": [
+        {
+          "id": "friction",
+          "label": "摩擦",
+          "min": 0,
+          "max": 10,
+          "step": 1,
+          "default": 5,
+          "lowLabel": "低い",
+          "highLabel": "高い"
+        }
+      ],
+      "steps": [
+        "一段目",
+        "二段目",
+        "三段目"
+      ],
+      "modelNotice": "説明用の模式図です。実データや個人の予測ではありません。",
+      "doNotOverclaim": "図の形をそのまま個人に当てはめない。",
+      "reviewStatus": {
+        "medicalReview": "NOT_RUN",
+        "readerCheck": "NOT_RUN"
+      }
+    }
+  ]
+}
