@@ -5,7 +5,7 @@ import globals from "globals";
 import tseslint from "typescript-eslint";
 
 export default defineConfig([
-  globalIgnores(["dist/", "node_modules/", "coverage/"]),
+  globalIgnores(["dist/", "node_modules/", "coverage/", "playwright-report/", "test-results/"]),
   {
     files: ["**/*.{ts,tsx}"],
     extends: [js.configs.recommended, tseslint.configs.strictTypeChecked],
@@ -21,7 +21,7 @@ export default defineConfig([
     languageOptions: { globals: globals.browser },
   },
   {
-    files: ["scripts/**/*.ts", "tests/**/*.{ts,tsx}", "vite.config.ts"],
+    files: ["scripts/**/*.ts", "gateway/**/*.ts", "e2e/**/*.ts", "tests/**/*.{ts,tsx}", "vite.config.ts", "playwright.config.ts"],
     languageOptions: { globals: { ...globals.node, ...globals.browser } },
   },
   // Clinician code never reaches patient data (spec/SPEC-architecture-and-roadmap.md §3.3):

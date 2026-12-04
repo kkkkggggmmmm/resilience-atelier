@@ -18,7 +18,8 @@
     "validate:ontology": "node scripts/validate-ontology.ts",
     "validate:all": "npm run validate:ontology && npm run validate:content",
     "validate:content": "node scripts/validate-content.ts",
-    "test:content": "vitest run tests/clinician"
+    "test:content": "vitest run tests/clinician",
+    "test:e2e": "playwright test"
   },
   "dependencies": {
     "react": "19.3.1",
@@ -26,6 +27,7 @@
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",
+    "@playwright/test": "1.63.0",
     "@testing-library/dom": "10.4.2",
     "@testing-library/react": "16.3.3",
     "@types/node": "22.20.5",

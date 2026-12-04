@@ -1,0 +1,1198 @@
+/*
+ * 医療者版 V1a（症例一覧・5 段階学習フロー・基準軸・マルチレンズ・動的図解・カンファレンス・介入マップ）のスタイル。
+ * 色・余白・文字サイズはすべて base.css のトークンだけを使い、14px 未満の文字は使わない。
+ * 320px・文字 200% でも横スクロール 0 を保ち、広い画面（64em 以上・高さ 40em 以上）では基準軸を左列に固定する。
+ */
+
+.app[data-view="clinician"] .app-main {
+  max-width: 72rem;
+}
+
+.catalog-section {
+  display: grid;
+  gap: var(--space-4);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.catalog-note {
+  margin: 0;
+  color: var(--ink-soft);
+  font-size: var(--text-note);
+}
+
+.case-card-list,
+.upcoming-case-list {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  min-width: 0;
+}
+
+.case-card {
+  min-width: 0;
+  border: 1.5px solid var(--rule-strong);
+  border-radius: var(--radius-card);
+  background: var(--sheet);
+}
+
+.case-card--safety {
+  border-color: var(--hi);
+  border-width: 2px;
+}
+
+.case-card__button {
+  display: grid;
+  gap: var(--space-2);
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  padding: var(--space-4);
+  border: 0;
+  border-radius: var(--radius-card);
+  background: transparent;
+  color: var(--ink);
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+
+.case-card__button:hover {
+  background: var(--ai-wash);
+}
+
+.case-card__meta,
+.upcoming-case__meta,
+.case-study__badges,
+.diagram-card__badges,
+.lens-card__meta,
+.baseline-card__badges {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.case-card__title {
+  font-size: var(--text-h2);
+  font-weight: 700;
+  line-height: var(--leading-heading);
+}
+
+.case-card__focus,
+.case-card__layers {
+  color: var(--ink-soft);
+  font-size: var(--text-note);
+}
+
+.upcoming-case {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
+  padding: var(--space-3) var(--space-4);
+  border: 1px dashed var(--rule-strong);
+  border-radius: var(--radius-control);
+  background: var(--paper);
+}
+
+.upcoming-case__title {
+  color: var(--ink-soft);
+}
+
+/* ---------------------------------------------------------------- 共通バッジ・ボタン */
+.case-id-badge,
+.case-level-badge,
+.safety-first-badge,
+.review-chip,
+.layer-chip,
+.priority-chip,
+.perspective-chip,
+.baseline-label,
+.status-pill,
+.fact-tag {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  max-width: 100%;
+  min-width: 0;
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-control);
+  font-size: var(--text-note);
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+.case-id-badge {
+  background: var(--ink);
+  color: var(--paper);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.case-level-badge,
+.layer-chip {
+  border: 1px solid var(--rule-strong);
+  background: var(--paper);
+  color: var(--ink);
+  font-weight: 700;
+}
+
+.safety-first-badge {
+  background: var(--hi);
+  color: var(--hi-ink);
+  font-weight: 700;
+}
+
+.review-chip {
+  border: 1px solid var(--kohaku);
+  background: var(--kohaku-wash);
+  color: var(--kohaku);
+  font-weight: 700;
+}
+
+.fact-tag {
+  border: 1px solid var(--rule-strong);
+  background: var(--paper);
+  color: var(--ink);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.fact-tags {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  margin-left: var(--space-2);
+}
+
+/* 証拠水準バッジ: 色だけでなく枠線の形（実線・破線・点線）と記号（L1〜L4）で区別 */
+.evidence-badge {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1);
+  max-width: 100%;
+  min-width: 0;
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-control);
+  font-size: var(--text-note);
+  font-weight: 700;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+.evidence-badge__code {
+  padding: 0 var(--space-1);
+  border-radius: 3px;
+  font-variant-numeric: tabular-nums;
+}
+
+.evidence-badge--L1_GUIDELINE_RCT {
+  border: 2px solid var(--koke);
+  color: var(--koke);
+  background: var(--sheet);
+}
+
+.evidence-badge--L1_GUIDELINE_RCT .evidence-badge__code {
+  background: var(--koke);
+  color: var(--paper);
+}
+
+.evidence-badge--L2_OBSERVATIONAL_BASIC {
+  border: 1.5px solid var(--ai);
+  color: var(--ai);
+  background: var(--sheet);
+}
+
+.evidence-badge--L3_WORKING_HYPOTHESIS {
+  border: 1.5px dashed var(--kohaku);
+  color: var(--kohaku);
+  background: var(--kohaku-wash);
+}
+
+.evidence-badge--L4_INTERPRETIVE_FRAME {
+  border: 1.5px dotted var(--rule-strong);
+  color: var(--ink-soft);
+  background: var(--paper);
+}
+
+.evidence-rule {
+  margin: 0;
+  color: var(--ink-soft);
+  font-size: var(--text-note);
+}
+
+.primary-btn,
+.secondary-btn,
+.back-list-btn,
+.diagram-toggle-btn,
+.diagram-btn,
+.conference-ask-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  max-width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  padding: var(--space-2) var(--space-4);
+  border-radius: var(--radius-pill);
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.primary-btn,
+.diagram-btn,
+.conference-ask-btn {
+  border: 1.5px solid var(--ai);
+  background: var(--ai);
+  color: var(--ai-ink);
+}
+
+.secondary-btn,
+.back-list-btn,
+.diagram-toggle-btn,
+.diagram-btn--secondary {
+  border: 1.5px solid var(--rule-strong);
+  background: var(--sheet);
+  color: var(--ink);
+}
+
+.diagram-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* ---------------------------------------------------------------- 症例学習フロー */
+.case-study {
+  display: grid;
+  gap: var(--space-5);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.case-study__top {
+  display: grid;
+  gap: var(--space-3);
+  justify-items: start;
+  min-width: 0;
+}
+
+.step-nav {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.step-nav ol {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.step-btn {
+  max-width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  padding: var(--space-2) var(--space-3);
+  border: 1.5px solid var(--rule-strong);
+  border-radius: var(--radius-control);
+  background: var(--sheet);
+  color: var(--ink);
+  font-size: var(--text-note);
+  font-weight: 700;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+
+.step-btn.is-current {
+  border-color: var(--ai);
+  background: var(--ai);
+  color: var(--ai-ink);
+}
+
+.step-heading {
+  margin: 0 0 var(--space-4);
+}
+
+.step-heading:focus {
+  outline: none;
+}
+
+.step-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  margin-top: var(--space-5);
+}
+
+/* 基準軸＋本文のレイアウト: 狭い画面は縦積み（基準軸が必ず先）、広い画面は左列に基準軸を固定 */
+.case-layout {
+  display: grid;
+  gap: var(--space-6);
+  min-width: 0;
+}
+
+.case-layout__baseline,
+.case-layout__content {
+  min-width: 0;
+}
+
+@media (min-width: 64em) and (min-height: 40em) {
+  .case-layout--with-baseline {
+    grid-template-columns: minmax(19rem, 23rem) minmax(0, 1fr);
+    align-items: start;
+  }
+
+  .case-layout--with-baseline .case-layout__baseline {
+    position: sticky;
+    top: 6rem;
+    max-height: calc(100vh - 7.5rem);
+    overflow-y: auto;
+  }
+}
+
+/* ---------------------------------------------------------------- 基準軸カード */
+.baseline-card {
+  min-width: 0;
+  border: 2px solid var(--rule-strong);
+  border-radius: var(--radius-card);
+  background: var(--sheet);
+  overflow: hidden;
+}
+
+.baseline-card--safety-first {
+  border-color: var(--hi);
+}
+
+.baseline-card__head {
+  display: grid;
+  gap: var(--space-2);
+  min-width: 0;
+  padding: var(--space-3) var(--space-4);
+  background: var(--ai-wash);
+  border-bottom: 1px solid var(--rule);
+}
+
+.baseline-card--safety-first .baseline-card__head {
+  background: var(--hi-wash);
+}
+
+.baseline-label {
+  background: var(--ink);
+  color: var(--paper);
+  font-weight: 700;
+}
+
+.baseline-card__body {
+  display: grid;
+  gap: var(--space-4);
+  min-width: 0;
+  padding: var(--space-4);
+}
+
+.baseline-card__priority {
+  margin: 0;
+  font-weight: 700;
+}
+
+.baseline-group {
+  display: grid;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.baseline-group h4 {
+  margin: 0;
+  font-size: var(--text-note);
+  color: var(--ink-soft);
+}
+
+.baseline-list {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  min-width: 0;
+}
+
+.baseline-item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-2);
+  min-width: 0;
+  font-size: var(--text-note);
+}
+
+.baseline-item__text {
+  flex: 1 1 10rem;
+  min-width: 0;
+}
+
+.status-pill--observed {
+  border: 1px solid var(--koke);
+  color: var(--koke);
+  background: var(--sheet);
+  font-weight: 700;
+}
+
+.status-pill--to_confirm {
+  border: 1px dashed var(--kohaku);
+  color: var(--kohaku);
+  background: var(--kohaku-wash);
+  font-weight: 700;
+}
+
+/* ---------------------------------------------------------------- Step 1 & 2 */
+.brief-view,
+.self-check-view {
+  display: grid;
+  gap: var(--space-5);
+  min-width: 0;
+}
+
+.brief-view__note,
+.self-check-view__note,
+.intervention-map__note {
+  margin: 0;
+  color: var(--ink-soft);
+}
+
+.fact-section {
+  display: grid;
+  gap: var(--space-2);
+  min-width: 0;
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--rule);
+}
+
+.fact-list,
+.grounded-facts {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  min-width: 0;
+}
+
+.fact-list li,
+.grounded-facts li {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.fact-list .fact-tag,
+.grounded-facts .fact-tag {
+  flex: none;
+}
+
+.fact-list li > :not(.fact-tag),
+.grounded-facts li > :not(.fact-tag) {
+  min-width: 0;
+}
+
+.check-fieldset {
+  min-width: 0;
+  max-width: 100%;
+  margin: 0;
+  padding: var(--space-4);
+  border: 1px solid var(--rule-strong);
+  border-radius: var(--radius-card);
+  background: var(--sheet);
+}
+
+.check-fieldset legend {
+  padding: 0 var(--space-2);
+  font-weight: 700;
+}
+
+.check-grid {
+  display: grid;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.check-option {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+  min-height: 44px;
+  padding: var(--space-2);
+  border-radius: var(--radius-control);
+  cursor: pointer;
+}
+
+.check-option input {
+  flex: none;
+  width: 1.25rem;
+  height: 1.25rem;
+}
+
+.check-option.is-disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+/* ---------------------------------------------------------------- Step 3: マルチレンズ */
+.lens-workspace {
+  display: grid;
+  gap: var(--space-5);
+  min-width: 0;
+}
+
+.reflection-box {
+  display: grid;
+  gap: var(--space-2);
+  min-width: 0;
+  padding: var(--space-4);
+  border: 1px solid var(--rule-strong);
+  border-radius: var(--radius-card);
+  background: var(--paper);
+}
+
+.reflection-box p {
+  margin: 0;
+  font-size: var(--text-note);
+}
+
+.lens-toolbar {
+  display: grid;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.lens-tablist {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.lens-tablist [role="tab"] {
+  display: grid;
+  gap: 2px;
+  max-width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  padding: var(--space-2) var(--space-3);
+  border: 1.5px solid var(--rule-strong);
+  border-radius: var(--radius-control);
+  background: var(--sheet);
+  color: var(--ink);
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+
+.lens-tablist [role="tab"][aria-selected="true"] {
+  border-color: var(--ai);
+  background: var(--ai);
+  color: var(--ai-ink);
+}
+
+.lens-tab__short {
+  min-width: 0;
+  font-size: var(--text-note);
+  font-weight: 700;
+}
+
+.lens-tab__name {
+  min-width: 0;
+  font-size: var(--text-note);
+}
+
+.compare-picker {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  min-width: 0;
+  max-width: 100%;
+}
+
+.compare-picker label {
+  font-weight: 700;
+  font-size: var(--text-note);
+}
+
+.compare-picker select {
+  width: min(100%, 24rem);
+  min-width: 0;
+  max-width: 100%;
+  min-height: 44px;
+  padding: var(--space-1) var(--space-3);
+  border: 1.5px solid var(--rule-strong);
+  border-radius: var(--radius-control);
+  background: var(--sheet);
+  color: var(--ink);
+  font: inherit;
+}
+
+.lens-columns {
+  display: grid;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+@media (min-width: 56em) {
+  .lens-columns--split {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+  }
+}
+
+.lens-column {
+  display: grid;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+.compare-heading {
+  margin: 0;
+  color: var(--ink-soft);
+}
+
+.lens-card {
+  display: grid;
+  gap: var(--space-4);
+  min-width: 0;
+  padding: var(--space-4);
+  border: 1.5px solid var(--rule-strong);
+  border-radius: var(--radius-card);
+  background: var(--sheet);
+}
+
+.lens-card__head {
+  display: grid;
+  gap: var(--space-2);
+  min-width: 0;
+  padding-bottom: var(--space-3);
+  border-bottom: 1px solid var(--rule);
+}
+
+.lens-card__head h4 {
+  margin: 0;
+  font-size: var(--text-h2);
+}
+
+.lens-fields {
+  display: grid;
+  gap: var(--space-4);
+  margin: 0;
+  min-width: 0;
+}
+
+.lens-field {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.lens-field dt {
+  font-weight: 700;
+  font-size: var(--text-note);
+  color: var(--ink-soft);
+}
+
+.lens-field dd {
+  margin: 0;
+  min-width: 0;
+}
+
+.lens-field__para {
+  margin: 0 0 var(--space-2);
+}
+
+.lens-field__para:last-child {
+  margin-bottom: 0;
+}
+
+.lens-field--competing {
+  padding: var(--space-3);
+  border-left: 3px solid var(--kohaku);
+  background: var(--kohaku-wash);
+}
+
+.lens-field--caution {
+  padding: var(--space-3);
+  border-left: 3px solid var(--rule-strong);
+  background: var(--paper);
+}
+
+.source-details summary {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  cursor: pointer;
+  font-weight: 700;
+  font-size: var(--text-note);
+}
+
+.source-list {
+  display: grid;
+  gap: var(--space-2);
+  margin: var(--space-2) 0 0;
+  padding-left: 1.25em;
+  font-size: var(--text-note);
+  min-width: 0;
+}
+
+.source-scope {
+  margin: var(--space-1) 0 0;
+  color: var(--ink-soft);
+  font-size: var(--text-note);
+}
+
+.forbidden-leaps {
+  display: grid;
+  gap: var(--space-2);
+  min-width: 0;
+  padding: var(--space-4);
+  border: 1.5px solid var(--hi);
+  border-radius: var(--radius-card);
+  background: var(--hi-wash);
+}
+
+.forbidden-leaps ul {
+  margin: 0;
+  padding-left: 1.25em;
+}
+
+/* ---------------------------------------------------------------- Task 14: 動的図解 */
+.lens-diagrams {
+  display: grid;
+  gap: var(--space-3);
+  min-width: 0;
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--rule);
+}
+
+.lens-diagram-slot {
+  display: grid;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.diagram-card {
+  display: grid;
+  gap: var(--space-3);
+  min-width: 0;
+  padding: var(--space-4);
+  border: 1.5px solid var(--rule-strong);
+  border-radius: var(--radius-card);
+  background: var(--paper);
+}
+
+.diagram-card__head {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.diagram-card__head h4 {
+  margin: 0;
+  font-size: var(--text-h3);
+}
+
+.diagram-card__disciplines,
+.diagram-card__notice,
+.diagram-card__caution {
+  margin: 0;
+  font-size: var(--text-note);
+  color: var(--ink-soft);
+}
+
+.diagram-card__stage {
+  min-width: 0;
+  padding: var(--space-2);
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-control);
+  background: var(--sheet);
+}
+
+.diagram-svg {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  height: auto;
+}
+
+.diagram-card__narration {
+  margin: 0;
+  padding: var(--space-3);
+  border-radius: var(--radius-control);
+  background: var(--ai-wash);
+  font-size: var(--text-note);
+}
+
+.diagram-controls {
+  display: grid;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.diagram-slider {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.diagram-slider__head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: var(--space-2);
+  font-size: var(--text-note);
+  font-weight: 700;
+}
+
+.diagram-slider__value {
+  font-variant-numeric: tabular-nums;
+}
+
+.diagram-slider input[type="range"] {
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+}
+
+.diagram-slider__ends {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--space-2);
+  color: var(--ink-soft);
+  font-size: var(--text-note);
+}
+
+.diagram-steps {
+  display: grid;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.diagram-playback {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.diagram-step-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.diagram-active-step,
+.diagram-steps__label {
+  margin: 0;
+  font-weight: 700;
+  font-size: var(--text-note);
+}
+
+.diagram-steps__list {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0;
+  padding-left: 1.5em;
+  font-size: var(--text-note);
+}
+
+.diagram-steps__list li.is-current {
+  font-weight: 700;
+}
+
+/* ---------------------------------------------------------------- Step 4: カンファレンス */
+.conference-panel {
+  display: grid;
+  gap: var(--space-5);
+  min-width: 0;
+}
+
+.topic-picker {
+  display: grid;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.topic-btn {
+  display: grid;
+  gap: var(--space-1);
+  max-width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  padding: var(--space-3) var(--space-4);
+  border: 1.5px solid var(--rule-strong);
+  border-radius: var(--radius-control);
+  background: var(--sheet);
+  color: var(--ink);
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+
+.topic-btn.is-active {
+  border-color: var(--ai);
+  background: var(--ai-wash);
+}
+
+.topic-btn__kind {
+  font-size: var(--text-note);
+  color: var(--ink-soft);
+  font-weight: 700;
+}
+
+.topic-btn__question {
+  font-weight: 700;
+}
+
+.conference-status {
+  display: grid;
+  gap: var(--space-2);
+  justify-items: start;
+  min-width: 0;
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--rule-strong);
+  border-radius: var(--radius-control);
+  background: var(--paper);
+}
+
+.conference-status__badge,
+.conference-status__note {
+  margin: 0;
+  font-size: var(--text-note);
+}
+
+.conference-status__badge {
+  font-weight: 700;
+}
+
+.debate-turns {
+  display: grid;
+  gap: var(--space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  min-width: 0;
+}
+
+.debate-turn {
+  display: grid;
+  gap: var(--space-2);
+  min-width: 0;
+  padding: var(--space-4);
+  border: 1px solid var(--rule-strong);
+  border-radius: var(--radius-card);
+  background: var(--sheet);
+}
+
+.debate-turn__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.perspective-chip {
+  background: var(--ai-wash);
+  color: var(--ink);
+  font-weight: 700;
+}
+
+.debate-turn__statement,
+.debate-turn__falsification {
+  margin: 0;
+}
+
+.debate-turn__falsification {
+  font-size: var(--text-note);
+  color: var(--ink-soft);
+}
+
+.debate-turn__facts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1);
+  font-size: var(--text-note);
+}
+
+.conference-summary-grid {
+  display: grid;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+@media (min-width: 48em) {
+  .conference-summary-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.conference-box {
+  display: grid;
+  gap: var(--space-2);
+  min-width: 0;
+  padding: var(--space-4);
+  border: 1px solid var(--rule-strong);
+  border-radius: var(--radius-card);
+  background: var(--sheet);
+}
+
+.conference-box ul {
+  margin: 0;
+  padding-left: 1.25em;
+}
+
+/* ---------------------------------------------------------------- Step 5: 介入マップ */
+.intervention-map {
+  display: grid;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+.intervention-rows {
+  display: grid;
+  gap: var(--space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  min-width: 0;
+}
+
+.intervention-row {
+  display: grid;
+  gap: var(--space-3);
+  min-width: 0;
+  padding: var(--space-4);
+  border: 1.5px solid var(--rule-strong);
+  border-radius: var(--radius-card);
+  background: var(--sheet);
+}
+
+.intervention-row--baseline {
+  border-color: var(--hi);
+  border-width: 2px;
+}
+
+.intervention-row__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+  padding-bottom: var(--space-2);
+  border-bottom: 1px solid var(--rule);
+}
+
+.priority-chip {
+  background: var(--ink);
+  color: var(--paper);
+  font-weight: 700;
+}
+
+.intervention-grid {
+  display: grid;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+@media (min-width: 56em) {
+  .intervention-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.intervention-col {
+  display: grid;
+  gap: var(--space-2);
+  align-content: start;
+  min-width: 0;
+}
+
+.intervention-col h4 {
+  margin: 0;
+  font-size: var(--text-note);
+  color: var(--ink-soft);
+}
+
+.intervention-col ul {
+  margin: 0;
+  padding-left: 1.25em;
+}
+
+.module-ref-list,
+.sister-ref-list {
+  display: grid;
+  gap: var(--space-2);
+  padding-left: 0;
+  list-style: none;
+  min-width: 0;
+}
+
+.module-ref,
+.sister-ref {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
+  padding: var(--space-3);
+  border: 1px solid var(--rule-strong);
+  border-radius: var(--radius-control);
+  background: var(--paper);
+  font-size: var(--text-note);
+}
+
+.module-ref--TIER_3_CONSULT_SAFETY_ONLY {
+  border-color: var(--hi);
+  background: var(--hi-wash);
+}
+
+.module-ref__tier,
+.module-ref__note,
+.sister-ref__desc,
+.sister-ref__boundary,
+.intervention-empty,
+.intervention-revise {
+  margin: 0;
+  font-size: var(--text-note);
+}
+
+.sister-ref__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+@media print {
+  .back-list-btn,
+  .step-nav,
+  .step-actions,
+  .compare-picker,
+  .diagram-playback,
+  .diagram-toggle-btn,
+  .conference-ask-btn {
+    display: none;
+  }
+
+  .case-layout--with-baseline {
+    display: grid;
+    grid-template-columns: 1fr;
+  }
+
+  .case-layout--with-baseline .case-layout__baseline {
+    position: static;
+    max-height: none;
+    overflow: visible;
+  }
+}

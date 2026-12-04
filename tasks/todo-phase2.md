@@ -47,42 +47,42 @@
 - [x] `git diff main -- public/ vercel.json README.md` が空
 - 人間ゲート: 5 症例と図解 5 本の医学レビュー・読者観察は、すべて未実施（`NOT_RUN`）のまま。
 
-### Task 13: 症例の学習フロー画面
-- [ ] 症例一覧（V1a 5 症例。V1b は準備中として名前だけ）
-- [ ] 1 症例ブリーフ（事実 ID 付き）→ 2 任意セルフチェック（スキップ可・採点なし）→ 3 マルチレンズ（基準軸を先頭に固定、5 層のタブ、2 層並列比較、証拠水準バッジは文字と形でも区別）→ 4 カンファレンス → 5 介入マップ（4 列。狭い画面では縦に積む）
-- [ ] 医療者領域標識と「当事者用の画面へ戻る」を、症例画面でも常に出す
-- **Acceptance**: キーボードだけで全段を行き来できる（タブは矢印キー）。段の切替で見出しへフォーカスが移る。レビュー状態「医学レビュー未実施」が症例ごとに見える。
-- **Verification**: `npx vitest run tests/clinician/views.test.tsx`
+### Task 13: 症例の学習フロー画面（2026-12-03 完了）
+- [x] 症例一覧（V1a 5 症例。V1b は準備中として名前だけ、`src/clinician/views/ClinicianWorkspace.tsx`）
+- [x] 1 症例ブリーフ（事実 ID 付き）→ 2 任意セルフチェック（スキップ可・採点なし）→ 3 マルチレンズ（基準軸を先頭に固定・広幅では左列固定、5 層のタブ、2 層並列比較、証拠水準バッジは色＋枠線形状＋L1〜L4 記号で区別）→ 4 カンファレンス → 5 介入マップ（4 列。狭い画面では縦に積む）
+- [x] 医療者領域標識と「当事者用の画面へ戻る」を、症例画面でも常に出す（`src/shell/HomeScreens.tsx` から `footer` 注入により `src/clinician/**` と `src/shell/**` の境界も維持）
+- **Acceptance**: キーボードだけで全段を行き来できる（タブは矢印キー・Home・End）。段の切替で見出しへフォーカスが移る。レビュー状態「医学レビュー未実施」が症例ごとに見える。
+- **Verification**: `npx vitest run tests/clinician/views.test.tsx`（4/4 PASS）
 
-### Task 14: 動的図解 5 本
-- [ ] `anim-avoidance-loop`・`anim-friction-energy`・`anim-smoke-detector`・`anim-med-vs-function`・`anim-defense-projection`
-- [ ] 操作値（スライダー）で図が変わり、数値の意味を文章でも読み上げる。「再生」で段階表示、停止できる
-- [ ] 動きを減らす設定・印刷では静止ステップ図
+### Task 14: 動的図解 5 本（2026-12-03 完了）
+- [x] `anim-avoidance-loop`・`anim-friction-energy`・`anim-smoke-detector`・`anim-med-vs-function`・`anim-defense-projection`（`src/clinician/animations/diagrams.tsx`・`MechanismDiagram.tsx`）
+- [x] 操作値（スライダー）で図が変わり、数値の意味を文章でも読み上げる。「再生」で段階表示、停止できる（自動再生なし）
+- [x] 動きを減らす設定・印刷では静止ステップ図（再生ボタンを出さず、静止ステップ一覧と操作値スライダーを維持）
 - **Acceptance**: 5 本すべてに描画部品があり、操作値の変更が図と説明文の両方に反映される。動きを減らす設定で自動再生の部品が出ない。
-- **Verification**: `npx vitest run tests/clinician/animations.test.tsx`
+- **Verification**: `npx vitest run tests/clinician/animations.test.tsx`（7/7 PASS）
 
-### Checkpoint 5: V1a Content & Views
-- [ ] 全コマンドが通る。実ブラウザで 390px・320px・文字 200% の横はみ出しがない
+### Checkpoint 5: V1a Content & Views（2026-12-03 完了）
+- [x] 全コマンドが通る。実ブラウザ（Headless Chrome / Playwright）で 390px・320px・文字 200% の全段（症例一覧・ブリーフ・セルフチェック・マルチレンズ・図解・カンファレンス・介入マップ・支援先）で横はみ出し 0（`scrollWidth <= innerWidth`）を確認。あわせて Phase 1 レビューの優先修正（ダークモード印刷の白地黒字リセット、PWA アイコン・メタデータの「藍の紙」統一、アダプタ hardening、動的 `document.title`、`#` 短縮番号の手動発信注記、`.github/workflows/v2-ci.yml`）を適用済み。
 
 ---
 
 ## Phase 2C: Conference Gate & Integration
 
-### Task 15: 多視点カンファレンス
-- [ ] `src/clinician/conference/gate.ts`：出力のスキーマ・未定義 `factId`・症例にない数値・用量・薬名・診断の断定・処方の指示・視点名を検査し、1 つでも当たれば破棄
-- [ ] `src/adapters/conferenceTransport.ts`：8 秒で打ち切る通信（時間切れ・通信断・HTTP エラー・JSON でない応答を区別）
-- [ ] `src/clinician/conference/client.ts`：接続先なし／ゲート不通過／時間切れ／通信断 → 固定ディベートへ、理由を添えて切り替え
-- [ ] `gateway/`：Cloudflare Workers 形式の中継サーバー（要求の検査、症例 JSON からの参照文脈づくり、AI 呼び出しの差し替え部品、出力ゲート、回数制限、本文を記録しない計測）。代役 AI で試験
-- [ ] 画面：論点を選ぶ（自由記述なし）、固定ディベート（視点・発言・参照事実・証拠水準・反証の問い・対立点）
+### Task 15: 多視点カンファレンス（2026-12-03 完了）
+- [x] `src/clinician/conference/gate.ts`：出力のスキーマ（余計な項目拒否）・3 視点以上・未定義 `factId`（配列＋文中引用）・症例にない数値・用量・薬名・診断の断定・処方の指示・視点名を検査し、1 つでも当たれば破棄
+- [x] `src/adapters/conferenceTransport.ts`：8 秒で打ち切る通信（時間切れ・通信断・レート制限 429・HTTP エラー・JSON でない応答を区別、`https:` または loopback のみ許可）
+- [x] `src/clinician/conference/client.ts`：接続先なし／ゲート不通過／時間切れ／通信断 → 固定ディベートへ、理由を添えて切り替え（送信ペイロードは `buildExternalPayload({ kind: "clinician_conference", caseId, topic })` のみ）
+- [x] `gateway/`：Cloudflare Workers 形式の中継サーバー（`gateway/worker.ts`・`context.ts`・`types.ts`。要求の検査、症例 JSON からの参照文脈づくり、AI 呼び出しの差し替え部品、二重出力ゲート、回数制限、本文を記録しない匿名計測。既定 export は未設定 503）。代役 AI で試験
+- [x] 画面（`src/clinician/views/ConferencePanel.tsx`）：論点を選ぶ（自由記述なし）、固定ディベート（視点・発言・参照事実・証拠水準・反証の問い・対立点）
 - **Acceptance**: 捏造パターン（未定義 factId・症例にない検査値・用量・薬名・断定・処方指示・スキーマ違反・余計な項目）を 100% 遮断。時間切れ・通信断でも固定表示に切り替わる。
-- **Verification**: `npx vitest run tests/clinician/conference tests/gateway`
+- **Verification**: `npx vitest run tests/clinician/conference tests/gateway`（conference 15/15 PASS・gateway 5/5 PASS）
 
-### Task 16: E2E と Phase 2 統合検証
-- [ ] `@playwright/test` 1.63.0（開発用）と `npm run test:e2e`
-- [ ] 390px・320px・文字 200%・キーボード・動きを減らす設定・印刷用の静止図・通信なし・捏造応答・時間切れ
-- **Verification**: `npm run test:e2e`
+### Task 16: E2E と Phase 2 統合検証（2026-12-03 完了）
+- [x] `@playwright/test` 1.63.0（開発用）と `npm run test:e2e`（`playwright.config.ts`・`e2e/phase2.spec.ts`・`e2e/conference-fallback.spec.ts`）
+- [x] 390px・320px・文字 200%・119/110 の 1 行維持・キーボード（5 層タブ矢印＋見出しフォーカス）・動きを減らす設定・ダークモード印刷・印刷用の静止図・通信なし・捏造応答・通信断・8 秒時間切れ
+- **Verification**: `npm run test:e2e`（5/5 PASS）
 
-### Checkpoint 6: Phase 2 技術完了
-- [ ] `npm run typecheck`・`npm run lint`・`npm run validate:all`・`npm run test`・`npm run test:e2e`・`npm run build` がすべて通る
-- [ ] `git diff main -- public/ vercel.json README.md` が空
-- [ ] 人間ゲート（独立医学レビュー・形成的観察・外部 LLM 構成の確定）は `NOT_RUN` として記録し、報告する
+### Checkpoint 6: Phase 2 技術完了（2026-12-03 完了）
+- [x] `npm run typecheck`・`npm run lint`（警告 0 件）・`npm run validate:all`（オントロジー 15 モジュール／5 症例・根拠台帳 32 件・図解 5 本、違反 0 件）・`npm run test`（20 ファイル・421 件 PASS、境界テスト 18/18 PASS）・`npm run test:e2e`（5 件 PASS）・`npm run build`（`dist/` 生成成功）がすべて通る
+- [x] `git diff main -- public/ vercel.json README.md` が空
+- [x] 人間ゲート（独立精神科専門医による医学レビュー・専攻医〜若手専門医の形成的読者観察・外部 LLM ベンダー/課金/中継公開の確定・Safari/Firefox/実機/スクリーンリーダー確認）はすべて `NOT_RUN` として記録（偽装なし）

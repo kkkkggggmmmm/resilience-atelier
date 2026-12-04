@@ -1,0 +1,340 @@
+/**
+ * 1 症例の 5 段階学習フロー（spec/SPEC-clinician-formulation-os.md 第 4.1 節）。
+ *   1. 症例ブリーフ（事実 ID 付き・5 区分）
+ *   2. 任意セルフチェック（スキップ可・採点なし・最大 2 層選択・保存しない）
+ *   3. マルチレンズ見立て（基準軸固定＋5 層タブ＋2 層並列比較＋動的図解）
+ *   4. 多視点カンファレンス（論点選択＋固定ディベート／検証ゲート付き AI）
+ *   5. 構造化介入マップ（4 列）
+ * 段の切替では見出し（h2）へフォーカスを移し、キーボードだけで全段を行き来できる。
+ */
+import { useEffect, useId, useRef, useState, type Ref } from "react";
+import type { FetchLike } from "../../adapters/conferenceTransport.ts";
+import {
+  FACT_SECTION_LABELS,
+  FACT_SECTIONS,
+  LAYER_LABELS,
+  LENS_LAYERS,
+  type LensLayer,
+  type SyntheticCase,
+} from "../model/caseTypes.ts";
+import { BaselineCard } from "./BaselineCard.tsx";
+import { ConferencePanel } from "./ConferencePanel.tsx";
+import { InterventionMapView } from "./InterventionMapView.tsx";
+import { LensWorkspace, type SelfCheckReflection } from "./LensWorkspace.tsx";
+
+export type StudyStep = "brief" | "self-check" | "lenses" | "conference" | "intervention";
+
+const STEPS: readonly { readonly id: StudyStep; readonly label: string; readonly heading: string }[] = [
+  { id: "brief", label: "1. 症例ブリーフ", heading: "1. 症例ブリーフ" },
+  { id: "self-check", label: "2. 任意セルフチェック", heading: "2. 任意セルフチェック（任意・採点なし）" },
+  { id: "lenses", label: "3. マルチレンズ見立て", heading: "3. マルチレンズ見立て" },
+  { id: "conference", label: "4. 多視点カンファレンス", heading: "4. 多視点カンファレンス" },
+  { id: "intervention", label: "5. 構造化介入マップ", heading: "5. 構造化介入マップ" },
+];
+
+const MAX_SELF_CHECK_LAYERS = 2;
+
+export interface CaseStudyViewProps {
+  readonly syntheticCase: SyntheticCase;
+  readonly headingRef: Ref<HTMLHeadingElement>;
+  readonly onBackToList: () => void;
+  readonly conferenceEndpoint?: string | undefined;
+  readonly conferenceFetchImpl?: FetchLike;
+}
+
+export function CaseStudyView({
+  syntheticCase,
+  headingRef,
+  onBackToList,
+  conferenceEndpoint,
+  conferenceFetchImpl,
+}: CaseStudyViewProps) {
+  const titleId = useId();
+  const [step, setStep] = useState<StudyStep>("brief");
+  const [selectedRuleOutIds, setSelectedRuleOutIds] = useState<readonly string[]>([]);
+  const [selectedLayers, setSelectedLayers] = useState<readonly LensLayer[]>([]);
+  const stepHeadingRef = useRef<HTMLHeadingElement>(null);
+  const stepFocusPending = useRef(false);
+
+  useEffect(() => {
+    if (!stepFocusPending.current) {
+      return;
+    }
+    stepFocusPending.current = false;
+    stepHeadingRef.current?.focus();
+  }, [step]);
+
+  const goStep = (next: StudyStep): void => {
+    if (next === step) {
+      return;
+    }
+    stepFocusPending.current = true;
+    setStep(next);
+  };
+
+  const toggleRuleOut = (id: string): void => {
+    setSelectedRuleOutIds((prev) => (prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]));
+  };
+
+  const toggleLayer = (layer: LensLayer): void => {
+    setSelectedLayers((prev) => {
+      if (prev.includes(layer)) {
+        return prev.filter((item) => item !== layer);
+      }
+      if (prev.length >= MAX_SELF_CHECK_LAYERS) {
+        return prev;
+      }
+      return [...prev, layer];
+    });
+  };
+
+  const reflection: SelfCheckReflection = {
+    selectedRuleOutLabels: syntheticCase.selfCheck.ruleOutOptions
+      .filter((opt) => selectedRuleOutIds.includes(opt.id))
+      .map((opt) => opt.label),
+    selectedLayers,
+  };
+
+  const currentStepInfo = STEPS.find((item) => item.id === step) ?? STEPS[0];
+  const showBaselineAside = step === "lenses" || step === "conference" || step === "intervention";
+
+  return (
+    <section className="case-study" aria-labelledby={titleId}>
+      <div className="case-study__top">
+        <button type="button" className="back-list-btn" onClick={onBackToList}>
+          症例一覧へ戻る
+        </button>
+        <div className="case-study__badges">
+          <span className="case-id-badge">{syntheticCase.id}</span>
+          <span className="case-level-badge">{syntheticCase.clinicalLevel}</span>
+          {syntheticCase.safetyFirst ? <span className="safety-first-badge">安全・基準軸最優先</span> : null}
+          <span className="review-chip">医学レビュー未実施（完全合成症例）</span>
+        </div>
+        <h1 id={titleId} ref={headingRef} tabIndex={-1}>
+          {syntheticCase.workingTitle}
+        </h1>
+        <p className="lead">基準軸の核心：{syntheticCase.baselineFocus}</p>
+      </div>
+
+      <nav className="step-nav" aria-label="学習の段階">
+        <ol>
+          {STEPS.map((item) => {
+            const current = item.id === step;
+            return (
+              <li key={item.id}>
+                <button
+                  type="button"
+                  className={current ? "step-btn is-current" : "step-btn"}
+                  aria-current={current ? "step" : undefined}
+                  onClick={() => {
+                    goStep(item.id);
+                  }}
+                >
+                  {item.label}
+                </button>
+              </li>
+            );
+          })}
+        </ol>
+      </nav>
+
+      <div className={showBaselineAside ? "case-layout case-layout--with-baseline" : "case-layout"}>
+        {showBaselineAside ? (
+          <aside className="case-layout__baseline" aria-label="基準軸の常時参照">
+            <BaselineCard
+              baseline={syntheticCase.baseline}
+              facts={syntheticCase.facts}
+              safetyFirst={syntheticCase.safetyFirst}
+            />
+          </aside>
+        ) : null}
+
+        <div className="case-layout__content">
+          <h2 ref={stepHeadingRef} tabIndex={-1} className="step-heading">
+            {currentStepInfo?.heading}
+          </h2>
+
+          {step === "brief" ? (
+            <div className="brief-view">
+              <p className="brief-view__note">
+                完全な合成症例です。各事実の ID（F01〜）は、後のレンズやカンファレンスでの根拠引用と対応しています。
+              </p>
+              {FACT_SECTIONS.map((section) => {
+                const sectionFacts = syntheticCase.facts.filter((fact) => fact.section === section);
+                if (sectionFacts.length === 0) {
+                  return null;
+                }
+                return (
+                  <section className="fact-section" key={section}>
+                    <h3>{FACT_SECTION_LABELS[section]}</h3>
+                    <ul className="fact-list">
+                      {sectionFacts.map((fact) => (
+                        <li key={fact.id}>
+                          <span className="fact-tag">{fact.id}</span>
+                          <span>{fact.text}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </section>
+                );
+              })}
+              <div className="step-actions">
+                <button
+                  type="button"
+                  className="primary-btn"
+                  onClick={() => {
+                    goStep("self-check");
+                  }}
+                >
+                  任意セルフチェックへ進む
+                </button>
+                <button
+                  type="button"
+                  className="secondary-btn"
+                  onClick={() => {
+                    goStep("lenses");
+                  }}
+                >
+                  スキップして見立てへ進む
+                </button>
+              </div>
+            </div>
+          ) : null}
+
+          {step === "self-check" ? (
+            <div className="self-check-view">
+              <p className="self-check-view__note">
+                採点や正解判定はありません。選んだ内容は保存されず、画面を閉じると消えます。他レンズと自分の最初の見立てを見比べるための鏡として使えます（スキップ可）。
+              </p>
+
+              <fieldset className="check-fieldset">
+                <legend>1. まず除外・確認したい項目（いくつでも）</legend>
+                <div className="check-grid">
+                  {syntheticCase.selfCheck.ruleOutOptions.map((option) => (
+                    <label className="check-option" key={option.id}>
+                      <input
+                        type="checkbox"
+                        checked={selectedRuleOutIds.includes(option.id)}
+                        onChange={() => {
+                          toggleRuleOut(option.id);
+                        }}
+                      />
+                      <span>{option.label}</span>
+                    </label>
+                  ))}
+                </div>
+              </fieldset>
+
+              <fieldset className="check-fieldset">
+                <legend>
+                  2. 気になる維持層（最大 {MAX_SELF_CHECK_LAYERS} つ・いま {selectedLayers.length}/{MAX_SELF_CHECK_LAYERS}）
+                </legend>
+                <div className="check-grid">
+                  {LENS_LAYERS.map((layer) => {
+                    const checked = selectedLayers.includes(layer);
+                    const disabled = !checked && selectedLayers.length >= MAX_SELF_CHECK_LAYERS;
+                    const info = LAYER_LABELS[layer];
+                    return (
+                      <label className={disabled ? "check-option is-disabled" : "check-option"} key={layer}>
+                        <input
+                          type="checkbox"
+                          checked={checked}
+                          disabled={disabled}
+                          onChange={() => {
+                            toggleLayer(layer);
+                          }}
+                        />
+                        <span>
+                          {info.short}：{info.name}
+                        </span>
+                      </label>
+                    );
+                  })}
+                </div>
+              </fieldset>
+
+              <div className="step-actions">
+                <button
+                  type="button"
+                  className="primary-btn"
+                  onClick={() => {
+                    goStep("lenses");
+                  }}
+                >
+                  見立てワークスペースへ進む
+                </button>
+                <button
+                  type="button"
+                  className="secondary-btn"
+                  onClick={() => {
+                    goStep("brief");
+                  }}
+                >
+                  症例ブリーフへ戻る
+                </button>
+              </div>
+            </div>
+          ) : null}
+
+          {step === "lenses" ? (
+            <>
+              <LensWorkspace syntheticCase={syntheticCase} reflection={reflection} />
+              <div className="step-actions">
+                <button
+                  type="button"
+                  className="primary-btn"
+                  onClick={() => {
+                    goStep("conference");
+                  }}
+                >
+                  多視点カンファレンスへ進む
+                </button>
+              </div>
+            </>
+          ) : null}
+
+          {step === "conference" ? (
+            <>
+              <ConferencePanel
+                syntheticCase={syntheticCase}
+                endpoint={conferenceEndpoint}
+                {...(conferenceFetchImpl === undefined ? {} : { fetchImpl: conferenceFetchImpl })}
+              />
+              <div className="step-actions">
+                <button
+                  type="button"
+                  className="primary-btn"
+                  onClick={() => {
+                    goStep("intervention");
+                  }}
+                >
+                  構造化介入マップへ進む
+                </button>
+              </div>
+            </>
+          ) : null}
+
+          {step === "intervention" ? (
+            <>
+              <InterventionMapView syntheticCase={syntheticCase} />
+              <div className="step-actions">
+                <button
+                  type="button"
+                  className="secondary-btn"
+                  onClick={() => {
+                    goStep("lenses");
+                  }}
+                >
+                  マルチレンズ見立てへ戻る
+                </button>
+                <button type="button" className="secondary-btn" onClick={onBackToList}>
+                  症例一覧へ戻る
+                </button>
+              </div>
+            </>
+          ) : null}
+        </div>
+      </div>
+    </section>
+  );
+}
