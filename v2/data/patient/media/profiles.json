@@ -1,0 +1,342 @@
+{
+  "version": "0.1.0",
+  "animations": [
+    {
+      "id": "pat-anim-avoidance-loop",
+      "title": "避けるとほっとするけれど、次が重くなるしくみ",
+      "shortCopy": "いまの安心と、次に近づきにくくなる重さのバランスを、3 段階でたどります。",
+      "durationSeconds": 18,
+      "params": [
+        {
+          "id": "relief",
+          "label": "避けた直後のほっとする感じ",
+          "min": 1,
+          "max": 5,
+          "step": 1,
+          "default": 4,
+          "lowLabel": "少し",
+          "highLabel": "大きい"
+        },
+        {
+          "id": "stepSize",
+          "label": "次に試す一歩の大きさ",
+          "min": 1,
+          "max": 5,
+          "step": 1,
+          "default": 2,
+          "lowLabel": "とても小さい",
+          "highLabel": "大きい"
+        }
+      ],
+      "steps": [
+        "1. 気がかりな用事や場所を思い浮かべると、体や気持ちに緊張が出ます。",
+        "2. いったん避けると、その場はすっと楽になります（気持ちを守る自然な反応です）。",
+        "3. ただ、避ける回数が重なると「やっぱり大変そうだ」という予想が残り、次の一歩が大きく見えやすくなります。",
+        "4. 一歩を小さく分ける（例：5 分だけ・入口まで）か、誰かと一緒に行くと、予想と実際を安全に比べやすくなります。"
+      ],
+      "gentleNote": "これはよくある仕組みの模式図です。体調が重い日や、強い怖さ・危険がある場面では無理に近づかず、休む・相談するを選んでください。",
+      "reviewStatus": { "medicalReview": "NOT_RUN", "readerCheck": "NOT_RUN" }
+    },
+    {
+      "id": "pat-anim-energy-friction",
+      "title": "体の余力と、動き出すまでの負担",
+      "shortCopy": "動けないとき、気持ちの弱さではなく「残りの余力」と「始める重さ」のつり合いを見てみます。",
+      "durationSeconds": 18,
+      "params": [
+        {
+          "id": "energy",
+          "label": "いま残っている体の余力",
+          "min": 1,
+          "max": 5,
+          "step": 1,
+          "default": 2,
+          "lowLabel": "ほぼ空",
+          "highLabel": "余裕あり"
+        },
+        {
+          "id": "friction",
+          "label": "始めるまでの段取りの重さ",
+          "min": 1,
+          "max": 5,
+          "step": 1,
+          "default": 4,
+          "lowLabel": "軽い",
+          "highLabel": "重い"
+        }
+      ],
+      "steps": [
+        "1. 同じ用事でも、疲れがたまった夕方ほど「体の余力」が減り、動き出しが重くなります。",
+        "2. 連絡・移動・片づけなど段取りが多いほど「始める負担」が積み上がります。",
+        "3. 余力が少ないときに全部やろうとすると止まりやすいため、先に短い休みを予定に入れるか、日時・量を組み替えます。",
+        "4. 休んでも強いだるさや眠気が続くときは、工夫で乗り切ろうとせず、体の検査を診察で相談します。"
+      ],
+      "gentleNote": "数値は気持ちや体調を測るものではなく、余力と負担の関係をイメージするための目安です。",
+      "reviewStatus": { "medicalReview": "NOT_RUN", "readerCheck": "NOT_RUN" }
+    },
+    {
+      "id": "pat-anim-alarm-lens",
+      "title": "心の警報と、起きたことの切り分け",
+      "shortCopy": "疲れているときほど警報が鳴りやすい仕組みを、出来事と受け取り方に分けて眺めます。",
+      "durationSeconds": 18,
+      "params": [
+        {
+          "id": "sensitivity",
+          "label": "いまの警報の鳴りやすさ",
+          "min": 1,
+          "max": 5,
+          "step": 1,
+          "default": 4,
+          "lowLabel": "落ち着いている",
+          "highLabel": "鳴りやすい"
+        }
+      ],
+      "steps": [
+        "1. 短い返事や沈黙など、はっきりしない出来事が起きます。",
+        "2. 疲れや緊張が強いとき、心の警報は危険を見逃さないよう、少しの合図でも大きめに鳴ることがあります。",
+        "3. 「カメラに写った事実」と「頭に浮かんだ予想」を分けて書き出すと、まだ確かめていない部分が見えやすくなります。",
+        "4. ただし、相手から実際に怒鳴られる・脅されるなど現実の危険があるときは「誤警報」と片づけず、安全確保と相談を最優先します。"
+      ],
+      "gentleNote": "警報のイメージは考えを整理するための見方のひとつです。現実の危険やハラスメントを見過ごすためには使いません。",
+      "reviewStatus": { "medicalReview": "NOT_RUN", "readerCheck": "NOT_RUN" }
+    }
+  ],
+  "profiles": [
+    {
+      "moduleId": "mod-pause-reply",
+      "riskTier": "TIER_1_SELF_SKILL",
+      "matchedSlots": ["curated_video", "llm_rephrase"],
+      "fallbackTextSummary": "即答を求められたら「確認して、午後にお返事します。」と期限を添えて一度保留し、落ち着いて確認する時間を確保します。",
+      "curatedScene": {
+        "sceneId": "scene-workplace-pause",
+        "title": "職場で急な日程を聞かれたときの 2 秒の間（監修草案）",
+        "durationSeconds": 20,
+        "pausePrompt": "ここで一時停止：相手が「今日中にいける？」と聞いた直後です。あなたなら次のひとことをどう返しますか？",
+        "captions": [
+          "［場面］会議の終わりぎわ、相手が急ぎの予定をたずねてくる。",
+          "［間］すぐ「はい」と言いたくなる 2 秒。ひと呼吸だけ置く。",
+          "［返答］「確認して、午後にお返事します。」と落ち着いて伝える。"
+        ],
+        "scriptLines": [
+          { "speaker": "相手", "line": "来週の水曜までに、この資料もまとめてもらえるかな？" },
+          { "speaker": "自分（心の声）", "line": "いま頭がいっぱいだ。その場でうなずかずに、まず一呼吸。" },
+          { "speaker": "自分", "line": "確認して、午後にお返事します。" }
+        ],
+        "stillFrames": [
+          { "label": "コマ 1（問いかけ）", "visual": "デスク横で急な予定を聞かれ、メモに目を落とす場面", "caption": "急に聞かれて頭が真っ白になりそうになる。" },
+          { "label": "コマ 2（2 秒の間）", "visual": "息を吐きながら肩を少し落とし、手元のメモを見る", "caption": "即答せず、2 秒だけ間をとる。" },
+          { "label": "コマ 3（期限つき保留）", "visual": "穏やかな表情で「午後にお返事します」と伝える", "caption": "「確認して、午後にお返事します。」と期限を添えて保留する。" }
+        ],
+        "assetStatus": "storyboard_draft_not_reviewed"
+      },
+      "reviewStatus": { "medicalReview": "NOT_RUN", "readerCheck": "NOT_RUN" }
+    },
+    {
+      "moduleId": "mod-one-question",
+      "riskTier": "TIER_1_SELF_SKILL",
+      "matchedSlots": ["curated_video", "llm_rephrase"],
+      "fallbackTextSummary": "聞きたいことが多い場面では、まず一番知りたい 1 つだけをメモにして「一つだけ確認させてください。」と切り出します。",
+      "curatedScene": {
+        "sceneId": "scene-counter-one-question",
+        "title": "窓口で一番知りたいことを 1 つだけ聞く所作（監修草案）",
+        "durationSeconds": 20,
+        "pausePrompt": "ここで一時停止：窓口の順番が来ました。メモを見ながら、どんな一言から始めますか？",
+        "captions": [
+          "［場面］手続きの窓口。頭の中に質問がいくつも浮かんでいる。",
+          "［準備］メモの一番上にある 1 行だけを指で押さえる。",
+          "［発話］「一つだけ確認させてください。」とゆっくり切り出す。"
+        ],
+        "scriptLines": [
+          { "speaker": "窓口", "line": "次にお待ちの方、どうぞ。今日はどのようなご用件ですか？" },
+          { "speaker": "自分", "line": "一つだけ確認させてください。提出の締切はいつまででしょうか。" },
+          { "speaker": "窓口", "line": "来月の 15 日までです。書類はこちらにメモしますね。" }
+        ],
+        "stillFrames": [
+          { "label": "コマ 1（窓口の前）", "visual": "順番を待ちながら、1 行だけ書いたメモを手元で開く", "caption": "全部を覚えようとせず、最優先の 1 問だけ決めておく。" },
+          { "label": "コマ 2（ひと呼吸）", "visual": "カウンターでメモを見ながら深呼吸する", "caption": "メモを見たまま話してかまわない。" },
+          { "label": "コマ 3（一問だけ確認）", "visual": "「一つだけ確認させてください」と伝えて返答をメモする", "caption": "一問答えてもらえたら、その場で書き留める。" }
+        ],
+        "assetStatus": "storyboard_draft_not_reviewed"
+      },
+      "reviewStatus": { "medicalReview": "NOT_RUN", "readerCheck": "NOT_RUN" }
+    },
+    {
+      "moduleId": "mod-ask-line",
+      "riskTier": "TIER_1_SELF_SKILL",
+      "matchedSlots": ["curated_video", "llm_rephrase"],
+      "fallbackTextSummary": "頼みごとを言い出しやすくするため、「一つお願いしてもいいですか。」と短い切り出しの一行を先に用意しておきます。",
+      "curatedScene": {
+        "sceneId": "scene-ask-one-line",
+        "title": "頼みごとを一行で切り出すテンポ（監修草案）",
+        "durationSeconds": 18,
+        "pausePrompt": "ここで一時停止：相手に声をかける直前です。説明を長くする前に、最初の一行をどう言いますか？",
+        "captions": [
+          "［場面］作業が重なり、一部だけ手伝ってほしいと感じている。",
+          "［準備］細かい背景の前に、最初の一行だけ短く決める。",
+          "［発話］「一つお願いしてもいいですか。」と穏やかに伝える。"
+        ],
+        "scriptLines": [
+          { "speaker": "自分", "line": "いま少しよろしいですか。一つお願いしてもいいですか。" },
+          { "speaker": "相手", "line": "はい、どうしました？" },
+          { "speaker": "自分", "line": "手が回らないので、この集計の確認だけ手伝ってもらえますか。" }
+        ],
+        "stillFrames": [
+          { "label": "コマ 1（迷う瞬間）", "visual": "資料を抱え、言い出し方を探している", "caption": "長い説明を組み立てるほど、言い出しにくくなる。" },
+          { "label": "コマ 2（一行に絞る）", "visual": "メモに「この部分だけ手伝ってもらえますか」と短く書く", "caption": "お願いの範囲を一つだけに絞る。" },
+          { "label": "コマ 3（短く伝える）", "visual": "相手に短く切り出し、メモを見せながら話す", "caption": "最初の一行だけ届けば、あとは相談しながら決められる。" }
+        ],
+        "assetStatus": "storyboard_draft_not_reviewed"
+      },
+      "reviewStatus": { "medicalReview": "NOT_RUN", "readerCheck": "NOT_RUN" }
+    },
+    {
+      "moduleId": "mod-company",
+      "riskTier": "TIER_1_SELF_SKILL",
+      "matchedSlots": ["llm_rephrase"],
+      "fallbackTextSummary": "ひとりでは行きにくい用事は、「入口まで一緒に来てもらえますか。」など短く同行を頼むか、電話でつながったまま向かいます。",
+      "reviewStatus": { "medicalReview": "NOT_RUN", "readerCheck": "NOT_RUN" }
+    },
+    {
+      "moduleId": "mod-describe-facts",
+      "riskTier": "TIER_1_SELF_SKILL",
+      "matchedSlots": ["mechanism_anim", "llm_rephrase"],
+      "animationId": "pat-anim-alarm-lens",
+      "fallbackTextSummary": "頭の中で場面がぐるぐる回るときは、「起きたこと」と「思ったこと」を 2 行に分けて書き、確かめていない予想を切り分けます。",
+      "reviewStatus": { "medicalReview": "NOT_RUN", "readerCheck": "NOT_RUN" }
+    },
+    {
+      "moduleId": "mod-compare-guess",
+      "riskTier": "TIER_1_SELF_SKILL",
+      "matchedSlots": ["mechanism_anim", "llm_rephrase"],
+      "animationId": "pat-anim-avoidance-loop",
+      "fallbackTextSummary": "「どうせしんどい」と手がつかないとき、やる前の予想とやった後の実感を 10 点満点の目安で静かに比べてみます（体調が重い日は見送ります）。",
+      "reviewStatus": { "medicalReview": "NOT_RUN", "readerCheck": "NOT_RUN" }
+    },
+    {
+      "moduleId": "mod-make-rest",
+      "riskTier": "TIER_1_SELF_SKILL",
+      "matchedSlots": ["mechanism_anim", "generated_music"],
+      "animationId": "pat-anim-energy-friction",
+      "fallbackTextSummary": "疲れきる前に「15 時に 10 分、何もしない時間」を先に予定へ入れます。休んでも強いだるさが続くときは受診で相談します。",
+      "soundCue": {
+        "cueId": "cue-rest-transition",
+        "title": "仕事・用事から休みへ切り替える 3 分の区切りガイド（無音既定）",
+        "kind": "transition_3m",
+        "durationSeconds": 180,
+        "pacingSteps": [
+          "画面や作業から一度だけ目を離し、遠くの壁や窓を見ます。",
+          "肩をすっと下げて、吐く息を少しだけ長めに 3 回続けます。",
+          "次の 10 分は「何もしない予定」としてそのまま置きます。"
+        ],
+        "silentTextFallback": "音を出さずに、上の 3 行をゆっくり読みながら 3 回だけ息を吐きます。",
+        "externalAttentionAlternative": "体の感覚に意識を向けると苦しくなるときは、部屋の中で青いものや四角いものを 3 つ探してみてください。"
+      },
+      "reviewStatus": { "medicalReview": "NOT_RUN", "readerCheck": "NOT_RUN" }
+    },
+    {
+      "moduleId": "mod-sound-seat",
+      "riskTier": "TIER_1_SELF_SKILL",
+      "matchedSlots": ["generated_music", "llm_rephrase"],
+      "fallbackTextSummary": "音や人の動きで消耗するときは、「壁ぎわの席に座ってもいいですか。」など環境を先に調整して余力を残します。",
+      "soundCue": {
+        "cueId": "cue-quiet-anchor",
+        "title": "席に着いたあと肩の力を抜く短い合図（無音既定）",
+        "kind": "anchor_chime",
+        "durationSeconds": 30,
+        "pacingSteps": [
+          "座る場所を決めたら、足の裏が床についているのを軽く確かめます。",
+          "周りがうるさいときは耳栓やイヤホンを使い、無理に我慢しません。",
+          "つらくなったら短い時間だけで切り上げてかまいません。"
+        ],
+        "silentTextFallback": "音が負担なときは完全に無音のまま、座る位置と退席できるルートだけ確認します。",
+        "externalAttentionAlternative": "音や光から少し離れ、テーブルの木目や手元の飲み物の温度など外の感触に目を向けます。"
+      },
+      "reviewStatus": { "medicalReview": "NOT_RUN", "readerCheck": "NOT_RUN" }
+    },
+    {
+      "moduleId": "mod-reschedule",
+      "riskTier": "TIER_1_SELF_SKILL",
+      "matchedSlots": ["mechanism_anim", "llm_rephrase"],
+      "animationId": "pat-anim-energy-friction",
+      "fallbackTextSummary": "全部やめる前に、日時・量・順番のどれか 1 つを組み替えます（受診や薬、大切な締切は先送りしません）。",
+      "reviewStatus": { "medicalReview": "NOT_RUN", "readerCheck": "NOT_RUN" }
+    },
+    {
+      "moduleId": "mod-ask-wish",
+      "riskTier": "TIER_2_CONDITIONAL_SKILL",
+      "matchedSlots": ["curated_video", "llm_rephrase"],
+      "fallbackTextSummary": "安全な関係であることを確かめたうえで、してほしいことを「〇〇してもらえると助かります。」と短く伝えます。相手が怖いときは行わず安全を優先します。",
+      "curatedScene": {
+        "sceneId": "scene-ask-wish-gentle",
+        "title": "安全な関係で希望を短く伝えるテンポ（監修草案）",
+        "durationSeconds": 20,
+        "pausePrompt": "ここで一時停止：まず相手が威圧的でない安全な関係か確認します。安全なら、希望を 1 文でどう伝えますか？",
+        "captions": [
+          "［確認］相手が怖い・責められ続けている関係では、この手は使いません。",
+          "［準備］相手を責める言葉ではなく、してほしい行動を 1 つに絞る。",
+          "［発話］「次からは、前の日までに教えてもらえますか。」と短く伝える。"
+        ],
+        "scriptLines": [
+          { "speaker": "確認メモ", "line": "まず安全確認：話しても威圧や報復のおそれがない相手か。" },
+          { "speaker": "自分", "line": "予定を合わせるのに少し時間がほしいので、次からは前の日までに教えてもらえますか。" },
+          { "speaker": "相手", "line": "わかった、前日の夕方までには送るようにするね。" }
+        ],
+        "stillFrames": [
+          { "label": "コマ 1（安全の確認）", "visual": "落ち着いて話せる相手・場所かを静かに確認する", "caption": "相手が怖い・威圧があるときは使わず、相談窓口を優先する。" },
+          { "label": "コマ 2（希望を短く）", "visual": "「前の日までに教えてもらえますか」と 1 行に整理する", "caption": "気持ちの全部ではなく、具体的な希望を 1 つ伝える。" },
+          { "label": "コマ 3（反応を見て調整）", "visual": "短く伝えたあと、相手の返答を受け止める", "caption": "うまくいかないときは見送り、信頼できる人へ相談する。" }
+        ],
+        "assetStatus": "storyboard_draft_not_reviewed"
+      },
+      "reviewStatus": { "medicalReview": "NOT_RUN", "readerCheck": "NOT_RUN" }
+    },
+    {
+      "moduleId": "mod-short-visit",
+      "riskTier": "TIER_2_CONDITIONAL_SKILL",
+      "matchedSlots": ["mechanism_anim", "generated_music"],
+      "animationId": "pat-anim-avoidance-loop",
+      "fallbackTextSummary": "体調や安全に問題がない日に、避けていた日常の場へ「今日は 5 分だけ」と小さく立ち寄ります。息苦しさや強い苦痛が出る日は見送ります。",
+      "soundCue": {
+        "cueId": "cue-breath-60s",
+        "title": "出かける前の 60 秒 呼吸ペーシング（無音既定）",
+        "kind": "breathing_60s",
+        "durationSeconds": 60,
+        "pacingSteps": [
+          "4 秒かけてゆっくり息を吸います（苦しければ 3 秒でも大丈夫です）。",
+          "6 秒かけて細く息を吐きます。",
+          "無理のない範囲で 3〜4 回だけ続け、「5 分だけ見て帰る」を確かめます。"
+        ],
+        "silentTextFallback": "音を使わずに、上のペースを目で追いながら 2〜3 回だけ息を吐きます。",
+        "externalAttentionAlternative": "呼吸に意識を向けると息苦しさが増すときは、呼吸の練習はやめて、窓の外の空や道の色を眺める案に切り替えます。"
+      },
+      "reviewStatus": { "medicalReview": "NOT_RUN", "readerCheck": "NOT_RUN" }
+    },
+    {
+      "moduleId": "mod-safety-support",
+      "riskTier": "TIER_3_CONSULT_SAFETY_ONLY",
+      "matchedSlots": [],
+      "fallbackTextSummary": "命や身の安全が危ないときは練習をせず、119（救急）・110（警察）・支援先・信頼できる人へすぐ連絡します。",
+      "reviewStatus": { "medicalReview": "NOT_RUN", "readerCheck": "NOT_RUN" }
+    },
+    {
+      "moduleId": "mod-consult-severe-depression",
+      "riskTier": "TIER_3_CONSULT_SAFETY_ONLY",
+      "matchedSlots": [],
+      "fallbackTextSummary": "強い思い込み、食事や水分がとれない状態、体が動かない状態が続くときは、一人で対処せず早めに医療機関へ相談します。",
+      "reviewStatus": { "medicalReview": "NOT_RUN", "readerCheck": "NOT_RUN" }
+    },
+    {
+      "moduleId": "mod-consult-physical-check",
+      "riskTier": "TIER_3_CONSULT_SAFETY_ONLY",
+      "matchedSlots": [],
+      "fallbackTextSummary": "休んでも強いだるさや眠気が続くときは、サプリ等で自己判断せず、かかりつけ医や主治医に血液検査や睡眠の評価を相談します。",
+      "reviewStatus": { "medicalReview": "NOT_RUN", "readerCheck": "NOT_RUN" }
+    },
+    {
+      "moduleId": "mod-med-consult",
+      "riskTier": "TIER_3_CONSULT_SAFETY_ONLY",
+      "matchedSlots": [],
+      "fallbackTextSummary": "薬の副作用・飲み忘れ・やめたい気持ちなどの迷いは、自己判断で変えず、短い一文にして主治医や薬局へ相談します。",
+      "reviewStatus": { "medicalReview": "NOT_RUN", "readerCheck": "NOT_RUN" }
+    }
+  ]
+}
