@@ -1,0 +1,253 @@
+{
+  "version": "0.1.0",
+  "description": "医療者版の動的図解 5 本の定義（spec/SPEC-clinician-formulation-os.md 第 5.2 節）。各段（steps）は、動きを止めたときの静止ステップ図と、印刷にもそのまま使う。すべて説明用の模式図で、医学レビュー・読者観察は未実施。",
+  "animations": [
+    {
+      "id": "anim-avoidance-loop",
+      "title": "回避と安堵のループ",
+      "disciplines": [
+        "応用行動分析",
+        "認知行動理論",
+        "行動経済学"
+      ],
+      "evidenceLevel": "L3_WORKING_HYPOTHESIS",
+      "sourceIds": [
+        "src-salkovskis-1985",
+        "src-grupe-2013",
+        "src-ainslie-1975"
+      ],
+      "durationSeconds": 20,
+      "params": [
+        {
+          "id": "relief",
+          "label": "回避の直後の安堵の大きさ",
+          "min": 0,
+          "max": 10,
+          "step": 1,
+          "default": 7,
+          "lowLabel": "小さい",
+          "highLabel": "大きい"
+        },
+        {
+          "id": "discount",
+          "label": "先の結果を軽く見る傾き",
+          "min": 0,
+          "max": 10,
+          "step": 1,
+          "default": 5,
+          "lowLabel": "弱い",
+          "highLabel": "強い"
+        }
+      ],
+      "steps": [
+        "不安が高まる（「取り返しのつかないことが起きるかもしれない」）。",
+        "確認や回避をすると、不安がすぐに下がる（安堵）。",
+        "その安堵が、確認や回避という行動を強める（負の強化）。",
+        "確認や回避をしなかったときの結果を、学ぶ機会がなくなる。",
+        "次に同じ場面が来ると、同じ行動がさらに起きやすくなる。"
+      ],
+      "modelNotice": "説明用の模式図です。数値は仕組みを見せるための仮の値で、実データや個人の予測ではありません。",
+      "doNotOverclaim": "この図は維持の仕組みの一つを示すもので、症状が始まった原因や、職場などの現実の問題を説明するものではありません。",
+      "reviewStatus": {
+        "medicalReview": "NOT_RUN",
+        "readerCheck": "NOT_RUN"
+      }
+    },
+    {
+      "id": "anim-friction-energy",
+      "title": "摩擦とエネルギー",
+      "disciplines": [
+        "行動変容の枠組み（COM-B）",
+        "時間生物学"
+      ],
+      "evidenceLevel": "L3_WORKING_HYPOTHESIS",
+      "sourceIds": [
+        "src-michie-2011-bcw",
+        "src-harvey-2008"
+      ],
+      "durationSeconds": 20,
+      "params": [
+        {
+          "id": "energy",
+          "label": "使えるエネルギー",
+          "min": 0,
+          "max": 10,
+          "step": 1,
+          "default": 4,
+          "lowLabel": "少ない",
+          "highLabel": "多い"
+        },
+        {
+          "id": "friction",
+          "label": "始めるための手間（摩擦）",
+          "min": 0,
+          "max": 10,
+          "step": 1,
+          "default": 6,
+          "lowLabel": "小さい",
+          "highLabel": "大きい"
+        }
+      ],
+      "steps": [
+        "行動を始めるには、手間（摩擦）を越えるエネルギーが要る。",
+        "睡眠やリズムが乱れると、使えるエネルギーが減る。",
+        "エネルギーが摩擦を下回ると、行動は始まらない。",
+        "手間を小さくすると、少ないエネルギーでも始められる。",
+        "始められた行動が、次の行動のエネルギーを生むこともある。"
+      ],
+      "modelNotice": "説明用の模式図です。数値は仕組みを見せるための仮の値で、実データや個人の予測ではありません。",
+      "doNotOverclaim": "行動が始まらない理由を、エネルギーと摩擦の二つだけで説明しきらないでください。抑うつや陰性症状の評価は別に必要です。",
+      "reviewStatus": {
+        "medicalReview": "NOT_RUN",
+        "readerCheck": "NOT_RUN"
+      }
+    },
+    {
+      "id": "anim-smoke-detector",
+      "title": "煙探知器の原理",
+      "disciplines": [
+        "進化精神医学",
+        "信号検出理論"
+      ],
+      "evidenceLevel": "L4_INTERPRETIVE_FRAME",
+      "sourceIds": [
+        "src-nesse-2001-smoke"
+      ],
+      "durationSeconds": 25,
+      "params": [
+        {
+          "id": "threshold",
+          "label": "警報が鳴る基準（しきい値）",
+          "min": 0,
+          "max": 10,
+          "step": 1,
+          "default": 3,
+          "lowLabel": "低い（鳴りやすい）",
+          "highLabel": "高い（鳴りにくい）"
+        },
+        {
+          "id": "cost",
+          "label": "見逃したときの損失",
+          "min": 0,
+          "max": 10,
+          "step": 1,
+          "default": 8,
+          "lowLabel": "小さい",
+          "highLabel": "大きい"
+        }
+      ],
+      "steps": [
+        "危険の合図には、本物の危険とそうでないものが混ざって届く。",
+        "見逃しの損失が大きいと、警報の基準は低く（鳴りやすく）調整される。",
+        "その結果、誤報は多くなるが、見逃しは少なくなる。",
+        "威圧や見捨てられの経験がある環境では、基準がさらに下がることがある。",
+        "警報そのものは異常ではない。問題は、警報の後の行動の選択肢が少ないことにある。"
+      ],
+      "modelNotice": "説明用の模式図です。数値は仕組みを見せるための仮の値で、実データや個人の予測ではありません。",
+      "doNotOverclaim": "進化の説明は「なぜその仕組みがあるのか」の枠です。個人の症状の原因を示すものではありません。職場の威圧などの現実の問題を、本人の感じ方の問題にすり替えないでください。",
+      "reviewStatus": {
+        "medicalReview": "NOT_RUN",
+        "readerCheck": "NOT_RUN"
+      }
+    },
+    {
+      "id": "anim-med-vs-function",
+      "title": "副作用の負担と生活の機能",
+      "disciplines": [
+        "精神薬理学",
+        "認知機能の研究"
+      ],
+      "evidenceLevel": "L3_WORKING_HYPOTHESIS",
+      "sourceIds": [
+        "src-jsnp-schizophrenia-2022",
+        "src-jsmd-bipolar-2023",
+        "src-harvey-strassnig-2012"
+      ],
+      "durationSeconds": 25,
+      "params": [
+        {
+          "id": "burden",
+          "label": "副作用の負担（眠気・体重など）",
+          "min": 0,
+          "max": 10,
+          "step": 1,
+          "default": 6,
+          "lowLabel": "軽い",
+          "highLabel": "重い"
+        },
+        {
+          "id": "support",
+          "label": "生活を支える手立て（リズム・周りの支え）",
+          "min": 0,
+          "max": 10,
+          "step": 1,
+          "default": 4,
+          "lowLabel": "少ない",
+          "highLabel": "多い"
+        }
+      ],
+      "steps": [
+        "薬は症状と再発を抑える一方で、副作用の負担も生む。",
+        "負担が大きいと生活の機能が下がり、飲み方も不規則になりやすい。",
+        "不規則な飲み方は、再発の危険を高めることがある。",
+        "副作用の評価と、生活を支える手立てを並べて見ると、釣り合いの点が見えてくる。",
+        "薬の種類や量の判断は、この図ではなく、主治医との話し合いで行う。"
+      ],
+      "modelNotice": "説明用の模式図です。数値は仕組みを見せるための仮の値で、実データや個人の予測ではありません。",
+      "doNotOverclaim": "この図は、副作用と生活の機能の関係を考えるための模式図です。処方を変える手引きではなく、個人の経過を予測するものでもありません。",
+      "reviewStatus": {
+        "medicalReview": "NOT_RUN",
+        "readerCheck": "NOT_RUN"
+      }
+    },
+    {
+      "id": "anim-defense-projection",
+      "title": "脅威と投影",
+      "disciplines": [
+        "精神力動",
+        "メンタライゼーション"
+      ],
+      "evidenceLevel": "L4_INTERPRETIVE_FRAME",
+      "sourceIds": [
+        "src-gabbard-2014",
+        "src-bateman-2009-mbt"
+      ],
+      "durationSeconds": 20,
+      "params": [
+        {
+          "id": "threat",
+          "label": "感じている脅威の強さ",
+          "min": 0,
+          "max": 10,
+          "step": 1,
+          "default": 7,
+          "lowLabel": "弱い",
+          "highLabel": "強い"
+        },
+        {
+          "id": "check",
+          "label": "相手の心を言葉で確かめる回数",
+          "min": 0,
+          "max": 3,
+          "step": 1,
+          "default": 1,
+          "lowLabel": "確かめない",
+          "highLabel": "何度も確かめる"
+        }
+      ],
+      "steps": [
+        "強い脅威を感じると、相手の心を思い描く力が落ちる。",
+        "自分の中の怒りや不安が、相手の中にあるように感じられる（投影）。",
+        "相手の意図を確かめないまま、関係が悪い方へ動く。",
+        "相手の心を言葉で確かめると、思い込みと実際のずれが見えてくる。",
+        "ずれが見えると、脅威の強さが和らぐことがある。"
+      ],
+      "modelNotice": "説明用の模式図です。数値は仕組みを見せるための仮の値で、実データや個人の予測ではありません。",
+      "doNotOverclaim": "投影は解釈の枠で、診断や事実の根拠ではありません。相手の側に現実の威圧や暴力がある場合は、内面の問題として扱わないでください。",
+      "reviewStatus": {
+        "medicalReview": "NOT_RUN",
+        "readerCheck": "NOT_RUN"
+      }
+    }
+  ]
+}

@@ -192,6 +192,13 @@ describe("cryptoAdapter (PBKDF2-SHA256 key derivation + AES-GCM-256, on the devi
     }
   });
 
+  it("refuses whitespace-only or excessively long passphrases and wraps subtle.encrypt failures as Err", async () => {
+    expect(await createKeyring("        ")).toEqual({ ok: false, error: "weak_passphrase" });
+    expect(await createKeyring("あ".repeat(1025))).toEqual({ ok: false, error: "weak_passphrase" });
+    const decryptOnlyKey = await crypto.subtle.generateKey({ name: "AES-GCM", length: 256 }, false, ["decrypt"]);
+    expect(await encryptJson(decryptOnlyKey, { ok: true }, context)).toEqual({ ok: false, error: "encrypt_failed" });
+  });
+
   it("answers crypto_unavailable where the browser offers no Web Crypto (for example, a page not served over https)", async () => {
     vi.stubGlobal("crypto", { getRandomValues: <T extends ArrayBufferView>(array: T): T => array });
     try {
@@ -259,6 +266,28 @@ describe("storageAdapter (IndexedDB on the device)", () => {
     expect(await storage.set("fn", () => 1)).toEqual({ ok: false, error: "failed" });
     expect(await storage.keys()).toEqual({ ok: true, value: [] });
   });
+
+  it("reconnects automatically when the browser closes an idle IndexedDB connection unexpectedly", async () => {
+    const real = new IDBFactory();
+    let lastDb: IDBDatabase | undefined;
+    const spyingFactory = {
+      open: (name: string, version?: number) => {
+        const req = real.open(name, version);
+        req.addEventListener("success", () => {
+          lastDb = req.result;
+        });
+        return req;
+      },
+    } as unknown as IDBFactory;
+    const storage = createIndexedDbStorage({ namespace: "safari-close-test", indexedDB: spyingFactory });
+    expect(await storage.set("k", "v")).toEqual(ok);
+    expect(lastDb).toBeDefined();
+    // Simulate OS closing the connection (Safari/iOS WebKit behaviour).
+    lastDb?.close();
+    lastDb?.onclose?.(new Event("close"));
+    expect(await storage.get("k")).toEqual({ ok: true, value: "v" });
+    storage.close();
+  });
 });
 
 describe("externalLinkAdapter", () => {
@@ -311,9 +340,11 @@ describe("externalLinkAdapter", () => {
     expect(sisterAppHref({ ...sleepAtelier, launchUrl }, topicSlug)).toEqual({ ok: false, error: failure });
   });
 
-  it("opens other sites in a new tab without telling them where the person came from", () => {
+  it("opens other sites in a new tab without telling them where the person came from, and refuses non-https URLs", () => {
     const href = "https://sleep.example/app/?from=atelier&topic=sleep-rhythm";
     expect(externalLinkProps(href)).toEqual({ href, target: "_blank", rel: "noopener noreferrer", referrerPolicy: "no-referrer" });
+    expect(() => externalLinkProps("javascript:alert(1)")).toThrow();
+    expect(() => externalLinkProps("http://example.com/")).toThrow();
   });
 
   it("asks the browser to print when it can, and says so when it cannot", () => {

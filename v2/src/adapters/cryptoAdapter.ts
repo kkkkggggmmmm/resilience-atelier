@@ -19,8 +19,9 @@ export const PBKDF2_ITERATIONS = 600_000;
 /** 読み込む鍵束で受け付ける繰り返し回数の範囲（極端に少ない・多い値は、壊れた鍵束として扱う）。 */
 const MIN_ITERATIONS = 100_000;
 const MAX_ITERATIONS = 10_000_000;
-/** 合言葉の最短の長さ（NFKC 正規化後、人が見て 1 文字と感じる単位で数える）。 */
+/** 合言葉の長さの範囲（NFKC 正規化後、人が見て 1 文字と感じる単位で数える）。 */
 export const MIN_PASSPHRASE_LENGTH = 8;
+export const MAX_PASSPHRASE_LENGTH = 1024;
 
 const SALT_BYTES = 16;
 const IV_BYTES = 12;
@@ -44,7 +45,7 @@ const CONTEXT_MAX_LENGTH = 64;
 export type CryptoFailure =
   /** Web Crypto が使えない（https でないページなど） */
   | "crypto_unavailable"
-  /** 合言葉が短すぎる */
+  /** 合言葉が短すぎる・空白のみ・長すぎる */
   | "weak_passphrase"
   /** リカバリキーの形が違う、または打ち間違いがある */
   | "invalid_recovery_key"
@@ -58,6 +59,8 @@ export type CryptoFailure =
   | "unsupported_version"
   /** 暗号文の用途ラベルが、求めた用途と違う */
   | "context_mismatch"
+  /** 暗号化できない（鍵の用途が違う、環境エラーなど） */
+  | "encrypt_failed"
   /** 復号できない（暗号文・IV の改ざん、別の鍵、すり替え） */
   | "decrypt_failed"
   /** JSON にできない値 */
@@ -317,7 +320,8 @@ export async function createKeyring(passphrase: string): Promise<Result<CreatedK
     return err("crypto_unavailable");
   }
   const normalized = passphrase.normalize("NFKC");
-  if (countCharacters(normalized) < MIN_PASSPHRASE_LENGTH) {
+  const length = countCharacters(normalized);
+  if (normalized.trim() === "" || length < MIN_PASSPHRASE_LENGTH || length > MAX_PASSPHRASE_LENGTH) {
     return err("weak_passphrase");
   }
   const rawDataKey = randomBytes(DATA_KEY_BYTES);
@@ -331,6 +335,8 @@ export async function createKeyring(passphrase: string): Promise<Result<CreatedK
       recovery: await sealSlot(subtle, "recovery", recoverySecret, rawDataKey),
     };
     return ok({ keyring, recoveryKey, dataKey: await importDataKey(subtle, rawDataKey) });
+  } catch {
+    return err("encrypt_failed");
   } finally {
     rawDataKey.fill(0);
     recoverySecret.fill(0);
@@ -390,7 +396,12 @@ export async function encryptJson(dataKey: CryptoKey, value: unknown, context: s
     return err("not_serializable");
   }
   const ivBytes = randomBytes(IV_BYTES);
-  const sealed = await subtle.encrypt({ name: "AES-GCM", iv: ivBytes, additionalData: envelopeAad(context) }, dataKey, encoder.encode(text));
+  let sealed: ArrayBuffer;
+  try {
+    sealed = await subtle.encrypt({ name: "AES-GCM", iv: ivBytes, additionalData: envelopeAad(context) }, dataKey, encoder.encode(text));
+  } catch {
+    return err("encrypt_failed");
+  }
   return ok({ format: ENVELOPE_FORMAT, version: FORMAT_VERSION, context, iv: toBase64Url(ivBytes), ciphertext: toBase64Url(new Uint8Array(sealed)) });
 }
 
@@ -424,7 +435,7 @@ export async function decryptJson(dataKey: CryptoKey, envelope: unknown, context
   }
   let plain: ArrayBuffer;
   try {
-    plain = await subtle.decrypt({ name: "AES-GCM", iv: ivBytes, additionalData: envelopeAad(label) }, dataKey, cipherBytes);
+    plain = await subtle.decrypt({ name: "AES-GCM", iv: ivBytes, additionalData: envelopeAad(context) }, dataKey, cipherBytes);
   } catch {
     return err("decrypt_failed");
   }

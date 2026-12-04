@@ -716,6 +716,12 @@ h1[tabindex="-1"]:focus {
   margin: 0;
 }
 
+.support-shortcode-note {
+  margin: 0;
+  color: var(--ink-soft);
+  font-size: var(--text-note);
+}
+
 .support-notes {
   margin: 0;
   padding-left: 1.25em;
@@ -828,6 +834,27 @@ h1[tabindex="-1"]:focus {
 }
 
 @media print {
+  :root,
+  :root[data-theme="dark"],
+  :root:not([data-theme="light"]) {
+    color-scheme: light;
+    --paper: #ffffff;
+    --sheet: #ffffff;
+    --ink: #000000;
+    --ink-soft: #333333;
+    --rule: #999999;
+    --rule-strong: #333333;
+    --ai: #000000;
+    --ai-ink: #ffffff;
+    --ai-wash: #f2f2f2;
+    --koke: #000000;
+    --hi: #000000;
+    --hi-ink: #ffffff;
+    --hi-wash: #ffffff;
+    --kohaku: #000000;
+    --kohaku-wash: #f2f2f2;
+  }
+
   .skip-link,
   .app-header,
   .domain-sign,
@@ -839,5 +866,16 @@ h1[tabindex="-1"]:focus {
   body {
     background: #ffffff;
     color: #000000;
+  }
+
+  .care-card--emergency .care-card__head,
+  .support-number {
+    background: #ffffff;
+    color: #000000;
+    border: 2px solid #000000;
+  }
+
+  .care-card--emergency .care-card__head {
+    border-width: 0 0 2px;
   }
 }

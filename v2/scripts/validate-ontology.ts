@@ -90,7 +90,7 @@ function formatSummary(dataDirLabel: string, summary: OntologySummary): string {
     `  現行教材        ${ratio(summary.materials)}`,
     `  姉妹アプリ      ${String(summary.sisterApps)} 件（固定テーマ ${String(summary.topics)} 件）`,
     `  禁止表現辞書    ${String(summary.phrases)} 項目・${String(summary.categories)} 分類`,
-    "  症例の介入マップ  症例データが未登録のため対象外（Phase 2 で追加。ルール 5 の症例側）",
+    "  症例の介入マップ  validate:content で検査します（ルール 5 の症例側。v2/data/clinician/cases）",
     "お知らせ（違反ではありません）:",
     `  - 医学レビュー未実施（NOT_RUN）: ${String(summary.medicalReviewNotRun)}/${String(summary.modules)} モジュール`,
     `  - 読者確認未実施（NOT_RUN）: ${String(summary.readerCheckNotRun)}/${String(summary.modules)} モジュール`,
@@ -133,7 +133,7 @@ function main(args: readonly string[]): number {
     reportIssues(issues);
     return 1;
   }
-  console.log("違反 0 件。形・ルール 1〜6・網羅の検査をすべて通過しました（ルール 5 の症例側は、症例データの登録後に検査します）。");
+  console.log("違反 0 件。形・ルール 1〜6・網羅の検査をすべて通過しました（ルール 5 の症例側は validate:content で検査します）。");
   return 0;
 }
 

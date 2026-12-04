@@ -233,7 +233,18 @@ describe("the clinician → patient data boundary (structural test)", () => {
 });
 
 describe("the ESLint rule for clinician code", () => {
-  const eslint = new ESLint({ cwd: v2Dir });
+  // Under CI=true, typescript-eslint's automatic singleRun mode parses the on-disk file instead of the in-memory
+  // snippet passed to eslint.lintText(). Disable singleRun inference here so lintText() always inspects the snippet.
+  const eslint = new ESLint({
+    cwd: v2Dir,
+    overrideConfig: {
+      languageOptions: {
+        parserOptions: {
+          disallowAutomaticSingleRunInference: true,
+        },
+      },
+    },
+  });
   const restrictedMessages = async (code: string, file: string): Promise<string[]> => {
     const [result] = await eslint.lintText(code, { filePath: join(srcDir, file) });
     return (result?.messages ?? [])

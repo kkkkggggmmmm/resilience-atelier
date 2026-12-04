@@ -59,13 +59,24 @@ export interface ExternalLinkProps {
   readonly referrerPolicy: "no-referrer";
 }
 
-/** 別のサイトを新しいタブで開くときの属性。開いた先に、元のページの場所や窓口を渡さない。 */
-export const externalLinkProps = (href: string): ExternalLinkProps => ({
-  href,
-  target: "_blank",
-  rel: "noopener noreferrer",
-  referrerPolicy: "no-referrer",
-});
+/** 別のサイトを新しいタブで開くときの属性。開いた先に、元のページの場所や窓口を渡さない。https のみ許可する。 */
+export function externalLinkProps(href: string): ExternalLinkProps {
+  let parsed: URL;
+  try {
+    parsed = new URL(href);
+  } catch {
+    throw new TypeError(`安全な https URL ではありません: ${href}`);
+  }
+  if (parsed.protocol !== "https:") {
+    throw new TypeError(`https 以外の外部リンクは開けません: ${parsed.protocol}`);
+  }
+  return {
+    href,
+    target: "_blank",
+    rel: "noopener noreferrer",
+    referrerPolicy: "no-referrer",
+  };
+}
 
 /** 印刷を頼む（診察で見せる一行・支援先の控えなど）。印刷できない環境では "unavailable"。 */
 export function requestPrint(target: { readonly print?: () => void } = globalThis): "requested" | "unavailable" {

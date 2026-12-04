@@ -109,6 +109,11 @@ export function createIndexedDbStorage(options: IndexedDbStorageOptions): Storag
             connection = undefined;
           }
         };
+        database.onclose = () => {
+          if (connection === attempt) {
+            connection = undefined;
+          }
+        };
         return database;
       });
       connection = attempt;
@@ -135,7 +140,7 @@ export function createIndexedDbStorage(options: IndexedDbStorageOptions): Storag
           reject(transaction.error ?? request.error ?? new StorageFailureError("failed"));
         };
         transaction.onabort = () => {
-          reject(transaction.error ?? new StorageFailureError("failed"));
+          reject(transaction.error ?? request.error ?? new StorageFailureError("failed"));
         };
       });
       return ok(value);

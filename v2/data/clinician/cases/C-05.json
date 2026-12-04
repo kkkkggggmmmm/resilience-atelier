@@ -1,0 +1,498 @@
+{
+  "id": "C-05",
+  "version": "0.1.0",
+  "batch": "V1a",
+  "synthetic": true,
+  "clinicalLevel": "統合失調症",
+  "workingTitle": "陽性症状が落ち着いた後、意欲の低下が続く人（30 代）",
+  "baselineFocus": "意欲の低下の切り分け（陰性症状・抑うつ・副作用・身体の要因）と、代謝の安全",
+  "keyLayers": [
+    "L1_body_pharma",
+    "L2_learning_cognition",
+    "L3_decision_friction"
+  ],
+  "safetyFirst": false,
+  "facts": [
+    {
+      "id": "F01",
+      "section": "chief_complaint",
+      "text": "母親に付き添われて受診した。母親は「一日中家にいて、何もしない」と心配している。"
+    },
+    {
+      "id": "F02",
+      "section": "cross_sectional",
+      "text": "意欲の低下が目立ち、身の回りのことを始めるまでに時間がかかる。"
+    },
+    {
+      "id": "F03",
+      "section": "cross_sectional",
+      "text": "2 年以上、幻聴や妄想は語られていない。"
+    },
+    {
+      "id": "F04",
+      "section": "cross_sectional",
+      "text": "表情の変化が乏しく、会話の量が少ない。"
+    },
+    {
+      "id": "F05",
+      "section": "cross_sectional",
+      "text": "「生きていても仕方がない」と話すが、死にたい気持ちは否定する。"
+    },
+    {
+      "id": "F06",
+      "section": "physical_medication",
+      "text": "抗精神病薬を続けている。日中の眠気、手のふるえ、じっとしていられない感じがある。"
+    },
+    {
+      "id": "F07",
+      "section": "physical_medication",
+      "text": "この 3 年で体重が 10kg 増え、健康診断で血糖の高さを指摘された。"
+    },
+    {
+      "id": "F08",
+      "section": "physical_medication",
+      "text": "たばこを日に 20 本吸う。"
+    },
+    {
+      "id": "F09",
+      "section": "longitudinal",
+      "text": "20 代前半に発症し、これまでに 2 回入院した。2 回目は、自己判断で薬を飲まなくなった後の再燃だった。"
+    },
+    {
+      "id": "F10",
+      "section": "life_environment",
+      "text": "母親と二人暮らし。仕事はしておらず、友人との付き合いはほとんどない。"
+    },
+    {
+      "id": "F11",
+      "section": "cross_sectional",
+      "text": "段取りを立てることや、複数のことを同時に進めることが苦手だと話す。"
+    },
+    {
+      "id": "F12",
+      "section": "life_environment",
+      "text": "近くに地域の活動の場があるが、行ったことはない。"
+    }
+  ],
+  "baseline": {
+    "priorityNote": "解釈の前に、意欲の低下が陰性症状・抑うつ・薬の副作用・身体の要因のどれによるかを切り分ける。体重増加と血糖の高さ（F07）、喫煙（F08）は、身体の安全の問題として優先して扱う。",
+    "sourceIds": [
+      "src-jsnp-schizophrenia-2022",
+      "src-nice-cg178",
+      "src-dsm5tr"
+    ],
+    "symptoms": [
+      {
+        "item": "意欲の低下と、感情の表出の乏しさ",
+        "status": "observed",
+        "factIds": [
+          "F02",
+          "F04"
+        ]
+      },
+      {
+        "item": "陽性症状は 2 年以上ない",
+        "status": "observed",
+        "factIds": [
+          "F03"
+        ]
+      },
+      {
+        "item": "段取りや、同時に進めることの苦手さ",
+        "status": "observed",
+        "factIds": [
+          "F11"
+        ]
+      }
+    ],
+    "course": [
+      {
+        "item": "2 回の入院（薬を飲まなくなった後の再燃を含む）",
+        "status": "observed",
+        "factIds": [
+          "F09"
+        ]
+      },
+      {
+        "item": "意欲の低下が始まった時期と、治療の経過との関係",
+        "status": "to_confirm",
+        "factIds": []
+      }
+    ],
+    "differentials": [
+      {
+        "item": "陰性症状",
+        "status": "to_confirm",
+        "factIds": [
+          "F02",
+          "F04"
+        ]
+      },
+      {
+        "item": "抑うつ（統合失調症の後の抑うつを含む）",
+        "status": "to_confirm",
+        "factIds": [
+          "F05"
+        ]
+      },
+      {
+        "item": "薬の副作用（鎮静・錐体外路症状）",
+        "status": "observed",
+        "factIds": [
+          "F06"
+        ]
+      },
+      {
+        "item": "身体の要因（代謝・内分泌・睡眠の問題）",
+        "status": "to_confirm",
+        "factIds": [
+          "F07"
+        ]
+      }
+    ],
+    "safety": [
+      {
+        "item": "「生きていても仕方がない」という言葉と、希死念慮の経過",
+        "status": "observed",
+        "factIds": [
+          "F05"
+        ]
+      },
+      {
+        "item": "体重増加と血糖の高さ、喫煙による身体の危険",
+        "status": "observed",
+        "factIds": [
+          "F07",
+          "F08"
+        ]
+      },
+      {
+        "item": "薬を飲まなくなった後の再燃の既往",
+        "status": "observed",
+        "factIds": [
+          "F09"
+        ]
+      }
+    ]
+  },
+  "lenses": [
+    {
+      "id": "lens-c05-antipsychotic",
+      "layer": "L1_body_pharma",
+      "discipline": "精神医学・臨床ガイドライン",
+      "evidenceLevel": "L1_GUIDELINE_RCT",
+      "summary": "統合失調症では、再発を防ぐための抗精神病薬の治療が、ガイドラインで治療の柱とされる。一方で、日中の眠気や、じっとしていられない感じ（F06）は、意欲の低下に見える状態を作ることがある。症状と副作用の切り分けが論点になる（F02・F09）。",
+      "sourceIds": [
+        "src-jsnp-schizophrenia-2022",
+        "src-nice-cg178"
+      ],
+      "groundedFactIds": [
+        "F02",
+        "F06",
+        "F09"
+      ],
+      "falsificationCheck": "副作用の評価と対応の後も意欲の低下が変わらないなら、副作用は主因ではない。",
+      "nextQuestion": "眠気や、じっとしていられない感じは、一日のうちいつ強くなりますか。",
+      "doNotOverclaim": "ガイドラインは群の平均に基づく。薬の種類や量の判断は、主治医が行う。",
+      "animationIds": [
+        "anim-med-vs-function"
+      ]
+    },
+    {
+      "id": "lens-c05-metabolic",
+      "layer": "L1_body_pharma",
+      "discipline": "身体医学・臨床ガイドライン",
+      "evidenceLevel": "L1_GUIDELINE_RCT",
+      "summary": "抗精神病薬の治療を受けている人では、体重と血糖・脂質の定期的な確認が、ガイドラインで求められている。体重増加と血糖の高さ（F07）、喫煙（F08）は、意欲の問題とは別に、身体の健康の問題として扱う。",
+      "sourceIds": [
+        "src-nice-cg178"
+      ],
+      "groundedFactIds": [
+        "F07",
+        "F08"
+      ],
+      "falsificationCheck": "身体の評価で代謝の問題が軽いと分かれば、身体の層の優先度は下がる。",
+      "nextQuestion": "最近の健康診断の結果を、内科の医師と一緒に見ましたか。",
+      "doNotOverclaim": "身体の健康の問題を、本人の生活習慣の努力不足として扱わない。"
+    },
+    {
+      "id": "lens-c05-cognition",
+      "layer": "L2_learning_cognition",
+      "discipline": "認知機能の研究",
+      "evidenceLevel": "L2_OBSERVATIONAL_BASIC",
+      "summary": "統合失調症では、注意・記憶・実行機能などの認知機能の低下が、陽性症状より強く、日常生活の困難と関連することが知られている。段取りや同時進行の苦手さ（F11）は、「何もしない」（F01）の背景にある可能性がある。",
+      "sourceIds": [
+        "src-green-1996",
+        "src-harvey-strassnig-2012"
+      ],
+      "groundedFactIds": [
+        "F01",
+        "F11"
+      ],
+      "falsificationCheck": "手順を小さく分けて示しても行動の始まりが変わらないなら、認知機能だけでは説明できない。",
+      "nextQuestion": "やることを紙に一つずつ書いておくと、始めやすくなりますか。",
+      "doNotOverclaim": "研究は群の関連を示すもので、この人の認知機能を測ったものではない。",
+      "animationIds": [
+        "anim-friction-energy"
+      ]
+    },
+    {
+      "id": "lens-c05-effort",
+      "layer": "L3_decision_friction",
+      "discipline": "行動変容の枠組み・陰性症状の研究",
+      "evidenceLevel": "L3_WORKING_HYPOTHESIS",
+      "summary": "行動には、能力・機会・動機の三つがそろう必要がある（COM-B）。この症例では、動機の低下（陰性症状）だけでなく、能力（段取りの苦手さ・F11）と機会（地域の場に行ったことがない・F12）も欠けている。始めるための手間（摩擦）を下げる工夫が、動機より先に効くかもしれない（F02）。",
+      "sourceIds": [
+        "src-michie-2011-bcw",
+        "src-kirkpatrick-2006"
+      ],
+      "groundedFactIds": [
+        "F02",
+        "F11",
+        "F12"
+      ],
+      "falsificationCheck": "手間を下げても行動が始まらないなら、摩擦ではなく、動機の低下が主因である。",
+      "nextQuestion": "地域の活動の場に、一度だけ一緒に行く人がいたら、行ってみたいですか。",
+      "doNotOverclaim": "COM-B は介入を考えるための枠で、行動が始まらない原因を証明するものではない。",
+      "competingHypothesis": "行動が始まらないのは摩擦の問題ではなく、抑うつによる無価値感（F05）のためである。"
+    },
+    {
+      "id": "lens-c05-loss-family",
+      "layer": "L4_relation_psychodynamic",
+      "discipline": "精神力動・家族の視点",
+      "evidenceLevel": "L4_INTERPRETIVE_FRAME",
+      "summary": "20 代前半の発症（F09）は、仕事や友人関係など、同じ年代の人が手にしていく機会の喪失を伴った。「生きていても仕方がない」（F05）には、その喪失への悲嘆が含まれているかもしれない。母親の心配（F01）と本人の動かなさが、互いを強め合っている可能性もある。",
+      "sourceIds": [
+        "src-gabbard-2014"
+      ],
+      "groundedFactIds": [
+        "F01",
+        "F05",
+        "F09"
+      ],
+      "falsificationCheck": "喪失について話しても気持ちが動かず、悲嘆の語りが出てこないなら、この読みは当てはまらない。",
+      "nextQuestion": "発症する前に、思い描いていた将来はどんなものでしたか。",
+      "doNotOverclaim": "家族の関わりを、病気の原因として扱わない。",
+      "competingHypothesis": "「生きていても仕方がない」は喪失の悲嘆ではなく、陰性症状に伴う感情の平板化の表れである（F04）。"
+    },
+    {
+      "id": "lens-c05-community",
+      "layer": "L5_evolution_ecology",
+      "discipline": "社会精神医学・地域の資源",
+      "evidenceLevel": "L2_OBSERVATIONAL_BASIC",
+      "summary": "人は集団の中で役割を持つことで、活動と健康を保ってきた。仕事も友人もない状態（F10）は、活動の機会そのものが乏しい環境である。地域の活動の場（F12）や就労の支援は、症状とは別に、環境の側から働きかける入口になる。",
+      "sourceIds": [
+        "src-nice-cg178",
+        "src-harvey-strassnig-2012"
+      ],
+      "groundedFactIds": [
+        "F10",
+        "F12"
+      ],
+      "falsificationCheck": "活動の場に通い始めても生活の広がりが変わらないなら、環境の乏しさは主因ではない。",
+      "nextQuestion": "家の外で、少しでも居心地のよい場所はありますか。",
+      "doNotOverclaim": "環境への働きかけは、症状や副作用の評価の代わりにはならない。"
+    }
+  ],
+  "forbiddenLeaps": [
+    "意欲の低下を、本人の怠けや家族の甘やかしとして説明する。",
+    "陽性症状がないことだけを見て、治療が終わったと考える。",
+    "副作用の評価を省いて、意欲の低下を陰性症状と決めつける。"
+  ],
+  "selfCheck": {
+    "ruleOutOptions": [
+      {
+        "id": "check-c05-depression",
+        "label": "抑うつと、希死念慮の経過"
+      },
+      {
+        "id": "check-c05-side-effects",
+        "label": "薬の副作用（鎮静・じっとしていられない感じ）"
+      },
+      {
+        "id": "check-c05-metabolic",
+        "label": "体重・血糖・脂質の状態"
+      },
+      {
+        "id": "check-c05-smoking",
+        "label": "喫煙と身体の健康"
+      },
+      {
+        "id": "check-c05-relapse",
+        "label": "再燃の兆し（幻聴や妄想の再出現）"
+      },
+      {
+        "id": "check-c05-cognition",
+        "label": "認知機能（段取り・注意）の評価"
+      },
+      {
+        "id": "check-c05-family",
+        "label": "母親の負担と支援"
+      }
+    ]
+  },
+  "conference": {
+    "topics": [
+      {
+        "id": "topic-c05-amotivation",
+        "kind": "debate",
+        "question": "「何もしない」状態は、何によって続いているのか。",
+        "fixedDebate": {
+          "turns": [
+            {
+              "perspective": "symptom_pharma",
+              "statement": "意欲の低下（F02）は、陰性症状・抑うつ・薬の副作用（F06）のどれでも起こりうる。まず副作用と抑うつを評価し、残る部分を陰性症状として見る。",
+              "factIds": [
+                "F02",
+                "F06"
+              ],
+              "evidenceLevel": "L1_GUIDELINE_RCT",
+              "falsificationCheck": "副作用と抑うつへの対応の後も変化がなければ、陰性症状の比重が大きい。"
+            },
+            {
+              "perspective": "behavior_economics",
+              "statement": "段取りの苦手さ（F11）があると、行動を始める手間（摩擦）が大きくなる。手間を下げると行動が始まるかを、小さく試すことができる。",
+              "factIds": [
+                "F11"
+              ],
+              "evidenceLevel": "L3_WORKING_HYPOTHESIS",
+              "falsificationCheck": "手間を下げても始まらないなら、摩擦の説明は弱まる。"
+            },
+            {
+              "perspective": "dynamic_development",
+              "statement": "発症による機会の喪失（F09）と、母親の心配（F01）が重なり、本人が動かないことで、かえって関係が保たれているのかもしれない。",
+              "factIds": [
+                "F01",
+                "F09"
+              ],
+              "evidenceLevel": "L4_INTERPRETIVE_FRAME",
+              "falsificationCheck": "母親が関わり方を変えても本人の様子が変わらないなら、この読みは弱まる。"
+            },
+            {
+              "perspective": "evolution_health",
+              "statement": "役割と活動の機会がない環境（F10・F12）では、誰でも動きが少なくなる。環境の側の入口を増やすことが先になる。",
+              "factIds": [
+                "F10",
+                "F12"
+              ],
+              "evidenceLevel": "L2_OBSERVATIONAL_BASIC",
+              "falsificationCheck": "機会が増えても活動が広がらないなら、環境の説明は弱まる。"
+            }
+          ],
+          "tensions": [
+            "副作用の評価を先にするか、環境への働きかけを並行して進めるか。",
+            "母親の心配を、支えとして生かすか、負担として軽くするか。"
+          ],
+          "nextQuestions": [
+            "意欲の低下が強くなったのは、いつからか。",
+            "本人が少しでも楽しめることは何か。"
+          ]
+        }
+      },
+      {
+        "id": "topic-c05-deepen",
+        "kind": "deepen",
+        "question": "身体の健康の問題を、精神科の診療の中でどう扱うのか。",
+        "fixedDebate": {
+          "turns": [
+            {
+              "perspective": "symptom_pharma",
+              "statement": "体重増加と血糖の高さ（F07）は、抗精神病薬の治療を受けている人で定期的な確認が求められている項目である。内科と情報を共有する。",
+              "factIds": [
+                "F07"
+              ],
+              "evidenceLevel": "L1_GUIDELINE_RCT",
+              "falsificationCheck": "身体の評価で代謝の問題が軽いと分かれば、優先度は下がる。"
+            },
+            {
+              "perspective": "behavior_economics",
+              "statement": "喫煙（F08）は、すぐに得られる落ち着きが、遠い健康の損失より重く感じられる行動として読める。禁煙の支援は、本人の動機を急がせずに進める。",
+              "factIds": [
+                "F08"
+              ],
+              "evidenceLevel": "L3_WORKING_HYPOTHESIS",
+              "falsificationCheck": "喫煙の意味を話し合っても本数が変わらないなら、別の理由がある。"
+            },
+            {
+              "perspective": "evolution_health",
+              "statement": "活動の少ない生活（F10）は、体重の増加にも関わる。地域の場（F12）は、心と体の両方の入口になる。",
+              "factIds": [
+                "F10",
+                "F12"
+              ],
+              "evidenceLevel": "L2_OBSERVATIONAL_BASIC",
+              "falsificationCheck": "活動が増えても体の指標が変わらないなら、ほかの要因の比重が大きい。"
+            }
+          ],
+          "tensions": [
+            "身体の問題を、精神科と内科のどちらが主に扱うか。"
+          ],
+          "nextQuestions": [
+            "本人は、体重や血糖について、どう考えているか。"
+          ]
+        }
+      }
+    ]
+  },
+  "interventionMap": [
+    {
+      "layer": "baseline_clinical",
+      "priority": 1,
+      "ruleOutFirst": [
+        "抑うつと希死念慮",
+        "薬の副作用",
+        "代謝の状態"
+      ],
+      "patientModuleIds": [
+        "mod-med-consult"
+      ],
+      "sisterAppIds": [
+        "mi-practice"
+      ],
+      "reviseWhen": "副作用や抑うつが見つかったときは、ほかの層より先に主治医と扱う。"
+    },
+    {
+      "layer": "L1_body_pharma",
+      "priority": 2,
+      "ruleOutFirst": [
+        "健康診断の結果"
+      ],
+      "patientModuleIds": [
+        "mod-consult-physical-check"
+      ],
+      "sisterAppIds": [
+        "sleep-atelier"
+      ],
+      "reviseWhen": "身体の評価が進まないときは、内科との連絡の流れを見直す。"
+    },
+    {
+      "layer": "L2_learning_cognition",
+      "priority": 3,
+      "ruleOutFirst": [
+        "認知機能の評価"
+      ],
+      "patientModuleIds": [
+        "mod-short-visit",
+        "mod-reschedule"
+      ],
+      "sisterAppIds": [],
+      "reviseWhen": "小さな外出の練習で負担が大きいときは、段階を戻す。"
+    },
+    {
+      "layer": "L5_evolution_ecology",
+      "priority": 3,
+      "ruleOutFirst": [
+        "地域の場の情報"
+      ],
+      "patientModuleIds": [
+        "mod-company"
+      ],
+      "sisterAppIds": [],
+      "reviseWhen": "一緒に行く人がいないときは、支援者との同行を検討する。"
+    }
+  ],
+  "reviewStatus": {
+    "medicalReview": "NOT_RUN",
+    "readerCheck": "NOT_RUN"
+  }
+}

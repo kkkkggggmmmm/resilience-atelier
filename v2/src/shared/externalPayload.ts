@@ -7,6 +7,7 @@ import { SYNTHETIC_CASE_IDS, type SyntheticCaseId } from "../clinician/model/typ
 import { isBlank, isRecord } from "./guards.ts";
 import { issue, type OntologyIssue } from "./issues.ts";
 import { err, ok, type Result } from "./result.ts";
+import { countCharacters } from "./text.ts";
 import { findPersonalResourceMarkers, MODULE_ID_PATTERN } from "./validators.ts";
 
 /** 当事者が送信前に確認した 1 文の上限（字数）。 */
@@ -25,7 +26,7 @@ const ALLOWED_KEYS = {
 } as const;
 
 const isOneLine = (value: unknown, max: number): value is string =>
-  typeof value === "string" && !isBlank(value) && value.length <= max && !/[\r\n]/u.test(value);
+  typeof value === "string" && !isBlank(value) && countCharacters(value) <= max && !/[\r\n]/u.test(value);
 
 const isCaseId = (value: unknown): value is SyntheticCaseId => (SYNTHETIC_CASE_IDS as readonly unknown[]).includes(value);
 

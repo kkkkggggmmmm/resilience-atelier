@@ -97,6 +97,17 @@ describe("the theme structure", () => {
     expect(Math.max(r ?? 0, g ?? 0, b ?? 0) - Math.min(r ?? 0, g ?? 0, b ?? 0)).toBeLessThanOrEqual(4);
     expect(luminance(paper)).toBeGreaterThan(0.95);
   });
+
+  it("keeps index.html, manifest.webmanifest and icon.svg aligned with the current palette (no legacy pine-green or cream)", () => {
+    const manifest = readFileSync(new URL("../public/manifest.webmanifest", import.meta.url), "utf8");
+    const iconSvg = readFileSync(new URL("../public/icons/icon.svg", import.meta.url), "utf8");
+    for (const text of [indexHtml, manifest, iconSvg]) {
+      expect(text.toLowerCase()).not.toContain("#1d5244");
+      expect(text.toLowerCase()).not.toContain("#f6f3eb");
+    }
+    expect(indexHtml).toMatch(/name="theme-color"[^>]*prefers-color-scheme:\s*light/u);
+    expect(indexHtml).toMatch(/name="theme-color"[^>]*prefers-color-scheme:\s*dark/u);
+  });
 });
 
 describe("type and lettering", () => {

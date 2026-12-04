@@ -159,6 +159,17 @@ describe("支援先 (support)", () => {
     fireEvent.click(screen.getByRole("button", { name: "この画面を印刷する" }));
     expect(screen.getByRole("status").textContent).toContain("紙に書き写して");
   });
+
+  it("explains manual dialing for # short-code lines such as #7119 and updates document.title on navigation", () => {
+    render(<App />);
+    expect(document.title).toContain("当事者向け");
+    tap("医療者・支援者向け");
+    expect(document.title).toContain("医療者・支援者向け");
+    tap("支援先");
+    expect(document.title).toContain("支援先");
+    const region7119 = screen.getByRole("region", { name: "救急車を呼ぶか迷うとき" });
+    expect(region7119.textContent).toContain("電話アプリで");
+  });
 });
 
 describe("how 支援先 is laid out", () => {

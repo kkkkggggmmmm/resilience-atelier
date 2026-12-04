@@ -1,0 +1,55 @@
+name: v2-ci
+
+on:
+  pull_request:
+    paths:
+      - "v2/**"
+      - "spec/**"
+      - "tasks/**"
+      - ".github/workflows/v2-ci.yml"
+  push:
+    branches:
+      - main
+
+jobs:
+  verify-v2:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: "v2/.nvmrc"
+          cache: "npm"
+          cache-dependency-path: "v2/package-lock.json"
+
+      - name: Install dependencies
+        run: npm --prefix v2 ci
+
+      - name: Typecheck
+        run: npm --prefix v2 run typecheck
+
+      - name: Lint (zero warnings)
+        run: npm --prefix v2 run lint
+
+      - name: Validate ontology & clinician content
+        run: npm --prefix v2 run validate:all
+
+      - name: Unit, boundary, and gateway tests
+        run: npm --prefix v2 run test
+
+      - name: Production build
+        run: npm --prefix v2 run build
+
+      - name: Verify public showcase files untouched on v2 PRs
+        if: github.event_name == 'pull_request' && startsWith(github.head_ref, 'v2/')
+        run: |
+          DIFF="$(git diff "origin/${{ github.base_ref }}...HEAD" -- public/ vercel.json README.md)"
+          if [ -n "$DIFF" ]; then
+            echo "::error::Protected showcase files (public/, vercel.json, README.md) must not be modified on v2/ branches."
+            exit 1
+          fi
