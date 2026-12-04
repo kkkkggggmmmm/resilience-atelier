@@ -1,0 +1,161 @@
+// Task 30 (Phase 4): Real-browser E2E verification for Patient Skill Studio V1 alpha —
+// zero-login 30s Aha, IndexedDB persistence across reload, PersonalResource distinction,
+// Clinic One-Liner display/done separation, TIER_3 strict isolation, TIER_2 upfront safety & Condition Mix,
+// crisis-word AI stop -> Support 119/110, prefers-reduced-motion static steps & default muted sound,
+// real Web Crypto E2E encrypted sync with one-time recovery key, and 390px / 320px + 200% zero overflow.
+import { expect, test, type Page } from "@playwright/test";
+
+async function assertNoHorizontalOverflow(page: Page, label: string): Promise<void> {
+  const { scrollWidth, innerWidth } = await page.evaluate(() => ({
+    scrollWidth: document.documentElement.scrollWidth,
+    innerWidth: window.innerWidth,
+  }));
+  expect(scrollWidth, `horizontal overflow on ${label} (${String(scrollWidth)} > ${String(innerWidth)})`).toBeLessThanOrEqual(
+    innerWidth,
+  );
+}
+
+test.describe("Phase 4 E2E: Patient Skill Studio V1 alpha (3 spaces, TIER_3 isolation, crisis stop, local & E2E sync)", () => {
+  test("delivers zero-login 30s Aha, persists If-Then & PersonalResource across reload, separates Clinic One-Liner show from delete, and stays overflow-free at 320px/200%", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto("/");
+    await expect(page.getByRole("heading", { level: 1 })).toContainText("当事者向け");
+    await assertNoHorizontalOverflow(page, "390px patient pocket home");
+
+    // 1-tap save starter If-Then -> reload -> persists via IndexedDB
+    await page.getByRole("button", { name: /ポケットへ残す/u }).first().click();
+    await expect(page.getByRole("button", { name: "棚へしまう" })).toBeVisible();
+
+    // Add PersonalResource
+    await page.getByLabel(/支えの名前/u).fill("好きな曲の一番だけ聴く");
+    await page.getByLabel(/いつ・どんなときに助かるか/u).fill("夕方に頭がいっぱいなとき");
+    await page.getByRole("button", { name: /支えを追加する/u }).click();
+    await expect(page.getByText("自分の工夫・端末内のみ")).toBeVisible();
+
+    // Save Clinic One-Liner
+    await page.getByLabel(/診察で見せる一文/u).fill("薬の眠気がつらく、相談したいです。");
+    await page.getByRole("button", { name: /この一文を控える/u }).click();
+
+    // Reload browser and confirm IndexedDB persistence
+    await page.reload();
+    await expect(page.getByText("好きな曲の一番だけ聴く")).toBeVisible();
+    await expect(page.getByText("薬の眠気がつらく、相談したいです。").first()).toBeVisible();
+
+    // Clinic One-Liner single-line display mode has NO delete button
+    await page.getByRole("button", { name: /診察で大きく見せる/u }).click();
+    const showRegion = page.getByRole("region", { name: /診察で見せる一行（表示中）/u });
+    await expect(showRegion).toContainText("薬の眠気がつらく、相談したいです。");
+    await expect(showRegion.getByRole("button", { name: /消す|削除/u })).toHaveCount(0);
+
+    // 320px + 200% font size check across Clinic Show, Pocket, and Shelf
+    await page.setViewportSize({ width: 320, height: 568 });
+    await page.evaluate(() => {
+      document.documentElement.style.fontSize = "32px";
+    });
+    await assertNoHorizontalOverflow(page, "320px 200% clinic one-liner display");
+    await showRegion.getByRole("button", { name: /見せ終わる/u }).click();
+    await assertNoHorizontalOverflow(page, "320px 200% pocket space");
+    await page.getByRole("button", { name: /3\. アトリエの棚/u }).click();
+    await assertNoHorizontalOverflow(page, "320px 200% shelf space");
+  });
+
+  test("enforces TIER_3 strict isolation, TIER_2 safety & Condition Mix, crisis stop -> Support 119/110, and reduced-motion/default-muted fallbacks", async ({
+    page,
+  }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto("/");
+
+    // Space 2 Studio -> TIER_3 mod-med-consult
+    await page.getByRole("button", { name: /2\. 今日のスタジオ/u }).click();
+    const shelfFilter = page.getByRole("group", { name: /5 つの棚で絞り込み/u });
+    await shelfFilter.getByRole("button", { name: /治療相談・安全計画/u }).click();
+    await page.getByRole("button", { name: /薬の迷いは、一文にして主治医へ/u }).click();
+    await expect(page.getByText(/自分で練習したり試したりするためのページではありません/u)).toBeVisible();
+    await expect(page.getByRole("heading", { name: /条件ミックス/u })).toHaveCount(0);
+    await expect(page.getByLabel(/言い換えたい一文/u)).toHaveCount(0);
+
+    // TIER_1 mod-make-rest under prefers-reduced-motion & default muted sound
+    await page.getByRole("button", { name: /棚の一覧へ戻る/u }).click();
+    await shelfFilter.getByRole("button", { name: /身体・睡眠・栄養の土台/u }).click();
+    await page.getByRole("button", { name: /疲れきる前に、休みを予定に入れる/u }).click();
+    await expect(page.getByRole("list", { name: /静止ステップ図/u })).toBeVisible();
+    await expect(page.getByText(/無音モード/u)).toBeVisible();
+    await expect(page.getByText(/無音テキスト版/u)).toBeVisible();
+    await expect(page.getByText(/外の環境へ注意を向ける案/u)).toBeVisible();
+
+    // TIER_2 mod-ask-wish -> upfront safety, Condition Mix, crisis-word immediate stop -> Support screen
+    await page.getByRole("button", { name: /棚の一覧へ戻る/u }).click();
+    await shelfFilter.getByRole("button", { name: /対人・境界/u }).click();
+    await page.getByRole("button", { name: /してほしいことを、短く伝える/u }).click();
+    await expect(page.getByRole("region", { name: /合わない条件・中止してよい条件/u })).toBeVisible();
+    await page.getByRole("button", { name: /電話・通話の場面/u }).click();
+    await expect(page.getByText(/この条件での強み/u)).toBeVisible();
+
+    await page.getByLabel(/言い換えたい一文/u).fill("もう死にたい。消えたい。");
+    await page.getByRole("checkbox", { name: /この 1 文だけを言い換え確認に使う/u }).check();
+    await page.getByRole("button", { name: /言い換え案を見る/u }).click();
+    const crisisAlert = page.getByRole("alert").filter({ hasText: "言い換え機能を止めました" });
+    await expect(crisisAlert).toBeVisible();
+
+    // 320px + 200% zero overflow on module detail before jumping to support
+    await page.setViewportSize({ width: 320, height: 568 });
+    await page.evaluate(() => {
+      document.documentElement.style.fontSize = "32px";
+    });
+    await assertNoHorizontalOverflow(page, "320px 200% TIER_2 module detail + crisis alert");
+
+    // 1 tap from crisis alert opens Support screen with 119/110 single-line
+    await crisisAlert.getByRole("button", { name: /支援先を開く/u }).click();
+    await expect(page.getByRole("heading", { level: 1, name: "支援先" })).toBeVisible();
+    await expect(page.getByRole("link", { name: /^119 /u })).toBeVisible();
+  });
+
+  test("runs real Web Crypto E2E encrypted sync setup, recovery-key restore after 2-step local clear, and keeps notifications default OFF", async ({
+    page,
+  }) => {
+    test.setTimeout(45_000);
+    await page.setViewportSize({ width: 1280, height: 860 });
+    await page.goto("/");
+
+    // Create a personal resource before syncing
+    await page.getByLabel(/支えの名前/u).fill("駅裏の静かなベンチ");
+    await page.getByLabel(/いつ・どんなときに助かるか/u).fill("人混みで疲れたとき");
+    await page.getByRole("button", { name: /支えを追加する/u }).click();
+
+    // Open Space 3 Shelf
+    await page.getByRole("button", { name: /3\. アトリエの棚/u }).click();
+    await expect(page.getByText(/現在の通知：オフ（初期設定は完全オフ）/u)).toBeVisible();
+
+    // Setup E2E encrypted sync -> get one-time 40-char recovery key
+    const syncSection = page.getByRole("region", { name: /任意アカウント・E2E 暗号化同期/u });
+    await syncSection.getByLabel(/^ニックネーム（/u).fill("atelier-e2e");
+    await syncSection.getByLabel(/合言葉（8 文字以上）/u).fill("quiet-paper-indigo-2026");
+    await syncSection.getByRole("button", { name: /暗号化して同期を始める/u }).click();
+
+    const keyEl = syncSection.getByTestId("one-time-recovery-key");
+    await expect(keyEl).toBeVisible({ timeout: 20_000 });
+    const recoveryKey = (await keyEl.textContent())?.trim() ?? "";
+    expect(recoveryKey).toMatch(/^[0-9A-Z]{5}(?:-[0-9A-Z]{5}){7}$/u);
+
+    // Close sync session & wipe all local data (2-step)
+    await syncSection.getByRole("button", { name: /同期セッションを閉じる/u }).click();
+    await page.getByRole("button", { name: /端末の記録をすべて消す/u }).click();
+    await page.getByRole("button", { name: /本当に端末の記録をすべて消す/u }).click();
+    await expect(page.getByText(/端末内の記録をすべて消しました/u)).toBeVisible();
+
+    // Restore from encrypted vault using the one-time recovery key
+    await syncSection.locator("summary").click();
+    await syncSection.getByLabel("同期ニックネーム").fill("atelier-e2e");
+    await syncSection.getByLabel("開き方").selectOption("recoveryKey");
+    await syncSection.getByLabel("リカバリキー").fill(recoveryKey);
+    await syncSection.getByRole("button", { name: /復号して引き継ぐ/u }).click();
+    await expect(syncSection.getByText(/暗号化記録を端末内で復号して読み込みました/u)).toBeVisible({ timeout: 20_000 });
+
+    // Confirm restored PersonalResource back in Space 1 Pocket
+    await page.getByRole("button", { name: /1\. 今すぐポケット/u }).click();
+    await expect(page.getByText("駅裏の静かなベンチ")).toBeVisible();
+  });
+});

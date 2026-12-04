@@ -230,9 +230,9 @@ describe("the ontology placeholder", () => {
     expect(text).toContain("治療相談・安全計画相談の準備 4 件");
   });
 
-  it("marks the home screens as in preparation with a label, not in the heading's words", () => {
+  it("marks the patient home screen stage with a status chip label, not in the heading's words", () => {
     render(<App />);
-    expect(mainHeading().textContent).toBe("当事者向け準備中");
-    expect(within(mainHeading()).getByText("準備中")).toBeDefined();
+    expect(mainHeading().textContent).toBe("当事者向けV1 α");
+    expect(within(mainHeading()).getByText("V1 α")).toBeDefined();
   });
 });

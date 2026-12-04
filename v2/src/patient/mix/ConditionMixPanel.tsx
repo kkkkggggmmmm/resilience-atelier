@@ -1,0 +1,93 @@
+/**
+ * 条件ミックス遊びパネル（spec/SPEC-patient-skill-studio.md 第 3 節 統合要素 B）。
+ * - TIER_1・TIER_2 のみで表示し、TIER_3 には一切描画しない。
+ * - 正誤採点・点数・減点を一切設けず、「この条件での強み／残る負担／別解／持ち帰り一文」を返す。
+ */
+import { useId, useState } from "react";
+import type { SharedModule } from "../../shared/ontology.ts";
+import { PATIENT_SCENARIOS } from "../patientData.ts";
+import { evaluateConditionMix } from "./conditionMix.ts";
+
+export interface ConditionMixPanelProps {
+  readonly module: SharedModule;
+  readonly introCopy: string;
+  readonly onRecordTriedMix: (moduleId: string, conditionId: string) => void;
+  readonly onSaveTakeaway: (ifCondition: string, thenAction: string, settingTag: string, sourceModuleId: string) => void;
+}
+
+export function ConditionMixPanel({ module, introCopy, onRecordTriedMix, onSaveTakeaway }: ConditionMixPanelProps) {
+  const headingId = useId();
+  const [selectedConditionId, setSelectedConditionId] = useState<string | undefined>(undefined);
+
+  if (module.riskTier === "TIER_3_CONSULT_SAFETY_ONLY" || !module.patientCopy.allowSelfPractice) {
+    return null;
+  }
+
+  const activeCondition = PATIENT_SCENARIOS.conditions.find((c) => c.id === selectedConditionId);
+  const outcome =
+    selectedConditionId === undefined ? undefined : evaluateConditionMix(module, selectedConditionId, PATIENT_SCENARIOS);
+
+  return (
+    <section className="media-card mix-panel" aria-labelledby={headingId}>
+      <div className="patient-card__head">
+        <span className="patient-chip">条件ミックス遊び（任意・採点なし）</span>
+      </div>
+      <h4 id={headingId}>条件ミックス：生活の条件を重ねて試す</h4>
+      <p className="patient-note">{introCopy}</p>
+
+      <div className="patient-chip-row" role="group" aria-label="生活の条件カード">
+        {PATIENT_SCENARIOS.conditions.map((cond) => {
+          const pressed = selectedConditionId === cond.id;
+          return (
+            <button
+              key={cond.id}
+              type="button"
+              className={pressed ? "patient-pill is-active" : "patient-pill"}
+              aria-pressed={pressed}
+              onClick={() => {
+                setSelectedConditionId(cond.id);
+                onRecordTriedMix(module.id, cond.id);
+              }}
+            >
+              {cond.label}
+            </button>
+          );
+        })}
+      </div>
+
+      {activeCondition !== undefined && outcome?.ok === true ? (
+        <div className="mix-result" aria-live="polite">
+          <p className="patient-note">条件：{activeCondition.label}（{activeCondition.detail}）</p>
+          <dl className="mix-result__grid">
+            <div>
+              <dt>この条件での強み</dt>
+              <dd>{outcome.value.strength}</dd>
+            </div>
+            <div>
+              <dt>残る負担</dt>
+              <dd>{outcome.value.remainingBurden}</dd>
+            </div>
+            <div>
+              <dt>別解（合わないとき）</dt>
+              <dd>{outcome.value.alternative}</dd>
+            </div>
+          </dl>
+          <div className="mix-takeaway">
+            <p>
+              <strong>持ち帰り案：</strong>もし「{outcome.value.takeawayIf}」なら、まず「{outcome.value.takeawayThen}」
+            </p>
+            <button
+              type="button"
+              className="patient-btn patient-btn--primary"
+              onClick={() => {
+                onSaveTakeaway(outcome.value.takeawayIf, outcome.value.takeawayThen, activeCondition.label, module.id);
+              }}
+            >
+              この条件の If-Then をポケットへ持ち帰る
+            </button>
+          </div>
+        </div>
+      ) : null}
+    </section>
+  );
+}

@@ -22,7 +22,7 @@ test.describe("Phase 2 E2E: responsive layout, 200% text, keyboard, reduced-moti
     await assertNoHorizontalOverflow(page, "390px patient home");
 
     // Support screen: 119 and 110 stay on 1 line
-    await page.getByRole("button", { name: "支援先" }).click();
+    await page.getByRole("button", { name: "支援先", exact: true }).click();
     await assertNoHorizontalOverflow(page, "390px support");
     for (const number of ["119", "110"]) {
       const link = page.getByRole("link", { name: new RegExp(`^${number} `, "u") });
@@ -72,7 +72,7 @@ test.describe("Phase 2 E2E: responsive layout, 200% text, keyboard, reduced-moti
     await page.getByRole("tab", { name: /第2層/u }).click();
     await page.getByRole("tabpanel").getByRole("button", { name: /模式図を開く/u }).click();
     await assertNoHorizontalOverflow(page, "320px 200% diagram");
-    await page.getByRole("button", { name: "支援先" }).click();
+    await page.getByRole("button", { name: "支援先", exact: true }).click();
     await assertNoHorizontalOverflow(page, "320px 200% support");
   });
 
@@ -105,7 +105,7 @@ test.describe("Phase 2 E2E: responsive layout, 200% text, keyboard, reduced-moti
     await page.goto("/");
 
     // Verify dark-mode print resets card background to white and ink to black on Support screen
-    await page.getByRole("button", { name: "支援先" }).click();
+    await page.getByRole("button", { name: "支援先", exact: true }).click();
     await page.emulateMedia({ media: "print", colorScheme: "dark", reducedMotion: "reduce" });
     const printColors = await page.evaluate(() => {
       const card = document.querySelector(".care-card--emergency");

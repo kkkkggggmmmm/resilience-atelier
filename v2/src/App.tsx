@@ -129,7 +129,12 @@ export function App() {
         ) : view === "clinician" ? (
           <ClinicianHome headingRef={headingRef} />
         ) : (
-          <PatientHome headingRef={headingRef} />
+          <PatientHome
+            headingRef={headingRef}
+            onOpenSupport={() => {
+              go("patient", "support");
+            }}
+          />
         )}
       </main>
     </div>
