@@ -1,0 +1,434 @@
+{
+  "version": "0.1.0",
+  "description": "SharedModule の初期シード（単一原本）。1 つの ID に医療者向け仕様（clinicianSpec）と当事者向けコピー（patientCopy）を対で持つ。現行 0.4.0 の 12 カード・4 教材・8 生活テーマの逆引きと、医療者版 V1 10 症例が参照する TIER_3 モジュールを含む。証拠水準は根拠台帳（sourceIds）との照合前の暫定値、当事者コピーは医学レビュー・読者確認とも未実施の草案（reviewStatus はすべて NOT_RUN）。",
+  "modules": [
+    {
+      "id": "mod-pause-reply",
+      "version": "0.1.0",
+      "riskTier": "TIER_1_SELF_SKILL",
+      "patientShelf": "relation_boundary",
+      "legacyThemes": ["relation_boundary", "emotion_attention"],
+      "legacyCardIds": ["pause"],
+      "clinicianSpec": {
+        "layers": ["L2_learning_cognition", "L4_relation_psychodynamic"],
+        "disciplines": ["認知行動療法", "弁証法的行動療法（対人関係スキル）"],
+        "evidenceLevel": "L3_WORKING_HYPOTHESIS",
+        "sourceIds": [],
+        "mechanismSummary": "即答を求められる場面で高まる情動と、その場しのぎの同意（回避的な応答）を、返答期限を添えた短い保留で区切り、確認の時間をつくる。保留は回避と区別し、関係を保つための一手として扱う。",
+        "falsificationCheck": "保留しても返答が先延ばしのまま回避が増える、または保留そのものが対人緊張を高める場合は仮説を見直す。次に確かめる一問：「保留したあと、実際に返事をした割合はどのくらいか」。",
+        "contraindications": ["安全確認や緊急対応など、即時の返答が必要な場面", "保留が返事の先延ばし（回避）として固定しているとき"]
+      },
+      "patientCopy": {
+        "headline": "返事は、確かめてからでいい",
+        "metaphor": "黄色信号で、いったん止まるような一呼吸。",
+        "whenUseful": "その場ですぐ答えを求められて、頭が真っ白になりそうなとき。",
+        "whenNotToUse": "安全の確認や急ぎの連絡など、すぐに答える必要があるとき。",
+        "alternatives": ["今は見送る", "いつもの返し方をそのまま使う", "信頼できる人に、返事の仕方を相談する"],
+        "oneLiners": ["確認して、午後にお返事します。", "少し考えてから、今日中にお返事します。"],
+        "allowSelfPractice": true
+      },
+      "sisterApps": [],
+      "reviewStatus": { "medicalReview": "NOT_RUN", "readerCheck": "NOT_RUN" }
+    },
+    {
+      "id": "mod-one-question",
+      "version": "0.1.0",
+      "riskTier": "TIER_1_SELF_SKILL",
+      "patientShelf": "relation_boundary",
+      "legacyThemes": ["relation_boundary", "environment_system"],
+      "legacyCardIds": ["one-question"],
+      "clinicianSpec": {
+        "layers": ["L2_learning_cognition", "L3_decision_friction"],
+        "disciplines": ["認知行動療法（問題解決技法）", "行動経済学（選択の負荷の軽減）"],
+        "evidenceLevel": "L3_WORKING_HYPOTHESIS",
+        "sourceIds": [],
+        "mechanismSummary": "不安が高い場面では聞きたいことが拡散し、どれも聞けずに終わりやすい。最優先の一問に絞ることで、作業記憶の負荷と、質問を始めるまでの摩擦を下げる。",
+        "falsificationCheck": "一問に絞っても質問できない、または絞ったことで重要な確認が抜け落ちる場合は見直す。次に確かめる一問：「絞った一問で、次にすることが決まったか」。",
+        "contraindications": ["体調の急変や危険など、複数の安全上の事柄を同時に伝える必要があるとき"]
+      },
+      "patientCopy": {
+        "headline": "聞きたいことは、まず一つに",
+        "whenUseful": "聞きたいことが多すぎて、結局なにも聞けずに終わりそうなとき。",
+        "whenNotToUse": "体調の急な変化や危険など、いくつも伝えなければならないことがあるとき。",
+        "alternatives": ["今は見送る", "メモを渡して読んでもらう", "付き添いの人に代わりに聞いてもらう"],
+        "oneLiners": ["一つだけ確認させてください。", "今日いちばん聞きたいのは、このことです。"],
+        "allowSelfPractice": true
+      },
+      "sisterApps": [],
+      "reviewStatus": { "medicalReview": "NOT_RUN", "readerCheck": "NOT_RUN" }
+    },
+    {
+      "id": "mod-ask-line",
+      "version": "0.1.0",
+      "riskTier": "TIER_1_SELF_SKILL",
+      "patientShelf": "relation_boundary",
+      "legacyThemes": ["relation_boundary", "environment_system"],
+      "legacyCardIds": ["ask-line"],
+      "clinicianSpec": {
+        "layers": ["L2_learning_cognition", "L4_relation_psychodynamic"],
+        "disciplines": ["アサーション・トレーニング", "社会生活技能訓練（SST）"],
+        "evidenceLevel": "L3_WORKING_HYPOTHESIS",
+        "sourceIds": [],
+        "mechanismSummary": "頼みごとを切り出す前の予期不安と言葉探しの負荷を、前もって用意した短い一文で下げる。言い出す摩擦が下がると、助けを求める行動が起きやすくなる。",
+        "falsificationCheck": "一文を用意しても言い出せない、または言ったあとの自己批判が強まる場合は見直す。次に確かめる一問：「一文を使った場面で、相手の反応は予想と比べてどうだったか」。",
+        "contraindications": ["相手から威圧や暴力を受けている関係（安全の確保と外部への相談を優先する）"]
+      },
+      "patientCopy": {
+        "headline": "頼みたいことを、一行にしておく",
+        "whenUseful": "頼みたいことがあるのに、どう切り出せばいいか迷って言い出せないとき。",
+        "whenNotToUse": "相手が怖い、責められ続けているなど、頼む前に自分の安全を守る必要があるとき。",
+        "alternatives": ["今は見送る", "メールや文字で伝える", "信頼できる人に間に入ってもらう"],
+        "oneLiners": ["一つお願いしてもいいですか。", "手が回らないので、この部分だけ手伝ってもらえますか。"],
+        "allowSelfPractice": true
+      },
+      "sisterApps": [],
+      "reviewStatus": { "medicalReview": "NOT_RUN", "readerCheck": "NOT_RUN" }
+    },
+    {
+      "id": "mod-company",
+      "version": "0.1.0",
+      "riskTier": "TIER_1_SELF_SKILL",
+      "patientShelf": "relation_boundary",
+      "legacyThemes": ["relation_boundary", "joy_meaning"],
+      "legacyCardIds": ["company"],
+      "clinicianSpec": {
+        "layers": ["L4_relation_psychodynamic", "L5_evolution_ecology"],
+        "disciplines": ["社会的支援研究", "コミュニティ心理学"],
+        "evidenceLevel": "L2_OBSERVATIONAL_BASIC",
+        "sourceIds": [],
+        "mechanismSummary": "信頼できる人がそばにいることは、緊張場面での脅威の見積もりを和らげうる（社会的支援の緩衝仮説）。同行は、ひとりでは始めにくい用事を始めるための足場になる。",
+        "falsificationCheck": "同行があっても緊張が下がらない、または同行者への遠慮が新たな負担になる場合は見直す。次に確かめる一問：「一緒に行った日と一人の日で、終わったあとの疲れ方に違いはあったか」。",
+        "contraindications": ["同行者との関係そのものが、緊張や威圧の原因になっているとき"]
+      },
+      "patientCopy": {
+        "headline": "ひとりで行きにくい所は、誰かと一緒に",
+        "metaphor": "重い荷物を、二人で両端から持つように。",
+        "whenUseful": "ひとりだと足が向かない用事や場所があるとき。",
+        "whenNotToUse": "一緒に行く相手に気をつかいすぎて、かえって疲れてしまうとき。",
+        "alternatives": ["今は見送る", "電話やメッセージでつながったまま行く", "人の少ない時間帯にずらして行く"],
+        "oneLiners": ["今度の用事、入口まで一緒に来てもらえますか。"],
+        "allowSelfPractice": true
+      },
+      "sisterApps": [],
+      "reviewStatus": { "medicalReview": "NOT_RUN", "readerCheck": "NOT_RUN" }
+    },
+    {
+      "id": "mod-describe-facts",
+      "version": "0.1.0",
+      "riskTier": "TIER_1_SELF_SKILL",
+      "patientShelf": "mind_space",
+      "legacyThemes": ["emotion_attention", "self_view"],
+      "legacyCardIds": ["describe"],
+      "legacyMaterialIds": ["facts"],
+      "clinicianSpec": {
+        "layers": ["L2_learning_cognition"],
+        "disciplines": ["認知行動療法（事実と解釈の区別）", "マインドフルネス（記述のスキル）"],
+        "evidenceLevel": "L3_WORKING_HYPOTHESIS",
+        "sourceIds": [],
+        "mechanismSummary": "出来事・解釈・気分を分けて書き出すことで、解釈を事実として扱う傾向（感情的推論）に気づきやすくする。",
+        "falsificationCheck": "書き出しが反芻を強める、または自己批判の材料集めになる場合は見直す。次に確かめる一問：「書いたあと、次にとれる一手が一つでも見えたか」。",
+        "contraindications": ["思い出すこと自体が強い苦痛やフラッシュバックを呼ぶ出来事（専門家とのトラウマ治療の領域）", "書くほど考えが止まらなくなるとき"]
+      },
+      "patientCopy": {
+        "headline": "起きたことと、思ったことを分けて書く",
+        "metaphor": "カメラに写ることと、心の声を、別々のノートに。",
+        "whenUseful": "頭の中で同じ場面が何度もよみがえり、何が起きたのか分からなくなってきたとき。",
+        "whenNotToUse": "思い出すだけで強くつらくなる出来事のときや、書くほど考えが止まらなくなるとき。",
+        "alternatives": ["今は見送る", "体を動かすなど、外へ注意を向ける", "話を聞いてくれる人に、そのまま話す"],
+        "oneLiners": ["起きたこと：〇〇。思ったこと：〇〇。", "これは事実？　それとも、私の受け取り方？"],
+        "allowSelfPractice": true
+      },
+      "sisterApps": [],
+      "reviewStatus": { "medicalReview": "NOT_RUN", "readerCheck": "NOT_RUN" }
+    },
+    {
+      "id": "mod-compare-guess",
+      "version": "0.1.0",
+      "riskTier": "TIER_1_SELF_SKILL",
+      "patientShelf": "mind_space",
+      "legacyThemes": ["self_view", "avoidance_memory"],
+      "legacyCardIds": ["compare"],
+      "legacyMaterialIds": ["cost"],
+      "clinicianSpec": {
+        "layers": ["L2_learning_cognition", "L3_decision_friction"],
+        "disciplines": ["認知行動療法（行動実験）", "行動経済学（損失回避と見積もりの偏り）"],
+        "evidenceLevel": "L3_WORKING_HYPOTHESIS",
+        "sourceIds": [],
+        "mechanismSummary": "不安や落ち込みのもとでは、行動のしんどさ（コスト）を高く、得られるものを低く見積もりやすい。予想と実際を記録して比べ、見積もりの偏りを本人のデータで確かめる。",
+        "falsificationCheck": "実際のしんどさが予想どおり高い状態が続く場合は、見積もりの偏りではなく体調や環境の負担を疑い、基準軸（病相・身体）を確かめる。次に確かめる一問：「予想と実際の差は、どの場面で大きかったか」。",
+        "contraindications": ["抑うつが重く、行動そのものが大きな負担になっているとき（受診と休養を優先する）"]
+      },
+      "patientCopy": {
+        "headline": "やる前の予想と、やった後を比べてみる",
+        "whenUseful": "「どうせしんどい」と思って、手がつかないことがあるとき。",
+        "whenNotToUse": "体調がとても悪く、何かをすること自体が大きな負担になっているとき。",
+        "alternatives": ["今は見送る", "予想だけ書いて、やるのは別の日にする", "休むことを、その日の予定にする"],
+        "oneLiners": ["予想のしんどさ：10のうち〇。やってみたら：〇。"],
+        "allowSelfPractice": true
+      },
+      "sisterApps": [],
+      "reviewStatus": { "medicalReview": "NOT_RUN", "readerCheck": "NOT_RUN" }
+    },
+    {
+      "id": "mod-make-rest",
+      "version": "0.1.0",
+      "riskTier": "TIER_1_SELF_SKILL",
+      "patientShelf": "body_foundation",
+      "legacyThemes": ["body_capacity"],
+      "legacyCardIds": ["make-rest"],
+      "legacyMaterialIds": ["fit"],
+      "clinicianSpec": {
+        "layers": ["L1_body_pharma", "L3_decision_friction"],
+        "disciplines": ["睡眠医学（睡眠衛生）", "作業療法（エネルギー配分・ペーシング）"],
+        "evidenceLevel": "L2_OBSERVATIONAL_BASIC",
+        "sourceIds": [],
+        "mechanismSummary": "疲労が限界に達してから休むより、活動の合間の短い休息を先に予定へ入れるほうが、一日の余力を保ちやすい（ペーシング）。起床時刻をそろえることは概日リズムの安定に関わる。",
+        "falsificationCheck": "休息を入れても日中の強い眠気や疲労が続く場合は、睡眠時無呼吸・甲状腺機能・貧血・抑うつ等の身体・病相要因を確かめる（基準軸を優先）。次に確かめる一問：「休みを入れた日と入れない日で、夕方の余力は違ったか」。",
+        "contraindications": ["強い眠気、いびきや呼吸停止の指摘、急な体重変化など、身体の病気が疑われるとき", "双極症で、睡眠時間を大きく変えることが病相に影響しうるとき（主治医と相談する）"]
+      },
+      "patientCopy": {
+        "headline": "疲れきる前に、休みを予定に入れる",
+        "metaphor": "スマホの電池が赤くなる前に、こまめに充電するように。",
+        "whenUseful": "夕方になると力が残っていない日が続くとき。",
+        "whenNotToUse": "休んでも強い眠気やだるさが続くとき。体の不調が隠れていることがあるので、先に受診で相談する。",
+        "alternatives": ["今は見送る", "起きる時刻だけそろえてみる", "体調のことを主治医に相談する"],
+        "oneLiners": ["15時に10分、何もしない時間をとる。"],
+        "allowSelfPractice": true
+      },
+      "sisterApps": [
+        {
+          "appId": "sleep-atelier",
+          "displayName": "Sleep アトリエ",
+          "targetAudience": "both",
+          "topicSlug": "sleep-rhythm",
+          "boundaryNotice": "別の独立アプリを開きます。入力内容や個人記録は引き継がれません。"
+        }
+      ],
+      "reviewStatus": { "medicalReview": "NOT_RUN", "readerCheck": "NOT_RUN" }
+    },
+    {
+      "id": "mod-sound-seat",
+      "version": "0.1.0",
+      "riskTier": "TIER_1_SELF_SKILL",
+      "patientShelf": "body_foundation",
+      "legacyThemes": ["body_capacity", "environment_system"],
+      "legacyCardIds": ["sound-seat"],
+      "clinicianSpec": {
+        "layers": ["L1_body_pharma", "L5_evolution_ecology"],
+        "disciplines": ["作業療法（感覚調整）", "環境心理学"],
+        "evidenceLevel": "L2_OBSERVATIONAL_BASIC",
+        "sourceIds": [],
+        "mechanismSummary": "騒音・光・人の動線などの感覚負荷は、疲労と注意の消耗を強めうる。席の位置や耳栓などで刺激の量を調整し、作業や会話に使える余力を残す（合理的配慮の入口）。",
+        "falsificationCheck": "刺激を減らしても疲労や集中の困難が変わらない場合は、睡眠・抑うつ・身体要因など別の要因を確かめる。次に確かめる一問：「席や音を変えた日に、終わったあとの疲れはどう違ったか」。",
+        "contraindications": ["刺激を避けることで、生活の範囲が大きく狭まり続けているとき（専門家と相談する）"]
+      },
+      "patientCopy": {
+        "headline": "音や席を、自分に合わせて選ぶ",
+        "whenUseful": "周りの音や人の動きで、どっと疲れてしまうとき。",
+        "whenNotToUse": "刺激を避けるうちに、行ける場所がどんどん減ってきたと感じるとき。",
+        "alternatives": ["今は見送る", "短い時間だけ、その場所にいる", "配慮のことを、職場や学校の相談窓口に話す"],
+        "oneLiners": ["壁ぎわの席に座ってもいいですか。", "耳栓を使わせてください。"],
+        "allowSelfPractice": true
+      },
+      "sisterApps": [],
+      "reviewStatus": { "medicalReview": "NOT_RUN", "readerCheck": "NOT_RUN" }
+    },
+    {
+      "id": "mod-reschedule",
+      "version": "0.1.0",
+      "riskTier": "TIER_1_SELF_SKILL",
+      "patientShelf": "action_friction",
+      "legacyThemes": ["environment_system", "joy_meaning"],
+      "legacyCardIds": ["reschedule"],
+      "legacyMaterialIds": ["fit", "cost"],
+      "clinicianSpec": {
+        "layers": ["L3_decision_friction", "L5_evolution_ecology"],
+        "disciplines": ["行動経済学（摩擦の設計）", "作業療法（生活の組み立て）"],
+        "evidenceLevel": "L3_WORKING_HYPOTHESIS",
+        "sourceIds": [],
+        "mechanismSummary": "「全部やるか、やめるか」の二択では、中断が回避に転じやすい。日時・量・順番を組み替える選択肢を持つことで、0 か 100 かの間に実行できる一歩を残す。",
+        "falsificationCheck": "組み替えが延期の繰り返しになり、用事に一度も手がつかない場合は、回避や抑うつ・体調の評価に戻る。次に確かめる一問：「組み替えたあと、実際に手をつけた用事はあったか」。",
+        "contraindications": ["受診・服薬・申請の締切など、医療的・法的に重要な予定を先送りする目的で使うこと"]
+      },
+      "patientCopy": {
+        "headline": "やめる前に、組み替えてみる",
+        "metaphor": "パズルのピースを、置く場所を変えてはめ直すように。",
+        "whenUseful": "予定がこなせそうになく、全部取りやめたくなったとき。",
+        "whenNotToUse": "受診や薬、手続きの締切など、先送りすると困る予定のとき。",
+        "alternatives": ["今は見送る", "量を半分にして、同じ日に行う", "予定の組み方を、誰かと一緒に考える"],
+        "oneLiners": ["今日は難しいので、木曜の午前に変えてもらえますか。"],
+        "allowSelfPractice": true
+      },
+      "sisterApps": [],
+      "reviewStatus": { "medicalReview": "NOT_RUN", "readerCheck": "NOT_RUN" }
+    },
+    {
+      "id": "mod-ask-wish",
+      "version": "0.1.0",
+      "riskTier": "TIER_2_CONDITIONAL_SKILL",
+      "patientShelf": "relation_boundary",
+      "legacyThemes": ["relation_boundary", "self_view"],
+      "legacyCardIds": ["ask-wish"],
+      "clinicianSpec": {
+        "layers": ["L2_learning_cognition", "L4_relation_psychodynamic"],
+        "disciplines": ["アサーション・トレーニング", "弁証法的行動療法（対人関係の効果性）"],
+        "evidenceLevel": "L3_WORKING_HYPOTHESIS",
+        "sourceIds": [],
+        "mechanismSummary": "自分の希望を短く具体的に伝える練習は、我慢と爆発の両極の間に中間の選択肢をつくる。相手との力関係や安全によって結果が大きく変わるため、実施前の安全確認を前提とする。",
+        "falsificationCheck": "希望を伝えたあと関係の緊張や報復への不安が強まる場合は、スキル不足ではなく関係の安全性（威圧・搾取）を評価する。次に確かめる一問：「伝えたあと、相手との関係はどう変わったか」。",
+        "contraindications": ["相手から威圧・暴力・搾取を受けている関係", "希望を伝えることで、身の安全や生活が脅かされるおそれがあるとき"]
+      },
+      "patientCopy": {
+        "headline": "してほしいことを、短く伝える",
+        "whenUseful": "我慢を続けて限界になる前に、希望を伝えておきたいとき。",
+        "whenNotToUse": "相手が怖いとき、責められ続けているとき、伝えたら仕返しされそうなとき。まず自分の安全を守り、信頼できる人や相談窓口に話してください。",
+        "alternatives": ["今は見送る", "信頼できる人に間に入ってもらう", "支援先の相談窓口に話す"],
+        "oneLiners": ["〇〇してもらえると助かります。", "次からは、前の日までに教えてもらえますか。"],
+        "allowSelfPractice": true
+      },
+      "sisterApps": [],
+      "reviewStatus": { "medicalReview": "NOT_RUN", "readerCheck": "NOT_RUN" }
+    },
+    {
+      "id": "mod-short-visit",
+      "version": "0.1.0",
+      "riskTier": "TIER_2_CONDITIONAL_SKILL",
+      "patientShelf": "action_friction",
+      "legacyThemes": ["avoidance_memory", "joy_meaning"],
+      "legacyCardIds": ["short-visit"],
+      "clinicianSpec": {
+        "layers": ["L2_learning_cognition", "L3_decision_friction"],
+        "disciplines": ["認知行動療法（段階的な曝露・行動活性化）", "行動経済学（始める摩擦）"],
+        "evidenceLevel": "L3_WORKING_HYPOTHESIS",
+        "sourceIds": [],
+        "mechanismSummary": "避けていた日常の場所や用事に短い時間だけ近づく小さな実験は、回避によって保たれていた不安の予測を更新する機会をつくる。時間と量を小さく決めて、始める摩擦を下げる。",
+        "falsificationCheck": "短時間でも強い苦痛が続く、またはパニック発作・解離などが起きる場合は自己練習を中止し、専門的な評価と治療（曝露療法は専門家と行う）へつなぐ。次に確かめる一問：「立ち寄る前の予想と、実際の不安の高さはどう違ったか」。",
+        "contraindications": ["パニック発作や解離が起きているとき", "トラウマとなった出来事に関わる場所・場面（専門的なトラウマ治療の領域）", "体調や安全上の理由で、その場所を避ける必要があるとき"]
+      },
+      "patientCopy": {
+        "headline": "5分だけ、立ち寄ってみる",
+        "whenUseful": "前は通えていた場所や用事から、だんだん足が遠のいているとき。",
+        "whenNotToUse": "息苦しさや動悸が強く出るとき、記憶がとぶ感じがするとき、つらい出来事に関わる場所のとき、体調がすぐれないとき。その日はやめて、代わりの手を選んでください。",
+        "alternatives": ["今は見送る", "入口の前まで行って帰る", "誰かと一緒に行く", "主治医やカウンセラーに相談する"],
+        "oneLiners": ["今日は5分だけ。入って、見て、帰る。"],
+        "allowSelfPractice": true
+      },
+      "sisterApps": [],
+      "reviewStatus": { "medicalReview": "NOT_RUN", "readerCheck": "NOT_RUN" }
+    },
+    {
+      "id": "mod-safety-support",
+      "version": "0.1.0",
+      "riskTier": "TIER_3_CONSULT_SAFETY_ONLY",
+      "patientShelf": "care_safety",
+      "legacyThemes": ["crisis_support", "relation_boundary"],
+      "legacyCardIds": ["support"],
+      "clinicianSpec": {
+        "layers": ["baseline_clinical", "L5_evolution_ecology"],
+        "disciplines": ["自殺予防・危機介入（安全計画）", "司法・福祉の相談制度"],
+        "evidenceLevel": "L1_GUIDELINE_RCT",
+        "sourceIds": [],
+        "mechanismSummary": "希死念慮・自傷・継続する暴力や威圧は、セルフケアの対象ではなく、安全の確保と専門的支援の対象である。危機時に使う連絡先と言葉を前もって用意しておく（安全計画）ことで、助けを求めるまでの手順を短くする。",
+        "falsificationCheck": "安全の確保は常に最優先で、反証によって優先度を下げる対象ではない。見直すのは連絡先と手順の実用性。次に確かめる一問：「いざというとき、最初に連絡する相手と番号をすぐに出せるか」。",
+        "contraindications": ["セルフ練習・行動課題・ゲーム化への転用（TIER_3 のため禁止）"]
+      },
+      "patientCopy": {
+        "headline": "ひとりで抱えない。連絡先を、すぐ出せる所に",
+        "whenUseful": "死にたい気持ちがあるとき、自分を傷つけたくなるとき、誰かからの暴力や威圧が続いているとき。",
+        "whenNotToUse": "このページは練習用ではありません。命や身の安全が危ないときは、読むのをやめて、すぐに 119（救急）や 110（警察）、支援先に連絡してください。",
+        "alternatives": ["今すぐ危ないとき：119（救急）・110（警察）に電話する", "いつもの相談：主治医や医療機関、支援先の相談窓口に連絡する", "信頼できる人に、そばにいてもらう"],
+        "oneLiners": ["今、とてもつらくて、ひとりでいるのが危ない気がします。", "家で怖い思いが続いています。相談させてください。"],
+        "allowSelfPractice": false
+      },
+      "sisterApps": [],
+      "reviewStatus": { "medicalReview": "NOT_RUN", "readerCheck": "NOT_RUN" }
+    },
+    {
+      "id": "mod-consult-severe-depression",
+      "version": "0.1.0",
+      "riskTier": "TIER_3_CONSULT_SAFETY_ONLY",
+      "patientShelf": "care_safety",
+      "legacyThemes": ["crisis_support", "body_capacity"],
+      "clinicianSpec": {
+        "layers": ["baseline_clinical", "L1_body_pharma"],
+        "disciplines": ["精神医学（重症うつ病・精神病性の特徴の評価）", "精神薬理学"],
+        "evidenceLevel": "L1_GUIDELINE_RCT",
+        "sourceIds": [],
+        "mechanismSummary": "罪業・貧困などの妄想的な確信、著しい精神運動制止、食事・水分摂取の低下、体重減少を伴う重いうつは、自殺リスクと身体衰弱の評価、薬物療法・入院・電気けいれん療法の検討を要する医療の対象であり、認知の練習や生活の工夫で対処する範囲を超える。",
+        "falsificationCheck": "基準軸（重症度・自殺リスク・身体衰弱）の評価が最優先で、反証によって優先度を下げる対象ではない。見立てを変えるのは診察での評価結果。次に確かめる一問：「食事・水分・睡眠はとれているか、死にたい気持ちはあるか」。",
+        "contraindications": ["セルフ練習・認知の練習・行動課題への転用（TIER_3 のため禁止）", "生活の工夫や栄養の話題への置き換え"]
+      },
+      "patientCopy": {
+        "headline": "「いつもの落ち込み」と違うときは、早めに診察へ",
+        "whenUseful": "とんでもない罪を犯した、お金がなくて破滅する、と強く思い込んでしまう。食事や水分がとれない。体がほとんど動かない。そんな状態が続くとき。家族など周りの人が気づいたときにも。",
+        "whenNotToUse": "このページは練習用ではありません。一人で対処法を試すためではなく、医療機関に相談する準備に使います。",
+        "alternatives": ["今すぐ危ないとき：119（救急）に電話する", "いつもの相談：主治医や医療機関に、今の様子をそのまま伝える", "家族や信頼できる人に、受診の付き添いを頼む"],
+        "oneLiners": ["最近、いつもの落ち込みと違う感じがあります。早めに診てもらえますか。", "ここ数日、食事と水分がほとんどとれていません。"],
+        "allowSelfPractice": false
+      },
+      "sisterApps": [],
+      "reviewStatus": { "medicalReview": "NOT_RUN", "readerCheck": "NOT_RUN" }
+    },
+    {
+      "id": "mod-consult-physical-check",
+      "version": "0.1.0",
+      "riskTier": "TIER_3_CONSULT_SAFETY_ONLY",
+      "patientShelf": "care_safety",
+      "legacyThemes": ["body_capacity"],
+      "clinicianSpec": {
+        "layers": ["baseline_clinical", "L1_body_pharma"],
+        "disciplines": ["内科・内分泌学（甲状腺機能）", "臨床栄養学（鉄・ビタミンB12・葉酸）", "睡眠医学（睡眠時無呼吸）"],
+        "evidenceLevel": "L1_GUIDELINE_RCT",
+        "sourceIds": [],
+        "mechanismSummary": "意欲低下・易疲労・集中困難は、甲状腺機能低下症、鉄欠乏・貧血、ビタミンB12・葉酸欠乏、睡眠時無呼吸、薬剤性などの身体要因でも生じる。心理的な解釈より先に、診察と血液検査等で身体要因を除外する。",
+        "falsificationCheck": "身体要因の除外が最優先で、反証によって優先度を下げる対象ではない。見立てを変えるのは診察・検査の結果。次に確かめる一問：「最近、血液検査や健康診断を受けたか。体重・月経・いびきに変化はあるか」。",
+        "contraindications": ["セルフ練習・行動課題への転用（TIER_3 のため禁止）", "サプリメント等の自己判断での補充によって、受診を置き換えること"]
+      },
+      "patientCopy": {
+        "headline": "だるさが続くときは、体の検査も相談する",
+        "whenUseful": "やる気が出ない、すぐ疲れる状態が続き、休んでも戻らないとき。寒がりになった、息切れがする、いびきや呼吸が止まることを指摘された、などの変化があるとき。",
+        "whenNotToUse": "このページは練習用ではありません。サプリメントなどを自分の判断で足すためではなく、診察で相談する準備に使います。",
+        "alternatives": ["急に強い症状が出たとき：119（救急）や医療機関に連絡する", "いつもの相談：かかりつけ医や主治医に、体の検査をしたいと伝える", "健康診断の結果を持って受診する"],
+        "oneLiners": ["体の病気が隠れていないか、血液検査で確かめてもらえますか。", "いびきが大きく、息が止まっていると言われました。"],
+        "allowSelfPractice": false
+      },
+      "sisterApps": [],
+      "reviewStatus": { "medicalReview": "NOT_RUN", "readerCheck": "NOT_RUN" }
+    },
+    {
+      "id": "mod-med-consult",
+      "version": "0.1.0",
+      "riskTier": "TIER_3_CONSULT_SAFETY_ONLY",
+      "patientShelf": "care_safety",
+      "legacyThemes": ["crisis_support", "body_capacity"],
+      "legacyMaterialIds": ["medication"],
+      "clinicianSpec": {
+        "layers": ["baseline_clinical", "L1_body_pharma", "L3_decision_friction"],
+        "disciplines": ["精神薬理学", "共同意思決定（シェアード・ディシジョン・メイキング）", "動機づけ面接"],
+        "evidenceLevel": "L1_GUIDELINE_RCT",
+        "sourceIds": [],
+        "mechanismSummary": "服薬の中止・減量・増量は、病相・再発リスク・副作用の負担を踏まえて主治医と共同で決める。目の前の負担と長期の予防の非対称（両価性）を言葉にし、自己中断ではなく相談へつなぐ。",
+        "falsificationCheck": "服薬の判断は主治医との共同決定であり、当事者向けの手順として示す対象ではない。見直すのは相談の準備の実用性。次に確かめる一問：「薬について困っていることを、一文で主治医に伝えられたか」。",
+        "contraindications": ["服薬の中止・減量・増量の手順を当事者に示すこと（TIER_3 のため禁止）", "セルフ練習・行動課題への転用"]
+      },
+      "patientCopy": {
+        "headline": "薬の迷いは、一文にして主治医へ",
+        "whenUseful": "副作用がつらい、飲み忘れが続く、やめたい気持ちがある、など薬について迷いがあるとき。",
+        "whenNotToUse": "このページは練習用ではありません。薬を続けるか変えるかを一人で決めるためではなく、主治医と相談する準備に使います。",
+        "alternatives": ["急な体調の変化があるとき：医療機関に連絡する。命に関わると感じたら 119（救急）", "いつもの相談：次の診察で、迷いをそのまま伝える", "診察の前に困ったら、処方を受けた医療機関や薬局に電話で相談する"],
+        "oneLiners": ["薬のことで迷っていることがあります。相談させてください。", "眠気がつらくて、飲むのをやめたくなる日があります。"],
+        "allowSelfPractice": false
+      },
+      "sisterApps": [
+        {
+          "appId": "mi-practice",
+          "displayName": "MI practice",
+          "targetAudience": "clinician",
+          "topicSlug": "medication-ambivalence",
+          "boundaryNotice": "別の独立アプリを開きます。入力内容や個人記録は引き継がれません。"
+        }
+      ],
+      "reviewStatus": { "medicalReview": "NOT_RUN", "readerCheck": "NOT_RUN" }
+    }
+  ]
+}
