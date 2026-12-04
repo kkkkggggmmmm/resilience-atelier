@@ -5,10 +5,10 @@
  * - リクエスト・応答の本文はログに残さず、匿名メトリクスだけを発行する。
  * - 既定 export は AI 部品未設定のため 503 を返す（無断で外部 API や課金接続を行わない）。
  */
-import { validateConferenceOutput } from "../src/clinician/conference/gate.ts";
+import { validateConferenceOutput, type ValidatedDebate } from "../src/clinician/conference/gate.ts";
 import { buildExternalPayload } from "../src/shared/externalPayload.ts";
 import { buildGroundedContext } from "./context.ts";
-import type { GatewayConfig, GatewayMetricEvent, RateLimiter } from "./types.ts";
+import type { DebateCache, GatewayConfig, GatewayMetricEvent, RateLimiter } from "./types.ts";
 
 const JSON_HEADERS = {
   "content-type": "application/json; charset=utf-8",
@@ -38,6 +38,31 @@ export function createMemoryRateLimiter(options: MemoryRateLimiterOptions): Rate
       }
       current.count += 1;
       return true;
+    },
+  };
+}
+
+export interface MemoryDebateCacheOptions {
+  readonly ttlMs: number;
+}
+
+/** 検証ゲート通過済みの定型論点応答だけを TTL 付きで保持するインメモリキャッシュ。 */
+export function createMemoryDebateCache(options: MemoryDebateCacheOptions): DebateCache {
+  const entries = new Map<string, { readonly debate: ValidatedDebate; readonly expiresAt: number }>();
+  return {
+    get: (cacheKey, nowMs) => {
+      const entry = entries.get(cacheKey);
+      if (entry === undefined) {
+        return undefined;
+      }
+      if (nowMs >= entry.expiresAt) {
+        entries.delete(cacheKey);
+        return undefined;
+      }
+      return entry.debate;
+    },
+    set: (cacheKey, debate, nowMs) => {
+      entries.set(cacheKey, { debate, expiresAt: nowMs + options.ttlMs });
     },
   };
 }
@@ -94,6 +119,13 @@ export function createGatewayHandler(config: GatewayConfig): { readonly fetch: (
         return jsonResponse({ error: "not_found" }, 404);
       }
 
+      const cacheKey = `${caseId}:${topicId}`;
+      const cached = config.cache?.get(cacheKey, started);
+      if (cached !== undefined) {
+        emit({ outcome: "ok", caseId, topicId, cacheHit: true, durationMs: now() - started });
+        return jsonResponse(cached, 200);
+      }
+
       const grounded = buildGroundedContext(syntheticCase, topic);
       let aiRaw: unknown;
       try {
@@ -110,7 +142,8 @@ export function createGatewayHandler(config: GatewayConfig): { readonly fetch: (
         return jsonResponse({ error: "gate_rejected", fallback: "fixed_debate", rejectionKinds }, 502);
       }
 
-      emit({ outcome: "ok", caseId, topicId, durationMs: now() - started });
+      config.cache?.set(cacheKey, gated.value, now());
+      emit({ outcome: "ok", caseId, topicId, cacheHit: false, durationMs: now() - started });
       return jsonResponse(gated.value, 200);
     },
   };

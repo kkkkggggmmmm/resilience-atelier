@@ -22,10 +22,14 @@ import {
 import { findClinicalGuardHits, GUARD_KIND_LABELS } from "./clinicalGuard.ts";
 import { contentIssue, type ContentIssue } from "./contentIssues.ts";
 import { interventionRowsOf, parseAnimationFile, parseCaseFile, parseSourceFile } from "./parseContent.ts";
-import { SAFETY_FIRST_CASE_IDS, type SyntheticCaseId } from "./types.ts";
+import { SAFETY_FIRST_CASE_IDS, SYNTHETIC_CASE_IDS, type SyntheticCaseId } from "./types.ts";
 
-/** Phase 2（V1a）でそろっていなければならない症例。 */
+/** Phase 2（V1a）の 5 症例。 */
 export const V1A_CASE_IDS = ["C-01", "C-02", "C-03", "C-04", "C-05"] as const satisfies readonly SyntheticCaseId[];
+/** Phase 3（V1b）の 5 症例。 */
+export const V1B_CASE_IDS = ["C-06", "C-07", "C-08", "C-09", "C-10"] as const satisfies readonly SyntheticCaseId[];
+/** V1 全 10 症例（V1a + V1b）。 */
+export const V1_CASE_IDS = SYNTHETIC_CASE_IDS;
 
 export interface ContentSources {
   /** data/clinician/cases/ の各ファイル（ファイル名と、JSON として読んだ中身） */
@@ -143,6 +147,12 @@ interface CaseContext {
 function checkCase(syntheticCase: SyntheticCase, context: CaseContext): ContentIssue[] {
   const target = syntheticCase.id;
   const issues: ContentIssue[] = [];
+  const expectedBatch = (V1A_CASE_IDS as readonly SyntheticCaseId[]).includes(syntheticCase.id) ? "V1a" : "V1b";
+  if (syntheticCase.batch !== expectedBatch) {
+    issues.push(
+      contentIssue("SCHEMA", target, "batch", `${target} の batch は ${expectedBatch} にします（いま ${syntheticCase.batch}）。`),
+    );
+  }
   const factIds = new Set(syntheticCase.facts.map((fact) => fact.id));
   const unknownFacts = (path: string, ids: readonly string[]): void => {
     ids.forEach((id, index) => {
@@ -314,7 +324,7 @@ function checkAnimation(animation: AnimationDefinition, index: number, sourceKin
 // ------------------------------------------------------------------ 全体
 /** 医療者版の内容をまとめて検査する。 */
 export function checkContent(input: ContentSources, options: ContentCheckOptions = {}): ContentReport {
-  const requiredCaseIds = options.requiredCaseIds ?? V1A_CASE_IDS;
+  const requiredCaseIds = options.requiredCaseIds ?? V1_CASE_IDS;
   const issues: ContentIssue[] = [];
 
   const sourceFile = parseSourceFile(input.sources);

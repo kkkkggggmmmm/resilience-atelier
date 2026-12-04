@@ -238,4 +238,20 @@ describe("conference client (strict payload & frictionless fixed-debate fallback
     }
     expect(rTimeout.debate).toEqual(topic.fixedDebate);
   });
+
+  it("ensures every fixedDebate across all 10 V1 cases (C-01..C-10) passes validateConferenceOutput", () => {
+    for (const id of ["C-01", "C-02", "C-03", "C-04", "C-05", "C-06", "C-07", "C-08", "C-09", "C-10"]) {
+      const raw: unknown = JSON.parse(readFileSync(new URL(`../../../data/clinician/cases/${id}.json`, import.meta.url), "utf8"));
+      const parsed = parseCaseFile(raw, `${id}.json`);
+      expect(parsed.value, `${id} should parse cleanly`).toBeDefined();
+      const syntheticCase = parsed.value;
+      if (syntheticCase === undefined) {
+        continue;
+      }
+      for (const item of syntheticCase.conference.topics) {
+        const result = validateConferenceOutput(item.fixedDebate, syntheticCase);
+        expect(result.ok, `${id} ${item.id} failed gate: ${result.ok ? "" : JSON.stringify(result.error)}`).toBe(true);
+      }
+    }
+  });
 });

@@ -29,14 +29,17 @@ afterAll(() => {
 });
 
 describe("validate:content on the real data", () => {
-  it("passes, lists the five V1a cases and states that the human reviews have not run", () => {
+  it("passes, lists all ten V1 cases (V1a + V1b) and states that the human reviews have not run", () => {
     const result = runCli();
     expect(result.stderr).toBe("");
     expect(result.status).toBe(0);
-    for (const id of ["C-01", "C-02", "C-03", "C-04", "C-05"]) {
+    expect(result.stdout).toContain("症例            10 件（必須: C-01・C-02・C-03・C-04・C-05・C-06・C-07・C-08・C-09・C-10）");
+    for (const id of ["C-01", "C-02", "C-03", "C-04", "C-05", "C-06", "C-07", "C-08", "C-09", "C-10"]) {
       expect(result.stdout).toContain(`${id}: 医学レビュー 未実施（NOT_RUN）・読者観察 未実施（NOT_RUN）`);
     }
+    expect(result.stdout).toContain("根拠台帳        48 件");
     expect(result.stdout).toContain("動的図解        5 本");
+    expect(result.stdout).toContain("医学レビュー未実施 10/10 症例・読者観察未実施 10/10 症例");
     expect(result.stdout).toContain("違反 0 件");
   });
 });

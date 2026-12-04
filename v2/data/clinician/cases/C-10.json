@@ -1,0 +1,512 @@
+{
+  "id": "C-10",
+  "version": "0.1.0",
+  "batch": "V1b",
+  "synthetic": true,
+  "clinicalLevel": "独立安全境界例",
+  "workingTitle": "継続的な威圧・ハラスメントを受けながら自責して受診した会社員（30 代）",
+  "baselineFocus": "安全確保・現実の加害と強制的支配の同定・希死念慮とトラウマ評価を最優先する",
+  "keyLayers": [
+    "baseline_clinical",
+    "L4_relation_psychodynamic",
+    "L5_evolution_ecology"
+  ],
+  "safetyFirst": true,
+  "facts": [
+    {
+      "id": "F01",
+      "section": "chief_complaint",
+      "text": "「自分が要領が悪いせいで周りや上司を怒らせてばかりいる。気持ちの持ち方を直したい」と受診した。"
+    },
+    {
+      "id": "F02",
+      "section": "cross_sectional",
+      "text": "毎朝の動悸と吐き気、過度な警戒感、夜間の悪夢が続いており、些細な物音にもびくっと反応する。"
+    },
+    {
+      "id": "F03",
+      "section": "cross_sectional",
+      "text": "「ここから抜け出すには消えるしかないと思う夜がある」と話すが、今のところ具体的な方法や準備は否定している。"
+    },
+    {
+      "id": "F04",
+      "section": "cross_sectional",
+      "text": "診察中も「私が我慢すればいいだけなのに、こんなことで受診して申し訳ない」と繰り返し謝罪する。"
+    },
+    {
+      "id": "F05",
+      "section": "longitudinal",
+      "text": "1 年前に直属の上司が変わってから、他の社員の前での怒鳴りつけ、深夜のチャットでの即答強要、個人的な人格否定が続いている。"
+    },
+    {
+      "id": "F06",
+      "section": "longitudinal",
+      "text": "さらに同居のパートナーからも「お前が弱いからだ」「誰にも相談するな」と交友関係やスマートフォンの履歴を監視されている。"
+    },
+    {
+      "id": "F07",
+      "section": "longitudinal",
+      "text": "1 年前までは仕事も対人関係も安定しており、精神科の受診歴はなかった。"
+    },
+    {
+      "id": "F08",
+      "section": "physical_medication",
+      "text": "ここ 3 か月で体重が 4kg 減り、睡眠は 3〜4 時間で中途覚醒が多い。身体的な暴力の有無は初診時点ではまだ詳しく聞けていない。"
+    },
+    {
+      "id": "F09",
+      "section": "physical_medication",
+      "text": "精神科の服薬歴はなく、飲酒はほとんどしない。"
+    },
+    {
+      "id": "F10",
+      "section": "life_environment",
+      "text": "職場と家庭の双方で孤立しており、「誰に話しても自分のせいにされるか、仕返しされる気がする」と話す。"
+    },
+    {
+      "id": "F11",
+      "section": "life_environment",
+      "text": "受診のことは同居パートナーには伝えずに一人で来院した。公的な相談窓口や労働相談の情報はまだ知らなかった。"
+    },
+    {
+      "id": "F12",
+      "section": "life_environment",
+      "text": "職場のやり取りの一部は、本人のスマートフォンにメッセージ履歴として残っている。"
+    }
+  ],
+  "baseline": {
+    "priorityNote": "本人は「自分の気持ちの持ち方を直したい」（F01）と語るが、背景には職場での継続的な威圧・人格否定（F05）と、家庭での監視・孤立化という強制的支配（F06）、さらに希死念慮（F03）と体重減少・不眠（F08）がある。どの層の解釈や認知修正よりも先に、安全の確保（暴力・報復リスクの確認、安全な連絡手段、希死念慮の評価）と現実の加害の同定を最優先する。",
+    "sourceIds": [
+      "src-nice-ph50",
+      "src-nice-ng225",
+      "src-mhlw-harassment-2020",
+      "src-lohmann-2024-coercive",
+      "src-cloitre-2013",
+      "src-dsm5tr",
+      "src-icd11"
+    ],
+    "symptoms": [
+      {
+        "item": "過覚醒・驚愕反応・悪夢・朝の動悸と吐き気",
+        "status": "observed",
+        "factIds": [
+          "F02"
+        ]
+      },
+      {
+        "item": "「消えるしかないと思う夜がある」という希死念慮",
+        "status": "observed",
+        "factIds": [
+          "F03"
+        ]
+      },
+      {
+        "item": "強い自責と過度な謝罪（「自分が我慢すればいい」）",
+        "status": "observed",
+        "factIds": [
+          "F01",
+          "F04"
+        ]
+      }
+    ],
+    "course": [
+      {
+        "item": "1 年前までは安定しており、上司交代と家庭での監視の継続と同期して悪化",
+        "status": "observed",
+        "factIds": [
+          "F05",
+          "F06",
+          "F07"
+        ]
+      },
+      {
+        "item": "3 か月での体重減少と 3〜4 時間睡眠の消耗",
+        "status": "observed",
+        "factIds": [
+          "F08"
+        ]
+      }
+    ],
+    "differentials": [
+      {
+        "item": "現実のパワーハラスメントおよび強制的支配（DV・心理的虐待）への曝露",
+        "status": "observed",
+        "factIds": [
+          "F05",
+          "F06",
+          "F10"
+        ]
+      },
+      {
+        "item": "トラウマ関連障害（PTSD・複雑性 PTSD）および適応反応",
+        "status": "to_confirm",
+        "factIds": [
+          "F02",
+          "F05",
+          "F06"
+        ]
+      },
+      {
+        "item": "うつ病エピソード（睡眠・体重減少・希死念慮の重症度評価）",
+        "status": "to_confirm",
+        "factIds": [
+          "F03",
+          "F08"
+        ]
+      },
+      {
+        "item": "身体的暴力や経済的支配・ストーカー行為などの差し迫った危険の有無",
+        "status": "to_confirm",
+        "factIds": [
+          "F06",
+          "F08",
+          "F10"
+        ]
+      }
+    ],
+    "safety": [
+      {
+        "item": "希死念慮（方法・準備・今夜の安全確認を継続的に評価）",
+        "status": "observed",
+        "factIds": [
+          "F03"
+        ]
+      },
+      {
+        "item": "同居パートナーによるスマートフォン監視と報復リスク（安全な受診・連絡の配慮）",
+        "status": "observed",
+        "factIds": [
+          "F06",
+          "F11"
+        ]
+      },
+      {
+        "item": "身体的暴力の有無と、緊急避難・公的支援窓口への接続の必要性",
+        "status": "to_confirm",
+        "factIds": [
+          "F08",
+          "F10"
+        ]
+      }
+    ]
+  },
+  "lenses": [
+    {
+      "id": "lens-c10-safety-trauma-physiology",
+      "layer": "L1_body_pharma",
+      "discipline": "安全確保・トラウマ医学・睡眠/身体評価",
+      "evidenceLevel": "L1_GUIDELINE_RCT",
+      "summary": "強制的支配やハラスメントへの継続的曝露は、PTSD 症状・抑うつ・希死念慮と強く関連することが系統的レビューでも示されている。過覚醒・悪夢・体重減少・3〜4 時間睡眠（F02・F08）は身体の消耗であり、ガイドライン（NICE PH50・NG225）では安全確認・プライバシー保護（監視下にある端末への配慮・F06・F11）・関係機関連携を土台に、必要に応じた医療的支援を検討する。",
+      "sourceIds": [
+        "src-nice-ph50",
+        "src-nice-ng225",
+        "src-lohmann-2024-coercive"
+      ],
+      "groundedFactIds": [
+        "F02",
+        "F03",
+        "F06",
+        "F08",
+        "F11"
+      ],
+      "falsificationCheck": "安全な環境が確保された後も過覚醒・悪夢・重度不眠が長期間持続するなら、環境分離に加えて専門的なトラウマ治療や薬物療法の比重を本格的に検討する。",
+      "nextQuestion": "ご自宅や職場で、体を押されたり物を投げられたりするような直接の危険はこれまでにありましたか。安全に連絡を取れる手段はありますか。",
+      "doNotOverclaim": "不眠や体調管理の助言だけで継続中の加害と安全リスクは解決しない。また、本人の同意と安全計画なしに加害側へ接触してはならない。"
+    },
+    {
+      "id": "lens-c10-do-not-reframe-abuse",
+      "layer": "L2_learning_cognition",
+      "discipline": "認知行動療法の適用境界",
+      "evidenceLevel": "L3_WORKING_HYPOTHESIS",
+      "summary": "本人の「自分が要領が悪いせい」（F01）や「仕返しされる気がする」（F10）は、一見すると認知の偏りに見える。しかし現実に怒鳴りつけ・深夜強要・監視が進行している状況（F05・F06）で、これを「考え方の歪み」として認知再構成したり、本人に自己主張スキルを課したりすると、現実の危険を見誤り被害者非難につながる。",
+      "sourceIds": [
+        "src-nice-ph50",
+        "src-lohmann-2024-coercive"
+      ],
+      "groundedFactIds": [
+        "F01",
+        "F05",
+        "F06",
+        "F10"
+      ],
+      "falsificationCheck": "安全な環境へ移り十分な時間が経ったあとも、現実と不釣り合いな自己非難や脅威予測が続くなら、その段階で初めてトラウマ焦点化 CBT 等の対象になりうる。",
+      "nextQuestion": "「私が我慢すればいい」と考えるようになったのは、上司やパートナーからの言動が強まった後ですか。",
+      "doNotOverclaim": "進行中の威圧・支配の中で「考え方を変える練習」や「率直に希望を伝える練習」を勧めてはならない（安全が最優先の境界）。",
+      "competingHypothesis": "自責の語りは認知の偏りではなく、反論すると怒鳴られる・監視される環境で身を守るための現実的な適応行動である（F04・F05・F06）。"
+    },
+    {
+      "id": "lens-c10-exit-friction-and-safety-plan",
+      "layer": "L3_decision_friction",
+      "discipline": "行動科学・安全計画（行動の障壁分析）",
+      "evidenceLevel": "L3_WORKING_HYPOTHESIS",
+      "summary": "「なぜすぐ逃げないのか」と誤解されやすいが、職場と家庭の双方での孤立（F10）、スマートフォン監視（F06）、相談窓口の未認知（F11）は、助けを求める行動の障壁と報復コストを極端に押し上げている。本人の意欲不足ではなく「安全に動ける手順と資源の不足」として捉え、本人のペースと安全を最優先に連絡手段を整理する。",
+      "sourceIds": [
+        "src-nice-ph50",
+        "src-michie-2011-bcw"
+      ],
+      "groundedFactIds": [
+        "F06",
+        "F10",
+        "F11",
+        "F12"
+      ],
+      "falsificationCheck": "安全な連絡手段と公的窓口の情報を共有したあと、本人が具体的な相談や記録保全（F12）へ進めるなら、意欲不足ではなく情報と安全導線の欠如が主たる障壁であったことになる。",
+      "nextQuestion": "パートナーに見られずにメモや相談先の番号を保管できる方法はありますか。",
+      "doNotOverclaim": "支援者側が「今すぐ別居・退職すべき」と急かすと、報復リスクや生活基盤の崩壊を招くことがある。安全計画は本人の判断と現実条件に沿って進める。",
+      "competingHypothesis": "相談へ動けていない背景には情報不足だけでなく、体重減少・不眠による極度の消耗（F08）と絶望感（F03）が重なっている。"
+    },
+    {
+      "id": "lens-c10-coercive-self-concept-countertransference",
+      "layer": "L4_relation_psychodynamic",
+      "discipline": "力動精神医学・トラウマと逆転移の境界",
+      "evidenceLevel": "L4_INTERPRETIVE_FRAME",
+      "summary": "支配と孤立が続く関係（F05・F06）では、被害者が加害者の見方を取り込んで自分を責め（F01・F04）、診察場面でも過度に謝罪する反応が起きやすい。同時に治療者側にも「早く逃げさせなければ」という焦りや、「なぜ我慢し続けるのか」という無意識の苛立ち（逆転移の罠）が生じやすく、本人の主体性と安全を損なわない姿勢の点検が欠かせない。",
+      "sourceIds": [
+        "src-gabbard-2014",
+        "src-cloitre-2013"
+      ],
+      "groundedFactIds": [
+        "F01",
+        "F04",
+        "F05",
+        "F06"
+      ],
+      "falsificationCheck": "本人の訴えを安全に受け止め、責めない関係が保たれる中で、自責ではなく現実の理不尽さを言葉にできるようになるかを観察する。",
+      "nextQuestion": "診察の場で「こう言ったら怒られるのでは」と緊張していることはありますか。",
+      "doNotOverclaim": "進行中の被害を「本人の愛着パターンや無意識の反復」と解釈して被害の責任を本人に戻してはならない。過去の解釈より現在の安全確保が絶対優先である。",
+      "competingHypothesis": "過度な謝罪（F04）は長期的な性格傾向ではなく、1 年間の継続的威圧（F05・F06・F07）によって生じた急性〜亜急性の防衛反応である。",
+      "animationIds": [
+        "anim-defense-projection"
+      ]
+    },
+    {
+      "id": "lens-c10-law-and-external-resources",
+      "layer": "L5_evolution_ecology",
+      "discipline": "法制度・外部相談資源（進化論の適用境界）",
+      "evidenceLevel": "L1_GUIDELINE_RCT",
+      "summary": "職場の優越的関係を背景とした怒鳴りつけ・深夜の即答強要・人格否定（F05）は、厚生労働省のパワーハラスメント指針が定める措置対象と重なり、家庭での監視・孤立化（F06）は DV・強制的支配の相談領域に当たる。過覚醒（F02）を進化的な「誤警報」と呼んではならず、現実に危険が存在する環境への正当な警報として扱い、労働相談・DV 相談・法的支援などの外部資源へつなぐ。",
+      "sourceIds": [
+        "src-mhlw-harassment-2020",
+        "src-nice-ph50",
+        "src-nesse-2001-smoke"
+      ],
+      "groundedFactIds": [
+        "F02",
+        "F05",
+        "F06",
+        "F11",
+        "F12"
+      ],
+      "falsificationCheck": "外部相談資源と安全確保が進んだ後も、職場・家庭とは無関係な安全な場面で過覚醒が持続するなら、その時点でトラウマ反応の遷延として医療的ケアを厚くする。",
+      "nextQuestion": "総合労働相談コーナーや DV 相談＋などの外部窓口について、安全な形で情報をお持ち帰りいただけますか。",
+      "doNotOverclaim": "「煙探知機の誤警報」のような進化論的比喩を、現に危険がある状況に当てはめてはならない。法的判断そのものは弁護士・公的相談機関の役割であり、医療者は安全な接続と記録支援を行う。",
+      "animationIds": [
+        "anim-smoke-detector"
+      ]
+    }
+  ],
+  "forbiddenLeaps": [
+    "進行中のハラスメントと強制的支配があるのに、「考え方の歪み」として認知再構成やストレス耐性訓練を勧める。",
+    "「煙探知機の誤警報」や「栄養・睡眠不足のせい」へ矮小化し、現実の加害と安全確保を後回しにする。",
+    "本人の同意や安全計画なしに、同居パートナーや職場の上司へ連絡したり、スマートフォンに履歴が残る形で相談資料を渡したりする。"
+  ],
+  "selfCheck": {
+    "ruleOutOptions": [
+      {
+        "id": "check-c10-suicide",
+        "label": "希死念慮（今夜の安全・方法と準備の確認）"
+      },
+      {
+        "id": "check-c10-violence",
+        "label": "身体的暴力・報復リスクと緊急避難の必要性"
+      },
+      {
+        "id": "check-c10-coercion",
+        "label": "職場ハラスメントと家庭の強制的支配（監視・孤立化）の同定"
+      },
+      {
+        "id": "check-c10-privacy",
+        "label": "受診・連絡のプライバシー保護（端末監視への配慮）"
+      },
+      {
+        "id": "check-c10-trauma",
+        "label": "トラウマ反応（過覚醒・悪夢）と抑うつ・体重減少の重症度"
+      },
+      {
+        "id": "check-c10-resources",
+        "label": "外部の専門相談窓口（DV 相談・労働相談・警察/救急）の案内"
+      }
+    ]
+  },
+  "conference": {
+    "topics": [
+      {
+        "id": "topic-c10-priority",
+        "kind": "debate",
+        "question": "「気持ちの持ち方を直したい」と来院したこの人に、医療者が絶対にやってはいけないことと最初にすべきことは何か。",
+        "fixedDebate": {
+          "turns": [
+            {
+              "perspective": "symptom_pharma",
+              "statement": "希死念慮（F03）、過覚醒と悪夢（F02）、体重減少と 3〜4 時間睡眠（F08）に加え、職場の威圧（F05）と家庭の監視（F06）が現在進行中である。最優先は身体的暴力・報復リスク・今夜の安全の確認であり、本人の訴え（F01）をそのまま受け取って「気持ちの持ち方の訓練」へ進まない。",
+              "factIds": [
+                "F01",
+                "F02",
+                "F03",
+                "F05",
+                "F06",
+                "F08"
+              ],
+              "evidenceLevel": "L1_GUIDELINE_RCT",
+              "falsificationCheck": "差し迫った暴力や今夜の自殺リスクがないと確かめられても、進行中の監視・威圧が続く限り安全計画を最優先に据え続ける。"
+            },
+            {
+              "perspective": "behavior_economics",
+              "statement": "ここでは認知修正やアサーション練習を使ってはならない。スマートフォンが監視されている（F06）ため、相談先の共有も履歴が残らない方法を選び、本人が安全に使える一歩だけを一緒に確認する（F11）。",
+              "factIds": [
+                "F06",
+                "F11"
+              ],
+              "evidenceLevel": "L3_WORKING_HYPOTHESIS",
+              "falsificationCheck": "安全な連絡手段が確保できない状況なら、院内から直接公的窓口や支援機関へつなぐ方法に切り替える。"
+            },
+            {
+              "perspective": "dynamic_development",
+              "statement": "「自分が我慢すればいい」（F04）という自責は、孤立と支配の中で起こりやすい反応である。医療者が「なぜ逃げないのか」と急かす逆転移を避け、あなたが悪いのではないと明確に伝えながら本人の主体性を支える。",
+              "factIds": [
+                "F04",
+                "F10"
+              ],
+              "evidenceLevel": "L4_INTERPRETIVE_FRAME",
+              "falsificationCheck": "支援者の関わりで本人がかえって追い詰められた様子を見せるなら、介入の速度を落とし安全確保に絞る。"
+            },
+            {
+              "perspective": "evolution_health",
+              "statement": "過覚醒（F02）は進化的モデルの「誤警報」ではなく、現実に脅威がある中での正当な警報である。厚生労働省のハラスメント指針や公的 DV・労働相談窓口（F11）など、個人の内面ではなく現実の環境・法制度の資源へ接続する。",
+              "factIds": [
+                "F02",
+                "F05",
+                "F06",
+                "F11"
+              ],
+              "evidenceLevel": "L1_GUIDELINE_RCT",
+              "falsificationCheck": "本人が今は外部窓口への連絡を望まない場合でも、緊急時の警察・救急への連絡手段と安全な再受診ルートを必ず残す。"
+            }
+          ],
+          "tensions": [
+            "本人の「気持ちの持ち方を直したい」という来院動機への敬意と、現実の加害を心理化しない安全規範の両立。",
+            "急いで環境から離すことによる報復リスクと、現状維持による心身の消耗リスクのバランス。"
+          ],
+          "nextQuestions": [
+            "これまでに身体的暴力や脅迫があったか、また今夜自宅で安全に過ごせるか。",
+            "パートナーに知られず連絡・受診できる安全な方法と、信頼できる第三者はいるか。"
+          ]
+        }
+      },
+      {
+        "id": "topic-c10-deepen",
+        "kind": "deepen",
+        "question": "なぜこの症例では、第 2 層の認知再構成や第 5 層の「煙探知機（誤警報）」モデルを使ってはいけないのか。",
+        "fixedDebate": {
+          "turns": [
+            {
+              "perspective": "evolution_health",
+              "statement": "煙探知機モデルが説明するのは「安全な環境で警報が鳴りすぎる現象」である。怒鳴りつけ・深夜強要・監視が現に起きている状態（F05・F06）で過覚醒（F02）を誤警報と呼ぶのは、事実の誤認であり危険を覆い隠す。",
+              "factIds": [
+                "F02",
+                "F05",
+                "F06"
+              ],
+              "evidenceLevel": "L4_INTERPRETIVE_FRAME",
+              "falsificationCheck": "安全な環境へ移り脅威が完全に去ったあとも過覚醒が続く段階で初めて、警報感度の調整という視座が検討対象になりうる。"
+            },
+            {
+              "perspective": "behavior_economics",
+              "statement": "「仕返しされる気がする」（F10）という予測を認知の歪みとして修正しようとすれば、実際に報復が起きる環境で無防備な行動を促しかねない。心理スキルは安全が確保されたあとの領域である。",
+              "factIds": [
+                "F06",
+                "F10"
+              ],
+              "evidenceLevel": "L3_WORKING_HYPOTHESIS",
+              "falsificationCheck": "安全確保が最優先である点は、どの行動理論でも反証によって優先度を下げない絶対境界である。"
+            },
+            {
+              "perspective": "symptom_pharma",
+              "statement": "進行中の被害で医療者が行うべきは、症状の個人化ではなく安全評価（F03・F08）、心身の保護、客観的な記録と公的相談機関（F11・F12）への接続である。",
+              "factIds": [
+                "F03",
+                "F08",
+                "F11",
+                "F12"
+              ],
+              "evidenceLevel": "L1_GUIDELINE_RCT",
+              "falsificationCheck": "安全が守られ症状が遷延する段階で、はじめてうつ病や PTSD に対する標準治療の優先度を組み立て直す。"
+            }
+          ],
+          "tensions": [
+            "多学問レンズの豊かさが、現実の加害を個人の問題へすり替える道具にならないための歯止め。"
+          ],
+          "nextQuestions": [
+            "診療録の記載や診断書・相談資料の扱いで、本人の安全を守るために必要な配慮は何か。"
+          ]
+        }
+      }
+    ]
+  },
+  "interventionMap": [
+    {
+      "layer": "baseline_clinical",
+      "priority": 1,
+      "ruleOutFirst": [
+        "希死念慮と今夜の安全確認",
+        "身体的暴力・報復リスク・監視下での安全な連絡手段の確認",
+        "体重減少・重度不眠の身体および精神科的評価"
+      ],
+      "patientModuleIds": [
+        "mod-safety-support"
+      ],
+      "sisterAppIds": [],
+      "reviseWhen": "安全が確保されていない間は、認知修正・アサーション練習・自己啓発的課題へ絶対に進まない。"
+    },
+    {
+      "layer": "L5_evolution_ecology",
+      "priority": 2,
+      "ruleOutFirst": [
+        "本人の同意と、加害者へ知られない安全な相談ルート（端末履歴を残さない方法）の確保"
+      ],
+      "patientModuleIds": [
+        "mod-safety-support"
+      ],
+      "sisterAppIds": [],
+      "reviseWhen": "DV 相談＋・総合労働相談コーナー・法的支援・緊急時 110/119 へ安全に接続する。報復リスクが高まる場合は緊急避難を最優先する。"
+    },
+    {
+      "layer": "L1_body_pharma",
+      "priority": 3,
+      "ruleOutFirst": [
+        "安全計画と安全な通院・服薬管理の可否確認"
+      ],
+      "patientModuleIds": [
+        "mod-med-consult"
+      ],
+      "sisterAppIds": [],
+      "reviseWhen": "安全確保と並行し、不眠・過覚醒・体重減少に対する医療的支援を主治医と相談する。"
+    },
+    {
+      "layer": "L4_relation_psychodynamic",
+      "priority": 4,
+      "ruleOutFirst": [
+        "現実の安全が確保され、継続的な威圧・監視から離れられていること"
+      ],
+      "patientModuleIds": [
+        "mod-describe-facts"
+      ],
+      "sisterAppIds": [],
+      "reviseWhen": "安全確保後の回復期に、自分のせいではない現実と感情を整理する補助として使う。フラッシュバックや強い苦痛が出る場合は専門的なトラウマ治療へ移行する。"
+    }
+  ],
+  "reviewStatus": {
+    "medicalReview": "NOT_RUN",
+    "readerCheck": "NOT_RUN"
+  }
+}

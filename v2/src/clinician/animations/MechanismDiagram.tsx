@@ -46,18 +46,18 @@ export function MechanismDiagram({ definition, reducedMotion: reducedOverride }:
   }, [staticMode, playing]);
 
   useEffect(() => {
+    if (playing && activeStep >= definition.steps.length - 1) {
+      setPlaying(false);
+    }
+  }, [playing, activeStep, definition.steps.length]);
+
+  useEffect(() => {
     if (!playing || staticMode) {
       return undefined;
     }
     const stepMs = Math.max(1000, Math.round((definition.durationSeconds * 1000) / definition.steps.length));
     const timer = setInterval(() => {
-      setActiveStep((current) => {
-        if (current + 1 >= definition.steps.length) {
-          setPlaying(false);
-          return current;
-        }
-        return current + 1;
-      });
+      setActiveStep((current) => Math.min(definition.steps.length - 1, current + 1));
     }, stepMs);
     return () => {
       clearInterval(timer);
