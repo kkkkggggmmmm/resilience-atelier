@@ -16,7 +16,7 @@ export default defineConfig({
   projects: [
     {
       name: "default-offline-shell",
-      testMatch: /phase[234].*\.spec\.ts/,
+      testMatch: /phase[2345].*\.spec\.ts/,
       use: { baseURL: "http://127.0.0.1:4173" },
     },
     {
