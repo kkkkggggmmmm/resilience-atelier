@@ -37,6 +37,8 @@ export default defineConfig([
             { regex: "(^|/)patient(/|$)", message: "医療者版から当事者版のコード・データへはつなぎません。" },
             { regex: "(^|/)storageAdapter[^/]*$", message: "医療者版から当事者用の端末内保存へはつなぎません。" },
             { regex: "(^|/)cryptoAdapter[^/]*$", message: "医療者版から当事者用の暗号化同期へはつなぎません。" },
+            { regex: "(^|/)syncAdapter[^/]*$", message: "医療者版から当事者用の暗号化同期へはつなぎません。" },
+            { regex: "(^|/)platformRegistry[^/]*$", message: "医療者版から当事者用の端末保存・同期レジストリへはつなぎません。" },
             {
               regex: "(^|/)shared/ontology(\\.ts)?$",
               importNames: ["PersonalResource", "PersonalResourceKind"],

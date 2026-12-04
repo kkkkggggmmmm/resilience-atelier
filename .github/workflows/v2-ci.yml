@@ -45,6 +45,9 @@ jobs:
       - name: Production build
         run: npm --prefix v2 run build
 
+      - name: Verify production dist integrity (no sourcemaps, chunks < 500 kB, SW precache)
+        run: npm --prefix v2 run verify:dist
+
       - name: Verify public showcase files untouched on v2 PRs
         if: github.event_name == 'pull_request' && startsWith(github.head_ref, 'v2/')
         run: |

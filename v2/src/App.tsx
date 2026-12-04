@@ -6,6 +6,7 @@
  * - 2 つの版は表示を切り替えるだけで、データは一切つながない（保存も履歴も持たない）。
  */
 import { useEffect, useRef, useState } from "react";
+import { isOffline, watchOnlineStatus } from "./adapters/pwaAdapter.ts";
 import { ClinicianHome, PatientHome } from "./shell/HomeScreens.tsx";
 import { IconInfo, IconPhone } from "./shell/icons.tsx";
 import { SupportScreen } from "./shell/SupportScreen.tsx";
@@ -16,8 +17,11 @@ type Page = "home" | "support";
 export function App() {
   const [view, setView] = useState<View>("patient");
   const [page, setPage] = useState<Page>("home");
+  const [offline, setOffline] = useState<boolean>(() => isOffline());
   const headingRef = useRef<HTMLHeadingElement>(null);
   const focusPending = useRef(false);
+
+  useEffect(() => watchOnlineStatus(setOffline), []);
 
   useEffect(() => {
     const label = page === "support" ? "支援先" : view === "clinician" ? "医療者・支援者向け" : "当事者向け";
@@ -116,6 +120,11 @@ export function App() {
           >
             当事者用の画面へ戻る
           </button>
+        </div>
+      ) : null}
+      {offline ? (
+        <div className="offline-banner" role="status">
+          <p>オフラインで開いています（ポケット・支援先・保存記録はそのまま使えます）。</p>
         </div>
       ) : null}
       <main id="main" className="app-main">
