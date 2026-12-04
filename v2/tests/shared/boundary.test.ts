@@ -109,6 +109,12 @@ function forbiddenTarget(specifier: string, resolved: string | undefined): strin
   if (base.startsWith("cryptoAdapter")) {
     return "当事者用の暗号化同期（cryptoAdapter）";
   }
+  if (base.startsWith("syncAdapter")) {
+    return "当事者用の暗号化同期（syncAdapter）";
+  }
+  if (base.startsWith("platformRegistry")) {
+    return "当事者用の端末保存・同期レジストリ（platformRegistry）";
+  }
   return undefined;
 }
 
@@ -186,6 +192,8 @@ describe("the clinician → patient data boundary (structural test)", () => {
     ["a re-export of patient code", 'export * from "../patient/index.ts";'],
     ["a dynamic import of the storage adapter", 'export const load = () => import("../../adapters/storageAdapter.ts");'],
     ["the crypto adapter", 'import { encryptJson } from "../../adapters/cryptoAdapter.ts";'],
+    ["the sync adapter", 'import { createLocalVaultSyncTransport } from "../../adapters/syncAdapter.ts";'],
+    ["the platform registry", 'import { createWebPlatformAdapters } from "../../adapters/platformRegistry.ts";'],
     ["a patient type in a type query", 'export type Pocket = import("../../patient/types.ts").Pocket;'],
     ["require()", 'const pocket = require("../../patient/pocket");'],
     ["the PersonalResource type", 'import type { PersonalResource } from "../../shared/ontology.ts";'],
@@ -273,8 +281,10 @@ describe("the ESLint rule for clinician code", () => {
       'import { pocket } from "../../patient/pocket.ts";',
       'import { encryptJson } from "../../adapters/cryptoAdapter.ts";',
       'import { createIndexedDbStorage } from "../../adapters/storageAdapter.ts";',
+      'import { createLocalVaultSyncTransport } from "../../adapters/syncAdapter.ts";',
+      'import { createWebPlatformAdapters } from "../../adapters/platformRegistry.ts";',
       'import type { PersonalResource } from "../../shared/ontology.ts";',
-      "export const used = [pocket, encryptJson, createIndexedDbStorage, localStorage, window.indexedDB] as const;",
+      "export const used = [pocket, encryptJson, createIndexedDbStorage, createLocalVaultSyncTransport, createWebPlatformAdapters, localStorage, window.indexedDB] as const;",
       "export type Kept = PersonalResource;",
     ].join("\n");
     expect(await restrictedMessages(code, "clinician/model/types.ts")).toEqual([
@@ -282,8 +292,10 @@ describe("the ESLint rule for clinician code", () => {
       "2 no-restricted-imports",
       "3 no-restricted-imports",
       "4 no-restricted-imports",
-      "5 no-restricted-globals",
-      "5 no-restricted-properties",
+      "5 no-restricted-imports",
+      "6 no-restricted-imports",
+      "7 no-restricted-globals",
+      "7 no-restricted-properties",
     ]);
   }, 60_000);
 

@@ -19,6 +19,7 @@
     "validate:content": "node scripts/validate-content.ts",
     "validate:patient": "node scripts/validate-patient.ts",
     "validate:all": "npm run validate:ontology && npm run validate:content && npm run validate:patient",
+    "verify:dist": "node scripts/verify-dist.ts",
     "test:content": "vitest run tests/clinician",
     "test:patient": "vitest run tests/patient",
     "test:e2e": "playwright test"

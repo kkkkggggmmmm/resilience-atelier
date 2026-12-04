@@ -1,0 +1,12 @@
+{
+  "appId": "jp.resilienceatelier.v2",
+  "appName": "レジリエンス・アトリエ",
+  "webDir": "dist",
+  "server": {
+    "androidScheme": "https",
+    "cleartext": false
+  },
+  "ios": {
+    "contentInset": "automatic"
+  }
+}

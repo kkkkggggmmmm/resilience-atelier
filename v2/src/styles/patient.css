@@ -827,7 +827,25 @@
   color: var(--ai);
 }
 
+.offline-banner {
+  padding-block: var(--space-2);
+  padding-left: var(--gutter);
+  padding-right: var(--gutter-end);
+  border-bottom: 1px solid var(--kohaku);
+  background: var(--kohaku-wash);
+  color: var(--kohaku);
+  font-size: var(--text-note);
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.offline-banner p {
+  max-width: calc(var(--measure) + var(--space-8));
+  margin: 0 auto;
+}
+
 @media print {
+  .offline-banner,
   .space-nav,
   .gear-bar,
   .patient-form,

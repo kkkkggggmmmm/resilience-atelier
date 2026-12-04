@@ -1,6 +1,7 @@
 import { fileURLToPath } from "node:url";
 import react from "@vitejs/plugin-react";
 import { defineConfig } from "vitest/config";
+import { pwaOfflinePlugin } from "./scripts/pwaPlugin.ts";
 
 /**
  * Vite builds the app; Vitest reuses the same file for its test settings.
@@ -9,11 +10,23 @@ import { defineConfig } from "vitest/config";
 export default defineConfig({
   root: fileURLToPath(new URL(".", import.meta.url)),
   base: "./",
-  plugins: [react()],
+  plugins: [react(), pwaOfflinePlugin()],
   build: {
     outDir: fileURLToPath(new URL("./dist", import.meta.url)),
     emptyOutDir: true,
     sourcemap: false,
+    rolldownOptions: {
+      output: {
+        codeSplitting: {
+          groups: [
+            { name: "vendor-react", test: /node_modules[\\/](?:react|react-dom|scheduler)[\\/]/ },
+            { name: "clinician-data", test: /[\\/]data[\\/]clinician[\\/]/ },
+            { name: "clinician-app", test: /[\\/]src[\\/]clinician[\\/]/ },
+            { name: "patient-app", test: /[\\/](?:src|data)[\\/]patient[\\/]/ },
+          ],
+        },
+      },
+    },
   },
   test: {
     include: ["tests/**/*.test.{ts,tsx}"],
