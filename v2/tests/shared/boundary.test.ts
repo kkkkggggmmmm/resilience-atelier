@@ -230,6 +230,22 @@ describe("the clinician → patient data boundary (structural test)", () => {
     });
     expect(findViolations(tree, ["clinician/case/sample.ts"])).toEqual([]);
   });
+
+  it("keeps every patient source away from clinician case data and clinician views", () => {
+    const patientFiles = diskTree.files.filter((file) => file.startsWith("patient/"));
+    expect(patientFiles.length).toBeGreaterThan(0);
+    const leaks: string[] = [];
+    for (const file of patientFiles) {
+      const text = diskTree.read(file) ?? "";
+      const { imports } = inspectSource(file, text);
+      for (const fact of imports) {
+        if (fact.specifier.includes("/clinician/") || fact.specifier.endsWith("/clinician")) {
+          leaks.push(`${file}:${String(fact.line)} imports ${fact.specifier}`);
+        }
+      }
+    }
+    expect(leaks).toEqual([]);
+  });
 });
 
 describe("the ESLint rule for clinician code", () => {

@@ -2,7 +2,7 @@
   "name": "resilience-atelier-v2",
   "private": true,
   "version": "0.1.0",
-  "description": "レジリエンス・アトリエ v2.0 の開発ワークスペース（Phase 1: 共通基盤とオントロジー／Phase 2: 医療者版 V1a）",
+  "description": "レジリエンス・アトリエ v2.0 の開発ワークスペース（共通基盤・医療者版 V1・当事者版 V1 α）",
   "type": "module",
   "engines": {
     "node": ">=22.18.0"
@@ -16,9 +16,11 @@
     "test": "vitest run",
     "test:ontology": "vitest run tests/shared",
     "validate:ontology": "node scripts/validate-ontology.ts",
-    "validate:all": "npm run validate:ontology && npm run validate:content",
     "validate:content": "node scripts/validate-content.ts",
+    "validate:patient": "node scripts/validate-patient.ts",
+    "validate:all": "npm run validate:ontology && npm run validate:content && npm run validate:patient",
     "test:content": "vitest run tests/clinician",
+    "test:patient": "vitest run tests/patient",
     "test:e2e": "playwright test"
   },
   "dependencies": {
