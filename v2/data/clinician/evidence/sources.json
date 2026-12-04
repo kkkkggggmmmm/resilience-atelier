@@ -1,6 +1,6 @@
 {
-  "version": "0.1.0",
-  "description": "医療者版の根拠台帳（spec/SPEC-clinician-formulation-os.md 第 3 節・第 6.2 節）。書誌情報は 2026-12-03 に公開ページで照合した。各出典の checkScope に、何を確かめ、何を確かめていないかを書く。本文の精読と、症例への当てはめの妥当性は、独立した医学レビューで確認する（未実施）。",
+  "version": "0.2.0",
+  "description": "医療者版の根拠台帳（spec/SPEC-clinician-formulation-os.md 第 3 節・第 6.2 節）。書誌情報は V1a 分を 2026-12-03、V1b 追加分を 2026-12-04 に公開ページで照合した。各出典の checkScope に、何を確かめ、何を確かめていないかを書く。本文の精読と、症例への当てはめの妥当性は、独立した医学レビューで確認する（未実施）。",
   "sources": [
     {
       "id": "src-jsmd-depression-2025",
@@ -341,6 +341,174 @@
       "url": "https://doi.org/10.1176/appi.books.9781615378395",
       "checkedOn": "2026-12-03",
       "checkScope": "DOI の書誌記録で書誌情報と最新版であることを確認。本文の精読は医学レビューで確認する。"
+    },
+    {
+      "id": "src-nice-ng145",
+      "kind": "guideline",
+      "title": "Thyroid disease: assessment and management (NICE guideline NG145)",
+      "publisher": "National Institute for Health and Care Excellence",
+      "year": 2019,
+      "url": "https://www.nice.org.uk/guidance/ng145",
+      "checkedOn": "2026-12-04",
+      "checkScope": "NICE の公開ページで書誌情報・対象範囲・改訂履歴（最終更新 2023-10-12）を確認。推奨本文の精読と国内診療への当てはめは医学レビューで確認する。"
+    },
+    {
+      "id": "src-nice-ng239",
+      "kind": "guideline",
+      "title": "Vitamin B12 deficiency in over 16s: diagnosis and management (NICE guideline NG239)",
+      "publisher": "National Institute for Health and Care Excellence",
+      "year": 2024,
+      "url": "https://www.nice.org.uk/guidance/ng239",
+      "checkedOn": "2026-12-04",
+      "checkScope": "NICE の概要ページで書誌情報・公開日（2024-03-06）・対象範囲（原因不明の疲労や神経精神症状における評価を含む）を確認。推奨本文の精読は医学レビューで確認する。"
+    },
+    {
+      "id": "src-nice-ng202",
+      "kind": "guideline",
+      "title": "Obstructive sleep apnoea/hypopnoea syndrome and obesity hypoventilation syndrome in over 16s (NICE guideline NG202)",
+      "publisher": "National Institute for Health and Care Excellence",
+      "year": 2021,
+      "url": "https://www.nice.org.uk/guidance/ng202",
+      "checkedOn": "2026-12-04",
+      "checkScope": "NICE の公開ページで書誌情報・公開日（2021-08-20）・対象範囲（いびき・日中傾眠等の評価と検査）を確認。推奨本文の精読は医学レビューで確認する。"
+    },
+    {
+      "id": "src-fiani-2025-iron",
+      "kind": "systematic_review",
+      "title": "Psychiatric and cognitive outcomes of iron supplementation in non-anemic children, adolescents, and menstruating adults: A meta-analysis and systematic review. Neurosci Biobehav Rev. 178:106372",
+      "authors": "Fiani D, Chahine S, Zaboube M, Solmi M, Powers JM, Calarge C",
+      "publisher": "Neuroscience & Biobehavioral Reviews",
+      "year": 2025,
+      "url": "https://pubmed.ncbi.nlm.nih.gov/40945632/",
+      "checkedOn": "2026-12-04",
+      "checkScope": "PubMed の書誌情報と抄録を確認（非貧血性鉄欠乏における疲労・不安への効果と、抑うつ・注意での限界を含む）。本文の精読は医学レビューで確認する。"
+    },
+    {
+      "id": "src-nice-cg115",
+      "kind": "guideline",
+      "title": "Alcohol-use disorders: diagnosis, assessment and management of harmful drinking (high-risk drinking) and alcohol dependence (NICE clinical guideline CG115)",
+      "publisher": "National Institute for Health and Care Excellence",
+      "year": 2011,
+      "url": "https://www.nice.org.uk/guidance/cg115",
+      "checkedOn": "2026-12-04",
+      "checkScope": "NICE の公開ページで書誌情報・対象範囲（有害飲酒・アルコール依存の評価と離脱・併存症の扱い）を確認。推奨本文の精読と国内診療指針との照合は医学レビューで確認する。"
+    },
+    {
+      "id": "src-schwenker-2023-mi",
+      "kind": "systematic_review",
+      "title": "Motivational interviewing for substance use reduction. Cochrane Database Syst Rev. 12(12):CD008063",
+      "authors": "Schwenker R, Dietrich CE, Hirpa S, Nothacker M, Smedslund G, Frese T, Unverzagt S",
+      "publisher": "Cochrane Database of Systematic Reviews",
+      "year": 2023,
+      "url": "https://pubmed.ncbi.nlm.nih.gov/38084817/",
+      "checkedOn": "2026-12-04",
+      "checkScope": "PubMed の書誌情報と抄録を確認（93 試験・効果の不確実性と異質性に関する結論を含む）。本文の精読は医学レビューで確認する。"
+    },
+    {
+      "id": "src-bickel-2019-dd",
+      "kind": "review",
+      "title": "Excessive discounting of delayed reinforcers as a trans-disease process: Update on the state of the science. Curr Opin Psychol. 30:59-64",
+      "authors": "Bickel WK, Athamneh LN, Basso JC, Mellis AM, DeHart WB, Craft WH, Pope D",
+      "publisher": "Current Opinion in Psychology",
+      "year": 2019,
+      "url": "https://pubmed.ncbi.nlm.nih.gov/30852411/",
+      "checkedOn": "2026-12-04",
+      "checkScope": "PubMed の書誌情報と抄録を確認（遅延割引と依存症・ADHD 等の関連の総説）。本文の精読は医学レビューで確認する。"
+    },
+    {
+      "id": "src-khantzian-1997",
+      "kind": "theory",
+      "title": "The self-medication hypothesis of substance use disorders: a reconsideration and recent applications. Harv Rev Psychiatry. 4(5):231-244",
+      "authors": "Khantzian EJ",
+      "publisher": "Harvard Review of Psychiatry",
+      "year": 1997,
+      "url": "https://pubmed.ncbi.nlm.nih.gov/9385000/",
+      "checkedOn": "2026-12-04",
+      "checkScope": "PubMed の書誌情報と抄録を確認（自己治療仮説の再考と実証上の賛否を含む）。本文の精読は医学レビューで確認する。"
+    },
+    {
+      "id": "src-hunt-2024-addiction",
+      "kind": "review",
+      "title": "Evolutionary perspectives on substance and behavioural addictions: Distinct and shared pathways to understanding, prediction and prevention. Neurosci Biobehav Rev. 159:105603",
+      "authors": "Hunt A, Merola GP, Carpenter T, Jaeggi AV",
+      "publisher": "Neuroscience & Biobehavioral Reviews",
+      "year": 2024,
+      "url": "https://pubmed.ncbi.nlm.nih.gov/38402919/",
+      "checkedOn": "2026-12-04",
+      "checkScope": "PubMed の書誌情報と抄録を確認（報酬系と現代環境ミスマッチに関する進化精神医学の総説）。本文の精読は医学レビューで確認する。"
+    },
+    {
+      "id": "src-nice-ng87",
+      "kind": "guideline",
+      "title": "Attention deficit hyperactivity disorder: diagnosis and management (NICE guideline NG87)",
+      "publisher": "National Institute for Health and Care Excellence",
+      "year": 2018,
+      "url": "https://www.nice.org.uk/guidance/ng87",
+      "checkedOn": "2026-12-04",
+      "checkScope": "NICE の公開ページで書誌情報・公開日（2018-03-14）・対象範囲（発達歴・複数場面での評価・薬物と非薬物の併用）を確認。推奨本文の精読と国内承認範囲の照合は医学レビューで確認する。"
+    },
+    {
+      "id": "src-nice-cg142",
+      "kind": "guideline",
+      "title": "Autism spectrum disorder in adults: diagnosis and management (NICE clinical guideline CG142)",
+      "publisher": "National Institute for Health and Care Excellence",
+      "year": 2012,
+      "url": "https://www.nice.org.uk/guidance/cg142",
+      "checkedOn": "2026-12-04",
+      "checkScope": "NICE の公開ページで書誌情報・改訂履歴（最終更新 2021-06-14）・対象範囲（成人期の評価と職場配慮を含む就労支援）を確認。推奨本文の精読は医学レビューで確認する。"
+    },
+    {
+      "id": "src-lopez-2018-adhd-cbt",
+      "kind": "systematic_review",
+      "title": "Cognitive-behavioural interventions for attention deficit hyperactivity disorder (ADHD) in adults. Cochrane Database Syst Rev. 3(3):CD010840",
+      "authors": "Lopez PL, Torrente FM, Ciapponi A, Lischinsky AG, Cetkovich-Bakmas M, Rojas JI, Romano M, Manes FF",
+      "publisher": "Cochrane Database of Systematic Reviews",
+      "year": 2018,
+      "url": "https://pubmed.ncbi.nlm.nih.gov/29566425/",
+      "checkedOn": "2026-12-04",
+      "checkScope": "PubMed の書誌情報と抄録を確認（14 試験・短期効果とエビデンスの質の限界に関する結論を含む）。本文の精読は医学レビューで確認する。"
+    },
+    {
+      "id": "src-mhlw-accommodation-2015",
+      "kind": "regulation",
+      "title": "雇用分野における障害者への差別禁止・合理的配慮（障害者雇用促進法に基づく障害者差別禁止指針・合理的配慮指針）",
+      "publisher": "厚生労働省",
+      "year": 2015,
+      "url": "https://www.mhlw.go.jp/stf/seisakunitsuite/bunya/koyou_roudou/koyou/shougaishakoyou/shougaisha_h25/index.html",
+      "checkedOn": "2026-12-04",
+      "checkScope": "厚生労働省の公開ページと指針 PDF で、精神障害（発達障害を含む）に対する差別禁止と合理的配慮の提供義務の概要を確認。個別事例への適用は専門窓口・法務確認で照合する。"
+    },
+    {
+      "id": "src-cuijpers-2026-ba",
+      "kind": "systematic_review",
+      "title": "Behavioral activation for depression: A comprehensive systematic review and meta-analysis. Clin Psychol Rev. 128:102783",
+      "authors": "Cuijpers P, Ciharova M, Tong L, Liu Y, Sprenger AA, Miguel C, Karyotaki E, Harrer M",
+      "publisher": "Clinical Psychology Review",
+      "year": 2026,
+      "url": "https://pubmed.ncbi.nlm.nih.gov/42492146/",
+      "checkedOn": "2026-12-04",
+      "checkScope": "PubMed の書誌情報と抄録を確認（105 試験・成人うつ病に対する行動活性化の効果と異質性を含む）。本文の精読は医学レビューで確認する。"
+    },
+    {
+      "id": "src-nice-ph50",
+      "kind": "guideline",
+      "title": "Domestic violence and abuse: multi-agency working (NICE public health guideline PH50)",
+      "publisher": "National Institute for Health and Care Excellence",
+      "year": 2014,
+      "url": "https://www.nice.org.uk/guidance/ph50",
+      "checkedOn": "2026-12-04",
+      "checkScope": "NICE の公開ページで書誌情報・公開日（2014-02-26）・対象範囲（医療機関と関係機関の連携・安全配慮）を確認。推奨本文の精読と国内制度との対応は医学レビューで確認する。"
+    },
+    {
+      "id": "src-lohmann-2024-coercive",
+      "kind": "systematic_review",
+      "title": "The Trauma and Mental Health Impacts of Coercive Control: A Systematic Review and Meta-Analysis. Trauma Violence Abuse. 25(1):630-647",
+      "authors": "Lohmann S, Cowlishaw S, Ney L, O'Donnell M, Felmingham K",
+      "publisher": "Trauma, Violence, & Abuse",
+      "year": 2024,
+      "url": "https://pubmed.ncbi.nlm.nih.gov/37052388/",
+      "checkedOn": "2026-12-04",
+      "checkScope": "PubMed の書誌情報と抄録を確認（45 研究のメタ解析・強制的支配と PTSD・抑うつとの関連）。本文の精読は医学レビューで確認する。"
     }
   ]
 }

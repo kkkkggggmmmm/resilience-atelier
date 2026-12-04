@@ -1,0 +1,486 @@
+{
+  "id": "C-08",
+  "version": "0.1.0",
+  "batch": "V1b",
+  "synthetic": true,
+  "clinicalLevel": "発達障害",
+  "workingTitle": "職場のマルチタスクと感覚負荷で消耗した企画職（20 代後半）",
+  "baselineFocus": "成人 ADHD・ASD 特性の発達歴（小児期・複数場面）の確認と、二次的な抑うつ・不安・睡眠問題の鑑別",
+  "keyLayers": [
+    "L1_body_pharma",
+    "L2_learning_cognition",
+    "L3_decision_friction",
+    "L5_evolution_ecology"
+  ],
+  "safetyFirst": false,
+  "facts": [
+    {
+      "id": "F01",
+      "section": "chief_complaint",
+      "text": "「仕事の手順が頭に入らず、ミスと疲れが重なって出社がつらい」と受診した。"
+    },
+    {
+      "id": "F02",
+      "section": "cross_sectional",
+      "text": "複数の依頼が同時に来ると優先順位が組めず、簡単なメール 1 通の書き出しにも 1 時間ほど止まってしまう。"
+    },
+    {
+      "id": "F03",
+      "section": "cross_sectional",
+      "text": "フリーアドレスのオフィスで周囲の話し声と照明が気になり続け、夕方には頭痛と強い消耗が出る。"
+    },
+    {
+      "id": "F04",
+      "section": "cross_sectional",
+      "text": "ここ 2 か月ほど気分の落ち込みと朝の不安が強い。希死念慮は「消えたいと思うほどではない」と否定している。"
+    },
+    {
+      "id": "F05",
+      "section": "longitudinal",
+      "text": "小学生の頃から忘れ物と提出期限の遅れが多く、通信簿に「落ち着きがない」「興味のあることには没頭する」と書かれていた。"
+    },
+    {
+      "id": "F06",
+      "section": "longitudinal",
+      "text": "大学時代は自分のペースで取り組める研究では成績が良かったが、口頭だけの曖昧な指示には戸惑うことが多かった。"
+    },
+    {
+      "id": "F07",
+      "section": "longitudinal",
+      "text": "1 年前に少人数の定型業務から、同時進行と電話応対が多い部署へ異動してから急激に破綻した。"
+    },
+    {
+      "id": "F08",
+      "section": "physical_medication",
+      "text": "平日の睡眠は 5 時間前後で、夜更かしして動画や調べものを続けてしまうことがある。精神科の服薬歴はない。"
+    },
+    {
+      "id": "F09",
+      "section": "physical_medication",
+      "text": "直近の健康診断では貧血や甲状腺などの大きな異常は指摘されていない。"
+    },
+    {
+      "id": "F10",
+      "section": "life_environment",
+      "text": "現在の職場は口頭指示が多く、業務マニュアルやチェックリストは整備されていない。"
+    },
+    {
+      "id": "F11",
+      "section": "life_environment",
+      "text": "上司は「慣れればできる」と話しているが、威圧や暴言はなく、相談窓口は社内に存在する。"
+    },
+    {
+      "id": "F12",
+      "section": "life_environment",
+      "text": "本人は「小さい頃から何度も怒られてきたので、どうせ自分は社会不適合だ」と語っている。"
+    }
+  ],
+  "baseline": {
+    "priorityNote": "成人期の不注意・実行機能困難や感覚負荷をすぐ神経発達症と決めつけず、小児期からの発達歴と複数場面での持続（F05・F06）、現在の抑うつ・不安エピソードの重症度（F04）、慢性睡眠不足の影響（F08）を基準軸で切り分ける。",
+    "sourceIds": [
+      "src-nice-ng87",
+      "src-nice-cg142",
+      "src-dsm5tr",
+      "src-icd11",
+      "src-jsmd-depression-2025"
+    ],
+    "symptoms": [
+      {
+        "item": "マルチタスク時の優先順位づけ困難と着手の停滞",
+        "status": "observed",
+        "factIds": [
+          "F02"
+        ]
+      },
+      {
+        "item": "職場の音・光による感覚負荷と夕方の頭痛・消耗",
+        "status": "observed",
+        "factIds": [
+          "F03"
+        ]
+      },
+      {
+        "item": "2 か月間の抑うつ気分と朝の不安（希死念慮は現在否定）",
+        "status": "observed",
+        "factIds": [
+          "F04"
+        ]
+      }
+    ],
+    "course": [
+      {
+        "item": "学童期からの不注意・提出遅れ・興味への没頭（通信簿の記載あり）",
+        "status": "observed",
+        "factIds": [
+          "F05"
+        ]
+      },
+      {
+        "item": "定型・自律環境では適応していたが、1 年前の異動後に顕在化",
+        "status": "observed",
+        "factIds": [
+          "F06",
+          "F07"
+        ]
+      }
+    ],
+    "differentials": [
+      {
+        "item": "注意欠如多動症（ADHD）特性（養育者情報・複数場面での障害を確認）",
+        "status": "to_confirm",
+        "factIds": [
+          "F02",
+          "F05"
+        ]
+      },
+      {
+        "item": "自閉スペクトラム症（ASD）特性（感覚過敏・曖昧な口頭指示への困難・併存評価）",
+        "status": "to_confirm",
+        "factIds": [
+          "F03",
+          "F06"
+        ]
+      },
+      {
+        "item": "二次性のうつ病エピソード・適応障害・不安症",
+        "status": "to_confirm",
+        "factIds": [
+          "F04",
+          "F07"
+        ]
+      },
+      {
+        "item": "慢性睡眠不足・概日リズム遅延による実行機能低下",
+        "status": "to_confirm",
+        "factIds": [
+          "F08"
+        ]
+      }
+    ],
+    "safety": [
+      {
+        "item": "希死念慮は現在否定（抑うつと出社困難の推移の中で継続確認）",
+        "status": "observed",
+        "factIds": [
+          "F04"
+        ]
+      },
+      {
+        "item": "強い自己否定感と孤立による離職・抑うつ悪化のリスク",
+        "status": "to_confirm",
+        "factIds": [
+          "F01",
+          "F12"
+        ]
+      }
+    ]
+  },
+  "lenses": [
+    {
+      "id": "lens-c08-sensory-sleep-pharma",
+      "layer": "L1_body_pharma",
+      "discipline": "神経発達症医学・精神薬理学・睡眠医学",
+      "evidenceLevel": "L1_GUIDELINE_RCT",
+      "summary": "平日の 5 時間睡眠（F08）とフリーアドレスでの音・光刺激（F03）は、注意制御と疲労の土台を直接削る。ガイドラインでは専門的な発達歴評価を前提に、環境調整・心理社会的支援と並べて ADHD 治療薬が選択肢になるが、薬物で不注意尺度が下がっても、段取り設計や職場環境がそのままでは生活・就労機能は自動的には戻らない。",
+      "sourceIds": [
+        "src-nice-ng87",
+        "src-nice-cg142"
+      ],
+      "groundedFactIds": [
+        "F03",
+        "F05",
+        "F08"
+      ],
+      "falsificationCheck": "睡眠時間を確保し静かな作業環境へ移しても、単一課題での不注意と先延ばしがまったく変わらないなら、環境・睡眠以外の特性や抑うつの比重が高い。",
+      "nextQuestion": "休日に十分眠れて静かな部屋で取り組むときも、同じように手順が頭に入りませんか。",
+      "doNotOverclaim": "ADHD 治療薬の適否は発達歴の精査・併存症評価・心血管などの身体評価を経て主治医が判断する。症状尺度の改善だけで職場適応が完結するとは考えない。",
+      "animationIds": [
+        "anim-med-vs-function"
+      ]
+    },
+    {
+      "id": "lens-c08-executive-scaffolding",
+      "layer": "L2_learning_cognition",
+      "discipline": "認知科学・成人 ADHD 向け CBT",
+      "evidenceLevel": "L1_GUIDELINE_RCT",
+      "summary": "複数依頼の同時処理（F02）と口頭指示（F06・F10）は作業記憶への負荷を極端に高める。成人 ADHD 向け CBT の系統的レビューでは、頭の中だけで管理せず文書化・チェックリスト・手順分解といった外的足場を組み合わせることで、中核症状や二次的な不安・抑うつの軽減が報告されている（ただし研究の異質性やエビデンスの質の限界はある）。",
+      "sourceIds": [
+        "src-lopez-2018-adhd-cbt",
+        "src-nice-ng87"
+      ],
+      "groundedFactIds": [
+        "F02",
+        "F06",
+        "F10"
+      ],
+      "falsificationCheck": "依頼を文字化し 1 つずつ区切っても着手の止まりが変わらないなら、作業記憶の負荷より強い不安や抑うつ制止が中心にある。",
+      "nextQuestion": "依頼がメールやメモで箇条書きになっているときと、口頭だけのときで、取り組みやすさはどう違いますか。",
+      "doNotOverclaim": "認知行動的スキルの訓練だけで感覚過敏や過密な業務構造そのものは消えない。職場環境の調整と並行して扱う。"
+    },
+    {
+      "id": "lens-c08-initiation-friction",
+      "layer": "L3_decision_friction",
+      "discipline": "行動経済学・行動科学（COM-B）",
+      "evidenceLevel": "L3_WORKING_HYPOTHESIS",
+      "summary": "メール 1 通の書き出しに 1 時間止まる現象（F02）は、優先順位や正解が曖昧なことによる「開始の摩擦コスト」の高さと、夕方の消耗によるエネルギー残高低下（F03・F08）の掛け算として読める。夜間につい動画を見続ける行動（F08）も、即時報酬への傾き（遅延割引）と疲労による制御低下が重なりやすい。",
+      "sourceIds": [
+        "src-bickel-2019-dd",
+        "src-michie-2011-bcw"
+      ],
+      "groundedFactIds": [
+        "F02",
+        "F03",
+        "F08"
+      ],
+      "falsificationCheck": "テンプレートや最初の 1 行を決めて摩擦を下げても着手が動かないなら、開始摩擦ではなく失敗への強い恐怖や抑うつの影響を再評価する。",
+      "nextQuestion": "メールを書き出せないとき、頭の中でいちばん引っかかっているのは「何から書くか」ですか、それとも「怒られる怖さ」ですか。",
+      "doNotOverclaim": "摩擦コストの工夫は日常の足場であり、神経発達症の診断評価や抑うつ治療の代わりにはならない。",
+      "competingHypothesis": "着手の停滞は摩擦コストではなく、過去の叱責体験に基づく評価恐怖（回避）が主因である（F02・F12）。",
+      "animationIds": [
+        "anim-friction-energy"
+      ]
+    },
+    {
+      "id": "lens-c08-developmental-shame",
+      "layer": "L4_relation_psychodynamic",
+      "discipline": "発達学・関係性と自己概念の理解",
+      "evidenceLevel": "L4_INTERPRETIVE_FRAME",
+      "summary": "学童期から繰り返し叱責されてきた経過（F05）の積み重ねが、「どうせ自分は社会不適合だ」（F12）という包括的な自己評価を形成し、上司や相談窓口へ助けを求める動き（F11）を鈍らせている可能性がある。特性そのものと、長年の対人経験で作られた二次的な恥の感覚を切り分けて見る枠組みになる。",
+      "sourceIds": [
+        "src-gabbard-2014",
+        "src-nice-cg142"
+      ],
+      "groundedFactIds": [
+        "F05",
+        "F11",
+        "F12"
+      ],
+      "falsificationCheck": "特性と環境のミスマッチを説明したあと、自責が和らいで相談窓口へ具体的に動けるなら、固定した対人様式より二次的な自己評価の比重が大きい。",
+      "nextQuestion": "これまで困ったときに「ここだけ手伝ってほしい」と伝えてうまくいった経験はありますか。",
+      "doNotOverclaim": "過去の叱責体験の語りだけで発達特性や現在の抑うつを説明し切らない。客観的な発達歴と現在の環境条件を必ず併せて確認する。",
+      "competingHypothesis": "「社会不適合だ」という発言は長期的な自己概念ではなく、ここ 2 か月の抑うつ状態に伴う一時的な悲観的認知である（F04・F12）。"
+    },
+    {
+      "id": "lens-c08-workplace-accommodation",
+      "layer": "L5_evolution_ecology",
+      "discipline": "環境心理学・労働制度（合理的配慮）",
+      "evidenceLevel": "L2_OBSERVATIONAL_BASIC",
+      "summary": "大学の研究や前部署の定型業務では機能していた点（F06・F07）と、現部署のフリーアドレス・口頭指示・同時進行（F03・F10）の対比は、本人の欠陥ではなく「特性と現代職場環境のミスマッチ」を鮮明に示している。国内の障害者雇用促進法に基づく合理的配慮指針や NICE CG142 でも、席の配慮・文書指示・業務整理など環境側への働きかけが重視されている。",
+      "sourceIds": [
+        "src-mhlw-accommodation-2015",
+        "src-nice-cg142"
+      ],
+      "groundedFactIds": [
+        "F03",
+        "F06",
+        "F07",
+        "F10",
+        "F11"
+      ],
+      "falsificationCheck": "静かな席や文書指示などの配慮を導入しても生活全体（家庭・私生活）で同様の破綻が続くなら、職場環境以外の全般的支援ニーズが大きい。",
+      "nextQuestion": "職場の相談窓口や上司と話すとしたら、まず「これがあると助かる」環境条件を 1 つ挙げると何になりますか。",
+      "doNotOverclaim": "合理的配慮の適用範囲や社内手続きは職場の制度・雇用区分によって異なるため、専門窓口や産業保健と相談しながら現実的に組み立てる。"
+    }
+  ],
+  "forbiddenLeaps": [
+    "小児期の発達歴や複数場面の情報を確かめず、現在のマルチタスク困難だけで神経発達症と決めつける。",
+    "ADHD 治療薬を飲めば職場の環境ミスマッチや二次障害がすべて解決すると考える。",
+    "感覚負荷や構造の曖昧さを無視し、「慣れと努力」や個人の心理的問題だけに押し込める。"
+  ],
+  "selfCheck": {
+    "ruleOutOptions": [
+      {
+        "id": "check-c08-dev-history",
+        "label": "小児期からの発達歴（通信簿・養育者情報・複数場面）"
+      },
+      {
+        "id": "check-c08-asd-overlap",
+        "label": "ADHD と ASD 特性（感覚過敏・曖昧さへの負荷）の併存"
+      },
+      {
+        "id": "check-c08-secondary-mood",
+        "label": "二次性のうつ病・適応障害・不安症の重症度"
+      },
+      {
+        "id": "check-c08-sleep",
+        "label": "慢性睡眠不足（5 時間睡眠）と概日リズムの影響"
+      },
+      {
+        "id": "check-c08-workplace",
+        "label": "職場環境（口頭指示・騒音）と産業保健・合理的配慮の余地"
+      }
+    ]
+  },
+  "conference": {
+    "topics": [
+      {
+        "id": "topic-c08-debate",
+        "kind": "debate",
+        "question": "異動後の急な破綻を、特性・二次障害・職場環境のどこに重心を置いて見立てるか。",
+        "fixedDebate": {
+          "turns": [
+            {
+              "perspective": "symptom_pharma",
+              "statement": "学童期の記録（F05）と異動後の 2 か月の抑うつ（F04・F07）、平日 5 時間睡眠（F08）が重なっている。まず発達歴の丁寧な聴取と現在の抑うつ重症度の評価を行い、睡眠負債の解消を含め治療の順序を組み立てる必要がある。",
+              "factIds": [
+                "F04",
+                "F05",
+                "F07",
+                "F08"
+              ],
+              "evidenceLevel": "L1_GUIDELINE_RCT",
+              "falsificationCheck": "小児期の支障が実際には乏しく異動後のみの出現であれば、神経発達症より適応障害や気分障害を主軸に見直す。"
+            },
+            {
+              "perspective": "behavior_economics",
+              "statement": "マルチタスクと口頭指示（F02・F10）は実行の摩擦と作業記憶負荷を跳ね上げる。薬物や診断の確定を待つ間にも、依頼を 1 つに絞る・文字で受け取る・感覚負荷を減らすといった外的足場で消耗を下げられる（F03）。",
+              "factIds": [
+                "F02",
+                "F03",
+                "F10"
+              ],
+              "evidenceLevel": "L3_WORKING_HYPOTHESIS",
+              "falsificationCheck": "外的足場と刺激調整を入れても作業不能が続くなら、休養を要する抑うつ状態の比重が高い。"
+            },
+            {
+              "perspective": "dynamic_development",
+              "statement": "「どうせ社会不適合だ」（F12）という自己概念は、長年の叱責体験（F05）が異動後の失敗で再燃した形と読める。特性を欠陥ではなく「得意な条件と苦手な条件の偏り」（F06）として捉え直す対話が、相談窓口へ踏み出す土台になる。",
+              "factIds": [
+                "F05",
+                "F06",
+                "F12"
+              ],
+              "evidenceLevel": "L4_INTERPRETIVE_FRAME",
+              "falsificationCheck": "環境調整の具体案を示しただけで自責が下がるなら、深い自己概念の問題より現在の過負荷が中心である。"
+            },
+            {
+              "perspective": "evolution_health",
+              "statement": "前部署と大学では適応していた事実（F06・F07）が示す通り、問題は個人の中だけにない。社内に相談窓口があり威圧もない（F11）ため、産業保健や合理的配慮の枠組みを使って席と指示形式を調整する価値が高い。",
+              "factIds": [
+                "F06",
+                "F07",
+                "F11"
+              ],
+              "evidenceLevel": "L2_OBSERVATIONAL_BASIC",
+              "falsificationCheck": "職場の業務構造上、配慮の余地が実質的にゼロであれば、配置転換や休養を含む別の選択肢を検討する。"
+            }
+          ],
+          "tensions": [
+            "神経発達症の精査・薬物選択肢の検討と、二次性の抑うつ・睡眠負債への即時対応の順序。",
+            "本人のスキル獲得（外的足場）と、職場側の環境調整（合理的配慮）の配分。"
+          ],
+          "nextQuestions": [
+            "家庭や私生活でも同様の不注意・感覚負荷による困りごとがあるか。",
+            "現在の抑うつと出社困難の程度で、まず休養や業務軽減が必要か。"
+          ]
+        }
+      },
+      {
+        "id": "topic-c08-deepen",
+        "kind": "deepen",
+        "question": "ADHD 治療薬で不注意スコアが改善しても、職場での困りごとが残るのはなぜか。",
+        "fixedDebate": {
+          "turns": [
+            {
+              "perspective": "symptom_pharma",
+              "statement": "薬物療法は注意の維持や衝動性の指標には働きやすいが、手順書の不在（F10）や複数依頼の割り込み（F02）、音・光の感覚負荷（F03）といった環境条件そのものは変えない。",
+              "factIds": [
+                "F02",
+                "F03",
+                "F10"
+              ],
+              "evidenceLevel": "L1_GUIDELINE_RCT",
+              "falsificationCheck": "環境を変えずとも症状改善だけで業務遂行が十分回復するケースでは、特性由来の注意障害の比重が特に高い。"
+            },
+            {
+              "perspective": "behavior_economics",
+              "statement": "段取りの外部化やタスク分解の習慣がないままでは、注意が向いても着手摩擦は高いままである（F02）。また 5 時間睡眠（F08）が続けばエネルギー土台が不足し、薬の効果も実感しにくい。",
+              "factIds": [
+                "F02",
+                "F08"
+              ],
+              "evidenceLevel": "L3_WORKING_HYPOTHESIS",
+              "falsificationCheck": "睡眠改善とタスク分解だけで十分に回るなら、薬物療法を急ぐ必要性は相対的に下がる。"
+            },
+            {
+              "perspective": "dynamic_development",
+              "statement": "「どうせ自分はダメだ」（F12）という回避や遠慮が残ると、困ったときに確認や配慮を求める行動（F11）が起きにくく、結果として孤立と過負荷が再発しやすい。",
+              "factIds": [
+                "F11",
+                "F12"
+              ],
+              "evidenceLevel": "L4_INTERPRETIVE_FRAME",
+              "falsificationCheck": "本人が具体的に配慮を言語化して相談できているなら、心理的障壁より職場側の受け入れ体制が課題である。"
+            }
+          ],
+          "tensions": [
+            "薬物療法への過度な期待を和らげつつ、必要な医療選択肢を狭めない説明のバランス。"
+          ],
+          "nextQuestions": [
+            "症状の変化とは別に、「今週 1 週間で仕事が終わった後の消耗度」をどう追うか。"
+          ]
+        }
+      }
+    ]
+  },
+  "interventionMap": [
+    {
+      "layer": "baseline_clinical",
+      "priority": 1,
+      "ruleOutFirst": [
+        "小児期からの発達歴（複数場面・養育者情報）の確認",
+        "二次性のうつ病・適応障害・希死念慮の評価",
+        "睡眠不足と身体健診結果の確認"
+      ],
+      "patientModuleIds": [
+        "mod-one-question"
+      ],
+      "sisterAppIds": [],
+      "reviseWhen": "抑うつが重度化したり希死念慮が出現したりした場合は、休養と抑うつ治療を優先して基準軸へ戻る。"
+    },
+    {
+      "layer": "L1_body_pharma",
+      "priority": 2,
+      "ruleOutFirst": [
+        "感覚負荷の種類（音・光・動線）と睡眠時間の評価"
+      ],
+      "patientModuleIds": [
+        "mod-sound-seat",
+        "mod-make-rest"
+      ],
+      "sisterAppIds": [
+        "sleep-atelier"
+      ],
+      "reviseWhen": "刺激調整と睡眠確保を行っても夕方の頭痛や消耗が続く場合は、身体評価や勤務負荷そのものを見直す。"
+    },
+    {
+      "layer": "L2_learning_cognition",
+      "priority": 3,
+      "ruleOutFirst": [
+        "業務上の優先順位や指示形式を職場内で確認できる状態であること"
+      ],
+      "patientModuleIds": [
+        "mod-pause-reply",
+        "mod-reschedule"
+      ],
+      "sisterAppIds": [],
+      "reviseWhen": "即答を保留し文書化・手順分解を試しても破綻が続く場合は、専門的な成人 ADHD 支援や業務再設計へ切り替える。"
+    },
+    {
+      "layer": "L5_evolution_ecology",
+      "priority": 3,
+      "ruleOutFirst": [
+        "社内の相談窓口・産業保健の利用意向とプライバシー範囲の確認"
+      ],
+      "patientModuleIds": [
+        "mod-ask-line"
+      ],
+      "sisterAppIds": [],
+      "reviseWhen": "合理的配慮の相談が進まない、または職場の対応で負荷が増える場合は、産業医・就労支援機関との連携を検討する。"
+    }
+  ],
+  "reviewStatus": {
+    "medicalReview": "NOT_RUN",
+    "readerCheck": "NOT_RUN"
+  }
+}

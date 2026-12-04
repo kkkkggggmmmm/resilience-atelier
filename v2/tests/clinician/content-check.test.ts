@@ -38,9 +38,13 @@ describe("checkContent on valid content", () => {
     expect(report.summary.animations).toBe(5);
   });
 
-  it("requires the five V1a cases by default", () => {
+  it("requires all ten V1 cases (V1a + V1b) by default", () => {
     const missing = checkContent(validContent()).issues.filter((found) => found.rule === "COVERAGE").map((found) => found.target);
-    expect(missing).toEqual(["C-02", "C-03", "C-04", "C-05"]);
+    expect(missing).toEqual(["C-02", "C-03", "C-04", "C-05", "C-06", "C-07", "C-08", "C-09", "C-10"]);
+  });
+
+  it("rejects a batch mismatch between case ID and V1a/V1b batch", () => {
+    expect(setCase("batch", "V1b")).toEqual(["SCHEMA"]);
   });
 });
 
@@ -118,12 +122,17 @@ describe("C5: the baseline axis comes first", () => {
     expect(setCase("safetyFirst", true)).toEqual(["C5_BASELINE_PRIORITY"]);
   });
 
-  it("starts a safety-first case with a TIER_3 module", () => {
+  it.each([
+    ["C-03", "V1a"],
+    ["C-06", "V1b"],
+    ["C-10", "V1b"],
+  ] as const)("starts safety-first case %s with a TIER_3 module", (caseId, batch) => {
     const raw = validCase();
-    setAt(raw, "id", "C-03");
+    setAt(raw, "id", caseId);
+    setAt(raw, "batch", batch);
     setAt(raw, "safetyFirst", true);
     setAt(raw, "interventionMap.0.patientModuleIds", ["mod-compare-guess"]);
-    const report = checkContent({ ...validContent(raw), cases: [{ fileName: "C-03.json", raw }] }, { requiredCaseIds: ["C-03"] });
+    const report = checkContent({ ...validContent(raw), cases: [{ fileName: `${caseId}.json`, raw }] }, { requiredCaseIds: [caseId] });
     expect(report.issues.map((found) => found.rule)).toEqual(["C5_BASELINE_PRIORITY"]);
   });
 });

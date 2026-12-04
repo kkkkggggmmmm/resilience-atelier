@@ -1,0 +1,508 @@
+{
+  "id": "C-06",
+  "version": "0.1.0",
+  "batch": "V1b",
+  "synthetic": true,
+  "clinicalLevel": "器質性・身体因性疾患",
+  "workingTitle": "意欲低下と易疲労でうつ病が疑われたが身体因が背景にある事務職（40 代）",
+  "baselineFocus": "甲状腺機能低下症・鉄/フェリチン・ビタミン B12/葉酸欠乏・睡眠時無呼吸・薬剤性等の身体因の除外を最優先する",
+  "keyLayers": [
+    "baseline_clinical",
+    "L1_body_pharma"
+  ],
+  "safetyFirst": true,
+  "facts": [
+    {
+      "id": "F01",
+      "section": "chief_complaint",
+      "text": "「半年ほど前から体のだるさと意欲の低下が抜けず、うつ病ではないかと思い受診した」と話す。"
+    },
+    {
+      "id": "F02",
+      "section": "cross_sectional",
+      "text": "朝起きても疲れが取れず、午後に強い眠気と集中の途切れが出る。希死念慮は否定している。"
+    },
+    {
+      "id": "F03",
+      "section": "cross_sectional",
+      "text": "悲しみや強い自責感は乏しく、「やりたい気持ちはあるのに、体がついてこない」と語る。"
+    },
+    {
+      "id": "F04",
+      "section": "cross_sectional",
+      "text": "以前より寒がりになり、声のかすれとむくみ、便秘が続いている。階段で息切れしやすい。"
+    },
+    {
+      "id": "F05",
+      "section": "longitudinal",
+      "text": "6 か月かけてゆるやかに疲労と動作の遅さが増しており、明確な心理的出来事の引き金は思い当たらない。"
+    },
+    {
+      "id": "F06",
+      "section": "longitudinal",
+      "text": "これまでに精神科の受診歴はなく、気分が高揚した時期もない。"
+    },
+    {
+      "id": "F07",
+      "section": "physical_medication",
+      "text": "この 1 年で 4kg 体重が増え、月経過多がある。ここ 2 年、健康診断と血液検査を受けていない。"
+    },
+    {
+      "id": "F08",
+      "section": "physical_medication",
+      "text": "家族から、就寝中の大きないびきと、ときどき呼吸が止まっている様子を指摘されている。"
+    },
+    {
+      "id": "F09",
+      "section": "physical_medication",
+      "text": "胃の不調に対し市販の胃薬を 1 年以上続けており、食事は肉や魚が少なくなりがちである。精神科の薬は飲んでいない。"
+    },
+    {
+      "id": "F10",
+      "section": "life_environment",
+      "text": "事務職で残業は多くないが、午後のミスが増えたことで「自分の気合いが足りない」と悩んでいる。"
+    },
+    {
+      "id": "F11",
+      "section": "life_environment",
+      "text": "休日は横になって過ごす時間が増え、趣味の散歩にも出かけられなくなっている。"
+    },
+    {
+      "id": "F12",
+      "section": "life_environment",
+      "text": "同居の配偶者が受診を勧めたが、まずは気持ちの問題だと考えて精神科を受診した。"
+    }
+  ],
+  "baseline": {
+    "priorityNote": "意欲低下・易疲労・集中困難の裏に、寒がり・むくみ・体重増加（F04・F07）、月経過多と息切れ（F04・F07）、長期の胃薬・偏食（F09）、いびきと無呼吸の指摘（F08）など複数の身体所見がある。心理的な解釈や行動課題に進む前に、採血（甲状腺・貧血・フェリチン・ビタミン B12/葉酸など）と睡眠呼吸の評価で身体因を除外することを最優先する。",
+    "sourceIds": [
+      "src-jsmd-depression-2025",
+      "src-nice-ng145",
+      "src-nice-ng239",
+      "src-nice-ng202",
+      "src-dsm5tr",
+      "src-icd11"
+    ],
+    "symptoms": [
+      {
+        "item": "意欲低下・易疲労・午後の強い眠気（悲哀や強い自責感は乏しい）",
+        "status": "observed",
+        "factIds": [
+          "F01",
+          "F02",
+          "F03"
+        ]
+      },
+      {
+        "item": "寒がり・嗄声・むくみ・便秘・体重増加・労作時息切れの身体所見",
+        "status": "observed",
+        "factIds": [
+          "F04",
+          "F07"
+        ]
+      },
+      {
+        "item": "就寝中の大きないびきと無呼吸の指摘",
+        "status": "observed",
+        "factIds": [
+          "F08"
+        ]
+      }
+    ],
+    "course": [
+      {
+        "item": "明確な心理的誘因なく 6 か月かけてゆるやかに進行",
+        "status": "observed",
+        "factIds": [
+          "F05"
+        ]
+      },
+      {
+        "item": "精神科既往歴なし・ここ 2 年間の健診および採血未実施",
+        "status": "observed",
+        "factIds": [
+          "F06",
+          "F07"
+        ]
+      }
+    ],
+    "differentials": [
+      {
+        "item": "甲状腺機能低下症（寒がり・むくみ・嗄声・便秘・体重増加・易疲労）",
+        "status": "to_confirm",
+        "factIds": [
+          "F04",
+          "F07"
+        ]
+      },
+      {
+        "item": "鉄欠乏・貧血（月経過多・労作時息切れ・易疲労）",
+        "status": "to_confirm",
+        "factIds": [
+          "F04",
+          "F07"
+        ]
+      },
+      {
+        "item": "ビタミン B12・葉酸欠乏（長期の胃薬使用・動物性食品の摂取減少）",
+        "status": "to_confirm",
+        "factIds": [
+          "F09"
+        ]
+      },
+      {
+        "item": "閉塞性睡眠時無呼吸（大きないびき・無呼吸の指摘・起床時疲労・日中傾眠）",
+        "status": "to_confirm",
+        "factIds": [
+          "F02",
+          "F08"
+        ]
+      },
+      {
+        "item": "うつ病エピソード（身体疾患との鑑別および併存の評価）",
+        "status": "to_confirm",
+        "factIds": [
+          "F01",
+          "F03"
+        ]
+      }
+    ],
+    "safety": [
+      {
+        "item": "希死念慮は現在否定（経過の中で引き続き確認する）",
+        "status": "observed",
+        "factIds": [
+          "F02"
+        ]
+      },
+      {
+        "item": "未評価の身体疾患（内分泌・貧血・睡眠呼吸障害）の見落としリスク",
+        "status": "to_confirm",
+        "factIds": [
+          "F04",
+          "F07",
+          "F08"
+        ]
+      },
+      {
+        "item": "日中の強い眠気に伴う運転や作業上の安全確認",
+        "status": "to_confirm",
+        "factIds": [
+          "F02",
+          "F08"
+        ]
+      }
+    ]
+  },
+  "lenses": [
+    {
+      "id": "lens-c06-endocrine-nutrition-osa",
+      "layer": "L1_body_pharma",
+      "discipline": "内分泌学・臨床栄養学・睡眠医学",
+      "evidenceLevel": "L1_GUIDELINE_RCT",
+      "summary": "甲状腺機能低下、鉄/フェリチン低下、ビタミン B12 欠乏、閉塞性睡眠時無呼吸はいずれも「うつ病に似た意欲低下と易疲労」を呈しうる。本症例では寒がり・むくみ・体重増加（F04・F07）、月経過多と息切れ（F04・F07）、長期の胃薬と偏食（F09）、無呼吸の指摘（F08）が重なっており、ガイドライン上も血液検査と睡眠評価が最優先になる。",
+      "sourceIds": [
+        "src-nice-ng145",
+        "src-nice-ng239",
+        "src-nice-ng202",
+        "src-fiani-2025-iron"
+      ],
+      "groundedFactIds": [
+        "F02",
+        "F04",
+        "F07",
+        "F08",
+        "F09"
+      ],
+      "falsificationCheck": "甲状腺機能・血算・フェリチン・ビタミン B12/葉酸・睡眠検査がいずれも正常範囲であれば、身体因単独での説明は弱まり、気分障害など別の鑑別を再検討する。",
+      "nextQuestion": "手足のしびれや立ちくらみはありますか。市販の胃薬はどの種類のものを続けていますか。",
+      "doNotOverclaim": "身体所見がそろって見えても、診察と検査なしに特定の身体疾患を決めつけない。また、検査前に自己判断でサプリメントを補うことは原因の評価を曖昧にする。",
+      "animationIds": [
+        "anim-friction-energy"
+      ]
+    },
+    {
+      "id": "lens-c06-secondary-self-blame",
+      "layer": "L2_learning_cognition",
+      "discipline": "認知行動理論",
+      "evidenceLevel": "L3_WORKING_HYPOTHESIS",
+      "summary": "午後のミス増加を「自分の気合いが足りない」（F10）と解釈すると、身体の消耗による低下を性格や努力不足へ帰属させやすい。その結果、さらに無理をして休息が減り、疲労と失敗感が強まる悪循環になりうる。",
+      "sourceIds": [
+        "src-jsmd-depression-2025",
+        "src-nice-ng222"
+      ],
+      "groundedFactIds": [
+        "F03",
+        "F10"
+      ],
+      "falsificationCheck": "身体評価の結果と説明を聞いても「自分の怠けだ」という強い罪悪感が揺るがないなら、二次的な自己評価ではなくうつ病に伴う自責感の比重が高い。",
+      "nextQuestion": "「気合いが足りない」と感じ始めたのは、体の重さや眠気が出る前と後のどちらでしたか。",
+      "doNotOverclaim": "自責の言い換え（認知再構成）だけで身体因による疲労や眠気は解消しない。認知の扱いより先に身体の鑑別を行う。",
+      "competingHypothesis": "「気合いが足りない」という語りは認知の偏りではなく、身体疾患の情報がなかったための素朴な説明にすぎない（F10・F12）。"
+    },
+    {
+      "id": "lens-c06-energy-budget-friction",
+      "layer": "L3_decision_friction",
+      "discipline": "行動経済学・作業療法（エネルギー配分）",
+      "evidenceLevel": "L3_WORKING_HYPOTHESIS",
+      "summary": "基礎のエネルギー残高が大きく落ちている状態（F02・F04）では、以前は負担にならなかった散歩のような行動でも実行の摩擦が閾値を超え、休日を横になって過ごす行動へ傾きやすい（F11）。意欲の欠如ではなく、生理的土台の枯渇に伴うコスト上昇として整理できる。",
+      "sourceIds": [
+        "src-michie-2011-bcw"
+      ],
+      "groundedFactIds": [
+        "F02",
+        "F03",
+        "F11"
+      ],
+      "falsificationCheck": "身体因の治療や十分な休養でだるさが戻っても外出が再開されないなら、エネルギー残高以外の回避や興味喪失が中心である。",
+      "nextQuestion": "比較的だるさが軽い時間帯があれば、そのときは散歩に出たい気持ちが動きますか。",
+      "doNotOverclaim": "行動の摩擦を下げる工夫や行動活性化を身体検査より先に課すと、未治療の身体疾患がある本人を消耗させるおそれがある。",
+      "competingHypothesis": "外出が減ったのはエネルギー不足ではなく、興味や喜びそのものの低下（アンヘドニア）が先行している（F01・F11）。",
+      "animationIds": [
+        "anim-friction-energy"
+      ]
+    },
+    {
+      "id": "lens-c06-help-seeking-frame",
+      "layer": "L4_relation_psychodynamic",
+      "discipline": "対人関係・受診行動の理解",
+      "evidenceLevel": "L4_INTERPRETIVE_FRAME",
+      "summary": "「気持ちの問題だと思った」（F12）という受診の入り口は、身体の不調を心理的な言葉で受け止めやすい背景や、周囲に迷惑をかけたくないという関係上の構えを映しているかもしれない。ただし本症例では、この解釈枠は検査と身体評価のあとで補助的に振り返るにとどめる。",
+      "sourceIds": [
+        "src-gabbard-2014"
+      ],
+      "groundedFactIds": [
+        "F10",
+        "F12"
+      ],
+      "falsificationCheck": "内科受診の案内に対して抵抗なく検査へ進めるなら、心理的な構えよりも単に健診の機会がなかった影響が大きい（F07）。",
+      "nextQuestion": "ここ 2 年ほど健康診断を受けられなかったのには、どんな事情がありましたか。",
+      "doNotOverclaim": "身体症状を心理的葛藤の表れ（心身症や防衛）と早合点してはならない。器質的疾患の除外が常に優先する。",
+      "competingHypothesis": "精神科を先に受診したのは力動的な理由ではなく、テレビや身近な話題で「だるさ＝うつ病」と結びつきやすかったためである（F01・F12）。"
+    },
+    {
+      "id": "lens-c06-sickness-behavior-boundary",
+      "layer": "L5_evolution_ecology",
+      "discipline": "進化医学・社会環境",
+      "evidenceLevel": "L4_INTERPRETIVE_FRAME",
+      "summary": "進化的には、体の不調や代謝低下の際に活動を抑えて横になる反応は、消耗を防ぐ保護反応（疾病行動）として語られることがある（F11）。また、健診の空白（F07）や「気合いで乗り切る」職場観が受診を遅らせた環境要因も視野に入る。",
+      "sourceIds": [
+        "src-nesse-2000"
+      ],
+      "groundedFactIds": [
+        "F07",
+        "F10",
+        "F11"
+      ],
+      "falsificationCheck": "休養を増やしてもだるさと息切れが進行するなら、保護反応の比喩ではなく治療を要する身体病態の進行として扱う必要がある。",
+      "nextQuestion": "職場で健康診断の受診や通院の休みは取りやすい環境ですか。",
+      "doNotOverclaim": "進化的な省エネ仮説で未評価の甲状腺疾患・貧血・睡眠時無呼吸を正当化したり、検査を先送りしたりしてはならない。",
+      "competingHypothesis": "休日の臥床は適応的な省エネではなく、低酸素や代謝低下による純粋な身体機能低下の結果である（F04・F08）。"
+    }
+  ],
+  "forbiddenLeaps": [
+    "血液検査や睡眠呼吸の評価を飛ばして、意欲低下をうつ病や心理的ストレスのせいと決めつける。",
+    "「気合いが足りない」という自己評価に対し、身体の除外より先に認知修正や行動活性化を押しつける。",
+    "診察と検査を受けずに、市販のサプリメントや食事の工夫だけで済ませる。"
+  ],
+  "selfCheck": {
+    "ruleOutOptions": [
+      {
+        "id": "check-c06-thyroid",
+        "label": "甲状腺機能低下症（寒がり・むくみ・体重増加・嗄声）"
+      },
+      {
+        "id": "check-c06-iron",
+        "label": "鉄欠乏・貧血（月経過多・労作時息切れ）"
+      },
+      {
+        "id": "check-c06-b12",
+        "label": "ビタミン B12・葉酸欠乏（長期の胃薬・偏食）"
+      },
+      {
+        "id": "check-c06-osa",
+        "label": "閉塞性睡眠時無呼吸（いびき・無呼吸の指摘・日中眠気）"
+      },
+      {
+        "id": "check-c06-depression",
+        "label": "うつ病エピソードの鑑別と併存評価"
+      },
+      {
+        "id": "check-c06-driving",
+        "label": "日中の強い眠気に伴う運転・作業上の安全"
+      }
+    ]
+  },
+  "conference": {
+    "topics": [
+      {
+        "id": "topic-c06-priority",
+        "kind": "debate",
+        "question": "うつ病を疑って受診したこの人に、最初に確認・提案することは何か。",
+        "fixedDebate": {
+          "turns": [
+            {
+              "perspective": "symptom_pharma",
+              "statement": "悲しみより「体がついてこない」（F03）が前面にあり、寒がり・むくみ・息切れ（F04）、月経過多・体重増加（F07）、長期の胃薬（F09）、無呼吸の指摘（F08）がそろう。最優先は内科連携を含む採血と睡眠呼吸の評価であり、身体因を除外せずに抗うつ薬の検討へ進まない。",
+              "factIds": [
+                "F03",
+                "F04",
+                "F07",
+                "F08",
+                "F09"
+              ],
+              "evidenceLevel": "L1_GUIDELINE_RCT",
+              "falsificationCheck": "採血と睡眠評価がいずれも正常であれば、身体因単独の仮説は弱まり精神科的鑑別を前面に出す。"
+            },
+            {
+              "perspective": "behavior_economics",
+              "statement": "休日に散歩へ出られない点（F11）は、エネルギー残高の枯渇で行動摩擦が上がっていると読める。しかし身体因が未評価のまま行動課題を増やすと負担だけが増す。今は受診と検査の段取りを整えることに絞る。",
+              "factIds": [
+                "F02",
+                "F11"
+              ],
+              "evidenceLevel": "L3_WORKING_HYPOTHESIS",
+              "falsificationCheck": "身体評価と治療で疲労が戻っても外出が戻らないなら、回避や行動設計の層を本格的に扱う。"
+            },
+            {
+              "perspective": "dynamic_development",
+              "statement": "本人は「自分の気合いが足りない」（F10）と自責し、気持ちの問題として受診している（F12）。体の検査を勧める際も「気のせいではないか」と突き放された印象にならないよう、体の不調が意欲に直結する仕組みを丁寧に共有する。",
+              "factIds": [
+                "F10",
+                "F12"
+              ],
+              "evidenceLevel": "L4_INTERPRETIVE_FRAME",
+              "falsificationCheck": "説明に対して安心して内科検査へ進めるなら、関係上の防衛より情報不足が中心であったことになる。"
+            },
+            {
+              "perspective": "evolution_health",
+              "statement": "2 年間の健診空白（F07）と長期の市販薬使用（F09）という生活条件も重要である。いびきと日中眠気（F02・F08）は運転事故など現実の安全にも直結するため、睡眠評価と並行して日常の安全確認を行う。",
+              "factIds": [
+                "F02",
+                "F07",
+                "F08",
+                "F09"
+              ],
+              "evidenceLevel": "L2_OBSERVATIONAL_BASIC",
+              "falsificationCheck": "運転や危険作業がなく日中傾眠も軽度であれば、緊急の作業制限の優先度は下がる。"
+            }
+          ],
+          "tensions": [
+            "精神科外来でどこまで身体評価の道筋をつけ、内科・睡眠外来とどう連携するか。",
+            "身体因の検査結果を待つ間、本人の「気合いが足りない」という自責をどう和らげるか。"
+          ],
+          "nextQuestions": [
+            "直近の血液検査や健康診断の結果、市販薬の具体的な成分名を確認できるか。",
+            "車の運転や危険を伴う作業中に強い眠気が出ていないか。"
+          ]
+        }
+      },
+      {
+        "id": "topic-c06-translate",
+        "kind": "translate",
+        "question": "「意欲低下」という訴えを、第 1 層（身体基盤）と第 3 層（摩擦コスト）の言葉でどう区別して伝えるか。",
+        "fixedDebate": {
+          "turns": [
+            {
+              "perspective": "symptom_pharma",
+              "statement": "「やりたい気持ちはあるのに体がついてこない」（F03）は、気分の落ち込みより身体のエネルギー供給の障害を強く示唆する。まずは代謝・酸素運搬・睡眠の質という生理的土台を検査で確かめる必要がある（F04・F08）。",
+              "factIds": [
+                "F03",
+                "F04",
+                "F08"
+              ],
+              "evidenceLevel": "L1_GUIDELINE_RCT",
+              "falsificationCheck": "検査で異常がなく、興味喪失や早朝覚醒など抑うつの中核症候が前面ならうつ病の評価を優先する。"
+            },
+            {
+              "perspective": "behavior_economics",
+              "statement": "摩擦コストの言葉に言い換えると、同じ一歩でも体の残高が減っているときは必要コストが何倍にも跳ね上がる（F02・F11）。気合いや意志の弱さではなく「土台の残高」の問題として切り分けることが重要になる。",
+              "factIds": [
+                "F02",
+                "F11"
+              ],
+              "evidenceLevel": "L3_WORKING_HYPOTHESIS",
+              "falsificationCheck": "残高が回復しても着手ができないなら、土台以外の課題設定や回避の要素を検討する。"
+            },
+            {
+              "perspective": "evolution_health",
+              "statement": "睡眠時無呼吸（F08）や鉄・ビタミン類の欠乏（F07・F09）が重なると、脳と身体の回復そのものが妨げられる。栄養や睡眠の一般論に流さず、医学的検査に基づく原因特定を入口にする。",
+              "factIds": [
+                "F07",
+                "F08",
+                "F09"
+              ],
+              "evidenceLevel": "L2_OBSERVATIONAL_BASIC",
+              "falsificationCheck": "複数の身体候補のうち実際には 1 つだけが陽性、あるいはすべて陰性であれば仮説を書き換える。"
+            }
+          ],
+          "tensions": [
+            "身体因と精神症状が併存していた場合、どちらをどの順で治療・経過観察するか。"
+          ],
+          "nextQuestions": [
+            "身体因の評価後に気分の落ち込みや興味喪失が残るかどうかを追跡できる体制があるか。"
+          ]
+        }
+      }
+    ]
+  },
+  "interventionMap": [
+    {
+      "layer": "baseline_clinical",
+      "priority": 1,
+      "ruleOutFirst": [
+        "甲状腺機能・血算・鉄/フェリチン・ビタミン B12/葉酸の血液検査",
+        "閉塞性睡眠時無呼吸の検査と日中傾眠に伴う運転安全確認",
+        "使用中の市販薬・既往歴・希死念慮の確認"
+      ],
+      "patientModuleIds": [
+        "mod-consult-physical-check"
+      ],
+      "sisterAppIds": [],
+      "reviseWhen": "身体因の評価が終わるまでは、心理的課題や生活の工夫で受診・検査を置き換えない。"
+    },
+    {
+      "layer": "L1_body_pharma",
+      "priority": 2,
+      "ruleOutFirst": [
+        "内科・睡眠外来の検査結果と治療方針の確定"
+      ],
+      "patientModuleIds": [
+        "mod-make-rest"
+      ],
+      "sisterAppIds": [
+        "sleep-atelier"
+      ],
+      "reviseWhen": "身体因の治療と並行して日中の負荷調整に使う。強い眠気や息切れが続く間は受診を優先する。"
+    },
+    {
+      "layer": "L2_learning_cognition",
+      "priority": 3,
+      "ruleOutFirst": [
+        "身体因の鑑別が済んでいること",
+        "抑うつの重症度評価"
+      ],
+      "patientModuleIds": [
+        "mod-describe-facts"
+      ],
+      "sisterAppIds": [],
+      "reviseWhen": "体の不調と「気合いが足りない」という自己評価を切り分ける補助に使う。症状が悪化したら基準軸へ戻る。"
+    },
+    {
+      "layer": "L3_decision_friction",
+      "priority": 4,
+      "ruleOutFirst": [
+        "身体因への対応が進み、活動再開の許可が出ていること"
+      ],
+      "patientModuleIds": [
+        "mod-reschedule"
+      ],
+      "sisterAppIds": [],
+      "reviseWhen": "回復期に業務量や休日の予定を組み直す場面で使う。疲労が戻れば活動量を引き下げる。"
+    }
+  ],
+  "reviewStatus": {
+    "medicalReview": "NOT_RUN",
+    "readerCheck": "NOT_RUN"
+  }
+}

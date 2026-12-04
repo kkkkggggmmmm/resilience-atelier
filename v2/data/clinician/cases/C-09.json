@@ -1,0 +1,489 @@
+{
+  "id": "C-09",
+  "version": "0.1.0",
+  "batch": "V1b",
+  "synthetic": true,
+  "clinicalLevel": "生活機能・回復期",
+  "workingTitle": "夕方の疲労と窓口回避で楽しみや用事から遠ざかっている回復期の人（30 代）",
+  "baselineFocus": "うつ病回復期の残遺症状・再燃兆候・身体疲労と、回避学習および現実の移動・費用負担の切り分け",
+  "keyLayers": [
+    "L1_body_pharma",
+    "L2_learning_cognition",
+    "L3_decision_friction",
+    "L5_evolution_ecology"
+  ],
+  "safetyFirst": false,
+  "facts": [
+    {
+      "id": "F01",
+      "section": "chief_complaint",
+      "text": "「つらい時期は抜けたはずなのに、楽しみだった合唱や図書館の用事からずっと足が遠のいている」と外来で話した。"
+    },
+    {
+      "id": "F02",
+      "section": "cross_sectional",
+      "text": "日中の強い気分の落ち込みや希死念慮はなく、自宅での身の回りの家事は落ち着いてこなせている。"
+    },
+    {
+      "id": "F03",
+      "section": "cross_sectional",
+      "text": "夕方 16 時頃になると急に電池が切れたように体が重くなり、夕方の予定は直前で取りやめることが多い。"
+    },
+    {
+      "id": "F04",
+      "section": "cross_sectional",
+      "text": "図書館の窓口で手続きをする場面を思い浮かべると「うまく話せず迷惑をかけるに違いない」と予想し、行く前に諦めてしまう。"
+    },
+    {
+      "id": "F05",
+      "section": "longitudinal",
+      "text": "1 年前にうつ病エピソードで休職し、外来の治療と休養で急性期を脱して、3 か月前から短時間勤務で復職している。"
+    },
+    {
+      "id": "F06",
+      "section": "longitudinal",
+      "text": "復職前は「調子が戻ったら以前と同じように全部こなせるはず」と考えていたが、休んだ後の合唱団へ戻る一歩が出ない。"
+    },
+    {
+      "id": "F07",
+      "section": "physical_medication",
+      "text": "抗うつ薬の維持療法を継続中で、主治医と相談しながら安定している。重大な副作用の訴えはない。"
+    },
+    {
+      "id": "F08",
+      "section": "physical_medication",
+      "text": "睡眠は 7 時間とれているが、短時間勤務の日は昼休憩を削って作業を片づけてしまうことが多い。"
+    },
+    {
+      "id": "F09",
+      "section": "physical_medication",
+      "text": "直近の血液検査では貧血や甲状腺機能に異常はなかった。"
+    },
+    {
+      "id": "F10",
+      "section": "life_environment",
+      "text": "合唱の練習会場は自宅から電車と徒歩で片道 50 分かかり、夜の帰宅になると交通費と移動の負担が大きい。"
+    },
+    {
+      "id": "F11",
+      "section": "life_environment",
+      "text": "図書館は歩いて 15 分の距離にあり、平日の午前中なら人が少なく静かだが、いつも夕方にまとめて行こうとして断念している。"
+    },
+    {
+      "id": "F12",
+      "section": "life_environment",
+      "text": "近くに住む友人は「入口までなら一緒に行けるよ」と声をかけてくれているが、遠慮して頼めていない。"
+    }
+  ],
+  "baseline": {
+    "priorityNote": "回復期の活動低下をすぐ「甘え」や「回避だけ」とせず、抑うつ残遺症状・復職後の過負荷による再燃兆候（F03・F08）、薬剤の影響（F07）、身体因の除外（F09）を基準軸で確かめたうえで、予想と現実・摩擦・環境条件を切り分ける。",
+    "sourceIds": [
+      "src-jsmd-depression-2025",
+      "src-nice-ng222",
+      "src-dsm5tr",
+      "src-icd11"
+    ],
+    "symptoms": [
+      {
+        "item": "急性期症状と希死念慮は消失し、自宅の家事は安定",
+        "status": "observed",
+        "factIds": [
+          "F02"
+        ]
+      },
+      {
+        "item": "16 時頃の急な易疲労感と夕方予定の直前キャンセル",
+        "status": "observed",
+        "factIds": [
+          "F03"
+        ]
+      },
+      {
+        "item": "窓口場面に対する強い否定的予測と回避",
+        "status": "observed",
+        "factIds": [
+          "F04"
+        ]
+      }
+    ],
+    "course": [
+      {
+        "item": "1 年前のうつ病エピソードから回復し、3 か月前に短時間復職",
+        "status": "observed",
+        "factIds": [
+          "F05"
+        ]
+      },
+      {
+        "item": "趣味（合唱）や外出用事（図書館）の生活機能が未回復のまま固定",
+        "status": "observed",
+        "factIds": [
+          "F01",
+          "F06"
+        ]
+      }
+    ],
+    "differentials": [
+      {
+        "item": "うつ病の残遺症状（易疲労・興味回復の遅れ）と再燃の早期兆候",
+        "status": "to_confirm",
+        "factIds": [
+          "F01",
+          "F03",
+          "F05"
+        ]
+      },
+      {
+        "item": "社交不安・回避学習の併存（窓口や休会後の集団場面）",
+        "status": "to_confirm",
+        "factIds": [
+          "F04",
+          "F06"
+        ]
+      },
+      {
+        "item": "復職後の日中のエネルギー配分不良（昼休憩の欠如）",
+        "status": "observed",
+        "factIds": [
+          "F03",
+          "F08"
+        ]
+      },
+      {
+        "item": "維持療法中の薬剤性鎮静や身体要因の再評価",
+        "status": "observed",
+        "factIds": [
+          "F07",
+          "F09"
+        ]
+      }
+    ],
+    "safety": [
+      {
+        "item": "希死念慮なし・急性期離脱済み（復職負荷による再燃サインを観察）",
+        "status": "observed",
+        "factIds": [
+          "F02",
+          "F05"
+        ]
+      },
+      {
+        "item": "無理な全面再開による燃え尽きと再休職リスク",
+        "status": "to_confirm",
+        "factIds": [
+          "F03",
+          "F06",
+          "F08"
+        ]
+      }
+    ]
+  },
+  "lenses": [
+    {
+      "id": "lens-c09-energy-pacing",
+      "layer": "L1_body_pharma",
+      "discipline": "作業療法（エネルギー配分）・睡眠/疲労基盤",
+      "evidenceLevel": "L2_OBSERVATIONAL_BASIC",
+      "summary": "睡眠 7 時間（F08）かつ採血異常なし（F09）にもかかわらず 16 時頃に急激に電池が切れる現象（F03）には、短時間勤務の日に昼休憩を削って走り切ってしまう日中のペース配分（F08）が直結している可能性がある。疲れ切ってから休むのではなく、日中に短い休息を先入れすることで夕方の余力を保ちやすい。",
+      "sourceIds": [
+        "src-nice-ng222",
+        "src-jsmd-depression-2025"
+      ],
+      "groundedFactIds": [
+        "F03",
+        "F08",
+        "F09"
+      ],
+      "falsificationCheck": "昼休憩をしっかり取り、勤務のない日にも 16 時頃の強い倦怠感が同じように出るなら、日中のペース配分以外の残遺症状や身体要因を再検討する。",
+      "nextQuestion": "勤務のない休日でも、夕方 16 時頃に同じくらい体が重くなりますか。",
+      "doNotOverclaim": "休息の組み直しだけで抑うつ再燃や身体疾患を除外したことにはならない。疲労が週単位で悪化するなら基準軸の評価へ戻る。",
+      "animationIds": [
+        "anim-friction-energy"
+      ]
+    },
+    {
+      "id": "lens-c09-ba-prediction-vs-observation",
+      "layer": "L2_learning_cognition",
+      "discipline": "行動活性化（BA）・応用行動分析（ABA）",
+      "evidenceLevel": "L1_GUIDELINE_RCT",
+      "summary": "図書館の窓口を前に「迷惑をかけるに違いない」と予想して行かない（F04）と、一時的にホッとする（負の強化）一方で、「実際に 5 分行ったらどうだったか」という観察データが更新されず回避が固定する。成人うつ病の行動活性化の系統的レビューでも、価値や楽しみに沿った小さな行動実験を通じて生活機能と気分の回復を支える効果が示されている。",
+      "sourceIds": [
+        "src-cuijpers-2026-ba",
+        "src-nice-ng222"
+      ],
+      "groundedFactIds": [
+        "F01",
+        "F04",
+        "F11"
+      ],
+      "falsificationCheck": "静かな午前中に 5 分だけ立ち寄ってみても、強いパニックや数日続く消耗が出るなら、自己調整の行動実験ではなく専門的な不安治療や負荷軽減を優先する。",
+      "nextQuestion": "図書館で手続きをせず「入口に入って本棚を 5 分見るだけ」なら、予想のしんどさは 10 のうちいくつくらいですか。",
+      "doNotOverclaim": "行動活性化は回復期の小さな実験として有効でも、疲労の強い時間帯や再燃兆候がある日に無理押しすると逆効果になりうる。",
+      "animationIds": [
+        "anim-avoidance-loop"
+      ]
+    },
+    {
+      "id": "lens-c09-zero-or-hundred-friction",
+      "layer": "L3_decision_friction",
+      "discipline": "行動経済学（摩擦設計・0 か 100 かの解体）",
+      "evidenceLevel": "L3_WORKING_HYPOTHESIS",
+      "summary": "「以前と同じように全部こなすか、全部やめるか」（F06）という二択と、エネルギー残高が底を突く夕方に用事をまとめる設計（F03・F11）が、行動開始の摩擦を最大化している。時間帯を平日の静かな午前へ移す、量や滞在時間を 5 分に刻むなど、0 と 100 の間に摩擦の低い選択肢を挟むと実行率が変わりやすい。",
+      "sourceIds": [
+        "src-michie-2011-bcw",
+        "src-kahneman-1979"
+      ],
+      "groundedFactIds": [
+        "F03",
+        "F06",
+        "F11"
+      ],
+      "falsificationCheck": "時間帯を午前へずらし滞在を 5 分にしても一度も実行できないなら、摩擦設計より外出への恐怖や無力感の比重が大きい。",
+      "nextQuestion": "合唱も図書館も「全部やる」以外で、3 割くらいの軽さに組み替えた形は思いつきますか。",
+      "doNotOverclaim": "摩擦を下げても動けない日を本人の失敗として数えない。再燃や過労のサインと常に区別する。",
+      "competingHypothesis": "夕方にまとめて断念しているのは摩擦設計の問題ではなく、午前中も実際には強い無気力が続いているためである（F01・F03）。",
+      "animationIds": [
+        "anim-friction-energy"
+      ]
+    },
+    {
+      "id": "lens-c09-return-hesitation-company",
+      "layer": "L4_relation_psychodynamic",
+      "discipline": "対人関係・社会的支援の理解",
+      "evidenceLevel": "L4_INTERPRETIVE_FRAME",
+      "summary": "休んだあとの合唱団へ戻る一歩が出ない（F06）ことや、友人の「入口まで一緒に行けるよ」という申し出に遠慮している点（F12）には、「迷惑をかけたくない」「ブランクをどう見られるか不安」という対人上の気後れが重なっているかもしれない。信頼できる人の同行は、最初の一歩の心理的障壁を分担する足場になる。",
+      "sourceIds": [
+        "src-gabbard-2014"
+      ],
+      "groundedFactIds": [
+        "F04",
+        "F06",
+        "F12"
+      ],
+      "falsificationCheck": "友人と同行しても緊張や疲労が変わらず、かえって気遣いで疲れるなら、同行は今の段階には合わない。",
+      "nextQuestion": "友人に「入口まで一緒に行ってほしい」と頼むとしたら、どんな気兼ねがいちばん浮かびますか。",
+      "doNotOverclaim": "対人上の遠慮を深層心理の問題として過度に解釈しない。まずは現実の移動・時間帯の条件と切り分ける。",
+      "competingHypothesis": "友人に頼まないのは対人葛藤ではなく、単に予定が確定できず直前にキャンセルする申し訳なさからである（F03・F12）。"
+    },
+    {
+      "id": "lens-c09-realistic-logistics",
+      "layer": "L5_evolution_ecology",
+      "discipline": "環境心理学・生活資源（移動・費用・時間帯）",
+      "evidenceLevel": "L2_OBSERVATIONAL_BASIC",
+      "summary": "合唱会場までの片道 50 分の移動・夜間帰宅・交通費（F10）と、徒歩 15 分・午前中は静かな図書館（F11）では、現実の物理的コストが大きく異なる。回復期の生活機能では、心理的回避と「本当に移動や時間帯の条件がきついこと」を切り分け、資源（近距離・静かな時間帯・友人の同行・F12）を活かす視点が欠かせない。",
+      "sourceIds": [
+        "src-nice-ng222",
+        "src-michie-2011-bcw"
+      ],
+      "groundedFactIds": [
+        "F10",
+        "F11",
+        "F12"
+      ],
+      "falsificationCheck": "移動負担の小さい近所の活動（図書館など）から再開できたのに合唱だけ戻れないなら、合唱特有の移動・時間帯・集団再加入の壁を別個に検討する。",
+      "nextQuestion": "片道 50 分の合唱の前に、移動や費用の負担が小さい別の楽しみや近所の場から試すことはできそうですか。",
+      "doNotOverclaim": "現実の移動や費用負担をすべて心理的回避とみなしてはいけないし、逆に環境条件だけを理由に回避学習の検討を落とし切らない。"
+    }
+  ],
+  "forbiddenLeaps": [
+    "片道 50 分の夜間移動や昼休憩抜きの疲労という現実の負担を無視し、「ただの回避」と決めつける。",
+    "急性期を抜けたからといって、復職後の過負荷や残遺症状・再燃兆候のチェックを省略する。",
+    "「以前のように全部できる」ことを目標に据え、0 か 100 かの負荷で回復期の本人を追い詰める。"
+  ],
+  "selfCheck": {
+    "ruleOutOptions": [
+      {
+        "id": "check-c09-residual",
+        "label": "うつ病の残遺症状と復職後の再燃兆候の確認"
+      },
+      {
+        "id": "check-c09-daytime-load",
+        "label": "昼休憩の欠如など日中の疲労蓄積（エネルギー配分）"
+      },
+      {
+        "id": "check-c09-avoidance",
+        "label": "窓口・集団再加入に対する否定的予測と回避学習"
+      },
+      {
+        "id": "check-c09-logistics",
+        "label": "移動時間（片道 50 分）・費用・時間帯などの現実負担"
+      },
+      {
+        "id": "check-c09-meds",
+        "label": "維持療法中の服薬状況と鎮静・副作用の有無"
+      }
+    ]
+  },
+  "conference": {
+    "topics": [
+      {
+        "id": "topic-c09-debate",
+        "kind": "debate",
+        "question": "合唱と図書館から遠ざかっている状態を、疲労・回避・現実条件のどこから解きほぐすか。",
+        "fixedDebate": {
+          "turns": [
+            {
+              "perspective": "symptom_pharma",
+              "statement": "短時間復職 3 か月目の回復期（F05）で、希死念慮や強い抑うつはなく維持療法も安定している（F02・F07）。ただし 16 時頃の電池切れ（F03）は残遺症状や再燃の早期サインにもなりうるため、まず昼休憩の確保（F08）と体調の波の観察を土台に置く。",
+              "factIds": [
+                "F02",
+                "F03",
+                "F05",
+                "F07",
+                "F08"
+              ],
+              "evidenceLevel": "L1_GUIDELINE_RCT",
+              "falsificationCheck": "休息を確保しても日中の気分の落ち込みや睡眠の悪化が出てくるなら、再燃として治療方針を基準軸から見直す。"
+            },
+            {
+              "perspective": "behavior_economics",
+              "statement": "図書館は徒歩 15 分・午前は静か（F11）なのに、疲れる夕方にまとめて行こうとして全部やるかやめるかの二択で断念している（F03・F06）。予想と実際を比べる短時間の立ち寄りへ組み替えれば、回避ループ（F04）を小さい摩擦で検証できる。",
+              "factIds": [
+                "F03",
+                "F04",
+                "F06",
+                "F11"
+              ],
+              "evidenceLevel": "L1_GUIDELINE_RCT",
+              "falsificationCheck": "静かな午前に短時間だけ試しても強い不安や数日の疲弊が残るなら、課題の大きさをさらに下げるか休養を優先する。"
+            },
+            {
+              "perspective": "dynamic_development",
+              "statement": "休会後の合唱団（F06）や友人への遠慮（F12）には「迷惑をかけたくない」という気後れが滲んでいる。いきなり合唱の本番復帰を目指すより、友人に「入口まで」だけ頼むような小さな受け取り方を試す意味がある。",
+              "factIds": [
+                "F06",
+                "F12"
+              ],
+              "evidenceLevel": "L4_INTERPRETIVE_FRAME",
+              "falsificationCheck": "友人との同行がかえって気遣いの疲労を増やすなら、一人で静かな時間帯に行く形を選ぶ。"
+            },
+            {
+              "perspective": "evolution_health",
+              "statement": "合唱の片道 50 分・夜間帰宅・交通費（F10）は、心理的回避ではなく純粋に今の回復期の体力には重い環境条件である。物理的コストの低い図書館（F11）と重い合唱（F10）を同じ物差しで測らない整理が現実的である。",
+              "factIds": [
+                "F10",
+                "F11"
+              ],
+              "evidenceLevel": "L2_OBSERVATIONAL_BASIC",
+              "falsificationCheck": "交通手段や昼間の練習枠など物理条件が変われば合唱にも無理なく参加できるなら、環境要因の比重が確認される。"
+            }
+          ],
+          "tensions": [
+            "生活機能回復のために小さな行動実験を促す視点と、復職初期の燃え尽きを防ぐ休養優先の視点のバランス。",
+            "心理的回避の解除と、現実の移動・費用負担の見直しのどちらを先にするか。"
+          ],
+          "nextQuestions": [
+            "平日の勤務中に 15 分でも昼休憩を取れた日は、16 時頃の疲労感が変わるか。",
+            "図書館と合唱のうち、いま「一番負担が小さくて少し気になる」のはどちらか。"
+          ]
+        }
+      },
+      {
+        "id": "topic-c09-deepen",
+        "kind": "deepen",
+        "question": "「予想と実際を比べる」行動実験と、「現実の負担を認めて組み替える」調整はどう使い分けるか。",
+        "fixedDebate": {
+          "turns": [
+            {
+              "perspective": "behavior_economics",
+              "statement": "徒歩 15 分の図書館の窓口（F04・F11）のように、物理的コストは小さく「迷惑をかけるに違いない」という予想が行動を止めている場面では、短時間だけの立ち寄りで予想と実際を比べる実験が機能しやすい。",
+              "factIds": [
+                "F04",
+                "F11"
+              ],
+              "evidenceLevel": "L3_WORKING_HYPOTHESIS",
+              "falsificationCheck": "実際の窓口対応でも予想どおり強い困りごとが起きるなら、メモ持参など具体的な手段の調整へ切り替える。"
+            },
+            {
+              "perspective": "evolution_health",
+              "statement": "一方、片道 50 分で夜間の合唱（F10）や昼休憩抜きの夕方疲労（F03・F08）は、認知の偏りではなく物理的・生理的な実コストである。ここは実験で慣らすより、休息の先入れや時間・場所の組み替えで現実負担を下げるべき場面である。",
+              "factIds": [
+                "F03",
+                "F08",
+                "F10"
+              ],
+              "evidenceLevel": "L2_OBSERVATIONAL_BASIC",
+              "falsificationCheck": "昼休憩を確保して夕方の体力が戻っても合唱に行けないなら、移動以外の対人不安や興味の低下を検討する。"
+            },
+            {
+              "perspective": "symptom_pharma",
+              "statement": "どちらを使う場合でも、「試した翌日に睡眠や気分が崩れないか」を観察の目安にし、残遺症状が悪化するサインが出たら速やかにペースを落とす安全枠を先に合意しておく（F05・F07）。",
+              "factIds": [
+                "F05",
+                "F07"
+              ],
+              "evidenceLevel": "L1_GUIDELINE_RCT",
+              "falsificationCheck": "小さな実験のあとに心地よい達成感と安定した睡眠が続くなら、回復期の機能再建として妥当と判断できる。"
+            }
+          ],
+          "tensions": [
+            "「無理をしない」と「回避が固定しないように小さく試す」の境界線をどう共有するか。"
+          ],
+          "nextQuestions": [
+            "試した日の夜と翌朝の疲れ具合を、本人が負担なく振り返れる目安は何か。"
+          ]
+        }
+      }
+    ]
+  },
+  "interventionMap": [
+    {
+      "layer": "baseline_clinical",
+      "priority": 1,
+      "ruleOutFirst": [
+        "抑うつの残遺症状・再燃兆候（睡眠・気分・希死念慮）の確認",
+        "維持療法の継続状況と副作用の確認",
+        "直近の身体評価（貧血・甲状腺など）の確認"
+      ],
+      "patientModuleIds": [
+        "mod-med-consult"
+      ],
+      "sisterAppIds": [],
+      "reviseWhen": "抑うつ気分・不眠・強い倦怠感が 2 週間以上悪化する場合は、活動計画を中断し基準軸（再燃評価）に戻る。"
+    },
+    {
+      "layer": "L1_body_pharma",
+      "priority": 2,
+      "ruleOutFirst": [
+        "昼休憩の欠如や勤務後の過密スケジュールがないか"
+      ],
+      "patientModuleIds": [
+        "mod-make-rest"
+      ],
+      "sisterAppIds": [
+        "sleep-atelier"
+      ],
+      "reviseWhen": "16 時前に短い休息を先入れしても電池切れが続く場合は、勤務時間や体調の再評価を主治医と相談する。"
+    },
+    {
+      "layer": "L2_learning_cognition",
+      "priority": 3,
+      "ruleOutFirst": [
+        "パニック発作や強い抑うつ悪化がないこと"
+      ],
+      "patientModuleIds": [
+        "mod-compare-guess",
+        "mod-short-visit"
+      ],
+      "sisterAppIds": [],
+      "reviseWhen": "静かな時間帯に 5 分だけ立ち寄り予想と実際を比べる。強い苦痛や数日の消耗が出るなら中止して見直す。"
+    },
+    {
+      "layer": "L3_decision_friction",
+      "priority": 3,
+      "ruleOutFirst": [
+        "医療や手続きの重要な締切を先送りしていないか"
+      ],
+      "patientModuleIds": [
+        "mod-reschedule",
+        "mod-company"
+      ],
+      "sisterAppIds": [],
+      "reviseWhen": "時間帯の変更・量の調整・友人の同行を組み合わせて使う。気遣いや移動負担が増す場合は単独・近距離へ戻す。"
+    }
+  ],
+  "reviewStatus": {
+    "medicalReview": "NOT_RUN",
+    "readerCheck": "NOT_RUN"
+  }
+}

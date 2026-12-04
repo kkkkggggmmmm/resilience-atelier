@@ -1,0 +1,494 @@
+{
+  "id": "C-07",
+  "version": "0.1.0",
+  "batch": "V1b",
+  "synthetic": true,
+  "clinicalLevel": "依存症・嗜癖",
+  "workingTitle": "飲酒を減らしたいと思いながら夜間に反復する営業職（40 代）",
+  "baselineFocus": "アルコール使用障害の重症度・離脱リスクと身体合併症、併存する不安・抑うつの鑑別",
+  "keyLayers": [
+    "L1_body_pharma",
+    "L2_learning_cognition",
+    "L3_decision_friction",
+    "L4_relation_psychodynamic",
+    "L5_evolution_ecology"
+  ],
+  "safetyFirst": false,
+  "facts": [
+    {
+      "id": "F01",
+      "section": "chief_complaint",
+      "text": "「毎晩のように飲みすぎてしまい、翌朝は減らそうと決めるのに、夜になると止められない」と受診した。"
+    },
+    {
+      "id": "F02",
+      "section": "cross_sectional",
+      "text": "帰宅後の 20 時頃から強い飲酒欲求が出て、コンビニに立ち寄って買い足すことが週に 5 日以上ある。"
+    },
+    {
+      "id": "F03",
+      "section": "cross_sectional",
+      "text": "最近は同じ量では眠れず量が増えており、飲まない翌朝には軽い手の震えと発汗、強い焦燥が出ることがある。"
+    },
+    {
+      "id": "F04",
+      "section": "cross_sectional",
+      "text": "「完全にやめるのは無理だが、このまま体を壊すのも怖い」と両価的な気持ちを語る。希死念慮は否定している。"
+    },
+    {
+      "id": "F05",
+      "section": "longitudinal",
+      "text": "5 年前から晩酌が習慣化し、2 年前の部署異動で一人暮らしになってから飲酒量と頻度が増えた。"
+    },
+    {
+      "id": "F06",
+      "section": "longitudinal",
+      "text": "過去に何度か自分で禁酒を試みたが、仕事の強い緊張があった夜に再開し、数日で元の量に戻っている。"
+    },
+    {
+      "id": "F07",
+      "section": "physical_medication",
+      "text": "直近の健康診断で肝機能値の上昇と高血圧を指摘されたが、内科にはまだ受診していない。"
+    },
+    {
+      "id": "F08",
+      "section": "physical_medication",
+      "text": "入眠のため寝酒に頼っており、夜中に何度も目が覚める。精神科の薬は飲んでいない。"
+    },
+    {
+      "id": "F09",
+      "section": "physical_medication",
+      "text": "けいれん発作や幻視など重い離脱症状の既往はこれまで語られていない。"
+    },
+    {
+      "id": "F10",
+      "section": "life_environment",
+      "text": "帰宅途中に 24 時間営業のコンビニが 3 軒あり、冷蔵庫にも常に酒を買い置きしている。"
+    },
+    {
+      "id": "F11",
+      "section": "life_environment",
+      "text": "平日の夜に気軽に話せる相手はおらず、仕事で気が張った後は一人で動画を見ながら飲んでいる。"
+    },
+    {
+      "id": "F12",
+      "section": "life_environment",
+      "text": "週末に趣味の集まりがある日は、日中の飲酒はなく帰宅後の量も少ない。"
+    }
+  ],
+  "baseline": {
+    "priorityNote": "行動経済学や力動の解釈に進む前に、耐性・朝の振戦や発汗（F03）から離脱リスクの程度を見積もり、急な自己断酒の危険と肝機能・高血圧などの身体合併症（F07）を評価する。併存する不眠や不安・抑うつの有無も切り分ける。",
+    "sourceIds": [
+      "src-nice-cg115",
+      "src-dsm5tr",
+      "src-icd11",
+      "src-jsmd-depression-2025"
+    ],
+    "symptoms": [
+      {
+        "item": "夜間の強い飲酒欲求とコントロール困難（週 5 日以上）",
+        "status": "observed",
+        "factIds": [
+          "F01",
+          "F02"
+        ]
+      },
+      {
+        "item": "耐性の出現と、非飲酒翌朝の軽い振戦・発汗・焦燥",
+        "status": "observed",
+        "factIds": [
+          "F03"
+        ]
+      },
+      {
+        "item": "中途覚醒を伴う睡眠の質の低下（寝酒への依存）",
+        "status": "observed",
+        "factIds": [
+          "F08"
+        ]
+      }
+    ],
+    "course": [
+      {
+        "item": "5 年間の習慣化と、2 年前の異動・単身生活後の増悪",
+        "status": "observed",
+        "factIds": [
+          "F05"
+        ]
+      },
+      {
+        "item": "自己禁酒と、強い緊張の夜を契機とした再燃の反復",
+        "status": "observed",
+        "factIds": [
+          "F06"
+        ]
+      }
+    ],
+    "differentials": [
+      {
+        "item": "アルコール使用障害（重症度と離脱リスクの評価）",
+        "status": "observed",
+        "factIds": [
+          "F01",
+          "F03"
+        ]
+      },
+      {
+        "item": "アルコール離脱症候群（安全な減酒・断酒計画と医療管理の要否）",
+        "status": "to_confirm",
+        "factIds": [
+          "F03",
+          "F09"
+        ]
+      },
+      {
+        "item": "併存するうつ病・不安症・不眠症（飲酒の影響との前後関係）",
+        "status": "to_confirm",
+        "factIds": [
+          "F06",
+          "F08"
+        ]
+      },
+      {
+        "item": "肝障害・高血圧・ビタミン欠乏などの身体合併症",
+        "status": "to_confirm",
+        "factIds": [
+          "F07"
+        ]
+      }
+    ],
+    "safety": [
+      {
+        "item": "振戦・発汗が出ている状態での急な自己断酒に伴う重症離脱リスク",
+        "status": "to_confirm",
+        "factIds": [
+          "F03",
+          "F09"
+        ]
+      },
+      {
+        "item": "未受診の肝機能上昇・高血圧の身体リスク",
+        "status": "observed",
+        "factIds": [
+          "F07"
+        ]
+      },
+      {
+        "item": "希死念慮は現在否定（飲酒と気分の揺れの中で継続確認）",
+        "status": "observed",
+        "factIds": [
+          "F04"
+        ]
+      }
+    ]
+  },
+  "lenses": [
+    {
+      "id": "lens-c07-neurobiology-withdrawal",
+      "layer": "L1_body_pharma",
+      "discipline": "依存症医学・神経科学・睡眠医学",
+      "evidenceLevel": "L1_GUIDELINE_RCT",
+      "summary": "耐性の形成と翌朝の軽い振戦・発汗（F03）は、生理的な依存と離脱の始まりを示す重要な所見である。寝酒（F08）は入眠を早めても後半の睡眠を分断し、翌日の疲労と焦燥を通じて再飲酒を呼ぶ。ガイドラインでは離脱リスクと身体合併症（F07）の評価、必要に応じた断酒補助薬や減酒支援薬の選択肢を専門医と検討する枠組みが示されている。",
+      "sourceIds": [
+        "src-nice-cg115",
+        "src-dsm5tr"
+      ],
+      "groundedFactIds": [
+        "F03",
+        "F07",
+        "F08",
+        "F09"
+      ],
+      "falsificationCheck": "数日の休肝日でも振戦・発汗・頻脈・不眠悪化がまったく出なければ、身体依存の比重は想定より低い可能性がある。",
+      "nextQuestion": "1 日あたりの飲酒の種類と本数、また最後に丸 1 日飲まなかったのはいつですか。",
+      "doNotOverclaim": "身体依存の評価や離脱管理の要否、断酒と減酒の目標選択は診察と身体所見を踏まえて決めるものであり、ここで画一的に決めない。"
+    },
+    {
+      "id": "lens-c07-cue-reinforcement",
+      "layer": "L2_learning_cognition",
+      "discipline": "応用行動分析（ABA）・学習理論",
+      "evidenceLevel": "L2_OBSERVATIONAL_BASIC",
+      "summary": "「20 時頃の帰宅」「コンビニの看板」「冷蔵庫の買い置き」（F02・F10）が条件づけられた手がかり（キュー）となり、強い欲求を引き起こす。飲酒による緊張の即時低下（負の強化）と気分の高揚（正の強化）が毎回短時間で返るため、翌朝の不調という遅れた罰より学習が圧倒的に強くなりやすい。",
+      "sourceIds": [
+        "src-bickel-2019-dd",
+        "src-nice-cg115"
+      ],
+      "groundedFactIds": [
+        "F02",
+        "F06",
+        "F10"
+      ],
+      "falsificationCheck": "帰宅経路と買い置きを変えても夜間の欲求の強さが変わらないなら、環境キューよりも離脱症状や強い情動苦痛の比重が大きい。",
+      "nextQuestion": "飲みたい気持ちがいちばん強くなるのは、会社を出た瞬間、コンビニの前、帰宅直後のどれですか。",
+      "doNotOverclaim": "キュー回避だけで身体依存や離脱症状は解決しない。基準軸の安全評価と並べて扱う。",
+      "animationIds": [
+        "anim-avoidance-loop"
+      ]
+    },
+    {
+      "id": "lens-c07-discounting-mi",
+      "layer": "L3_decision_friction",
+      "discipline": "行動経済学・動機づけ面接（MI）",
+      "evidenceLevel": "L1_GUIDELINE_RCT",
+      "summary": "翌朝は「減らそう」と決めるのに夜になると飲んでしまう（F01）典型は、将来の健康（遅延報酬）を夜の安堵（即時報酬）に対して急激に割り引く双曲割引として整理できる。また「完全にやめるのは無理だが体を壊すのも怖い」（F04）という両価性に対しては、説得で押すより動機づけ面接で本人の価値と摩擦設計（買い置きを置かない等）を共同検討する枠組みにエビデンスがある。",
+      "sourceIds": [
+        "src-schwenker-2023-mi",
+        "src-bickel-2019-dd",
+        "src-ainslie-1975",
+        "src-michie-2011-bcw"
+      ],
+      "groundedFactIds": [
+        "F01",
+        "F04",
+        "F10"
+      ],
+      "falsificationCheck": "冷蔵庫の買い置きをなくし購入の摩擦を上げても同じ頻度で買いに出るなら、入手摩擦だけでは抑えにくい渇望や離脱が中心にある。",
+      "nextQuestion": "「体を壊すのも怖い」と思うとき、守りたい暮らしや大事にしたいことは何ですか。",
+      "doNotOverclaim": "動機づけ面接の系統的レビューでも効果の大きさや持続にはばらつきがあり、単独で万能ではない。身体評価や必要に応じた専門治療と組み合わせる。",
+      "animationIds": [
+        "anim-avoidance-loop"
+      ]
+    },
+    {
+      "id": "lens-c07-self-medication-loneliness",
+      "layer": "L4_relation_psychodynamic",
+      "discipline": "精神力動・関係性の理解（自己治療仮説）",
+      "evidenceLevel": "L4_INTERPRETIVE_FRAME",
+      "summary": "一人暮らしになった 2 年前からの増加（F05）、平日の夜に話せる相手の不在（F11）、仕事の強い緊張の夜に再燃する経過（F06）は、孤立感や張り詰めた感情を言葉で扱う代わりに飲酒で鎮める「自己治療仮説」の視座で読める。人とつながる集まりがある週末は量が少ない点（F12）も手がかりになる。",
+      "sourceIds": [
+        "src-khantzian-1997",
+        "src-gabbard-2014"
+      ],
+      "groundedFactIds": [
+        "F05",
+        "F06",
+        "F11",
+        "F12"
+      ],
+      "falsificationCheck": "平日の孤立感や緊張が軽い夜でも同じ量まで飲んでしまうなら、情動調整としての自己治療より習慣・身体依存の自動性が主因になっている。",
+      "nextQuestion": "一人で飲み始めるとき、その直前にいちばん強いのは疲れ、寂しさ、それともイライラですか。",
+      "doNotOverclaim": "自己治療仮説は実証上の賛否があり、原因を過去や孤独だけに還元すると離脱管理や行動・環境の介入が遅れる。",
+      "competingHypothesis": "単身生活後の増加は孤独の自己治療ではなく、家族の目がなくなり購入・飲酒の制約が外れた環境変化による（F05・F10）。"
+    },
+    {
+      "id": "lens-c07-evolutionary-mismatch",
+      "layer": "L5_evolution_ecology",
+      "discipline": "進化精神医学・環境構造",
+      "evidenceLevel": "L4_INTERPRETIVE_FRAME",
+      "summary": "本来は希少な報酬に反応するよう調整された報酬系が、24 時間安価に高濃度アルコールを入手できる現代環境（F10）にさらされる「進化的な環境ミスマッチ」の視座で見ると、反復を本人の意志の弱さだけに帰属させる偏見を避けやすい。",
+      "sourceIds": [
+        "src-hunt-2024-addiction"
+      ],
+      "groundedFactIds": [
+        "F02",
+        "F10",
+        "F12"
+      ],
+      "falsificationCheck": "入手しやすい環境から離れても強い渇望が持続するなら、環境ミスマッチより個体側の神経適応と習慣化が前景にある。",
+      "nextQuestion": "帰宅経路や夜の過ごし方で、酒が目に入らない時間帯をつくることは現実的に可能ですか。",
+      "doNotOverclaim": "進化的な環境ミスマッチはスティグマを和らげる思考枠であり、個別の依存症治療や医学的リスク評価の代わりにはならない。",
+      "competingHypothesis": "コンビニの近さは補助条件にすぎず、発症と維持の主因は遺伝的脆弱性と長期飲酒による耐性形成にある（F03・F05）。"
+    }
+  ],
+  "forbiddenLeaps": [
+    "朝の振戦・発汗がある状態で、医療的評価なしに急な自己断酒を勧める。",
+    "夜間の反復を「意志が弱いから」と道徳的に評価し、両価性や環境・身体依存の視点を落とす。",
+    "自己治療仮説や進化論だけで満足し、肝機能・高血圧・離脱リスクの評価を後回しにする。"
+  ],
+  "selfCheck": {
+    "ruleOutOptions": [
+      {
+        "id": "check-c07-withdrawal",
+        "label": "アルコール離脱リスク（振戦・発汗・過去の重症離脱歴）"
+      },
+      {
+        "id": "check-c07-physical",
+        "label": "肝機能障害・高血圧・栄養状態の身体評価"
+      },
+      {
+        "id": "check-c07-comorbid",
+        "label": "併存する不眠症・不安症・うつ病の鑑別"
+      },
+      {
+        "id": "check-c07-quantity",
+        "label": "1 日あたりの正確な飲酒量と休肝日の有無"
+      },
+      {
+        "id": "check-c07-ambivalence",
+        "label": "断酒・減酒に対する本人の両価性と現実的目標"
+      }
+    ]
+  },
+  "conference": {
+    "topics": [
+      {
+        "id": "topic-c07-debate",
+        "kind": "debate",
+        "question": "「毎朝は減らそうと思うのに夜になると止まらない」現象を、どの層から優先して組み立てるか。",
+        "fixedDebate": {
+          "turns": [
+            {
+              "perspective": "symptom_pharma",
+              "statement": "翌朝の軽い振戦・発汗（F03）と肝機能・高血圧の指摘（F07）があるため、まず身体合併症の評価と離脱リスクの見積もりが先決になる。急な自己断酒の危険を避けつつ、医療管理下での目標設定と睡眠評価（F08）を行う。",
+              "factIds": [
+                "F03",
+                "F07",
+                "F08"
+              ],
+              "evidenceLevel": "L1_GUIDELINE_RCT",
+              "falsificationCheck": "飲酒量と身体所見の評価で離脱リスクが低いと確かめられれば、外来での段階的な減酒・環境設計を広げやすい。"
+            },
+            {
+              "perspective": "behavior_economics",
+              "statement": "朝の決意と夜の行動のズレ（F01）は双曲割引と、帰宅途中のコンビニ・買い置きという低い入手摩擦（F02・F10）が噛み合って起きている。「やめられない」を責めず、両価性（F04）を聴きながら夜の入手摩擦を上げる設計を一緒に作る。",
+              "factIds": [
+                "F01",
+                "F02",
+                "F04",
+                "F10"
+              ],
+              "evidenceLevel": "L3_WORKING_HYPOTHESIS",
+              "falsificationCheck": "入手摩擦を上げても夜間に強い渇望が続くなら、摩擦設計より身体依存や情動苦痛への対応の比重を上げる。"
+            },
+            {
+              "perspective": "dynamic_development",
+              "statement": "2 年前の単身生活（F05）と平日の孤立（F11）、緊張の夜に再燃する流れ（F06）から、飲酒が張り詰めた感情の鎮静役になっている面も見落とせない。週末の集まりの日に量が減る点（F12）は、つながりの保護作用を示す。",
+              "factIds": [
+                "F05",
+                "F06",
+                "F11",
+                "F12"
+              ],
+              "evidenceLevel": "L4_INTERPRETIVE_FRAME",
+              "falsificationCheck": "人との交流を増やしても平日の飲酒量が変わらないなら、孤立より習慣・身体依存の比重が大きい。"
+            },
+            {
+              "perspective": "evolution_health",
+              "statement": "24 時間入手できる現代の環境構造（F10）が報酬系を常に刺激している視点（環境ミスマッチ）を共有すると、本人の過度な自己否定を和らげ、環境調整と受診の継続につながりやすい。",
+              "factIds": [
+                "F10",
+                "F04"
+              ],
+              "evidenceLevel": "L4_INTERPRETIVE_FRAME",
+              "falsificationCheck": "環境要因の説明が「自分には変えられない」という諦めにつながるなら、本人が選べる具体策に焦点を戻す。"
+            }
+          ],
+          "tensions": [
+            "医学的に安全な断酒・身体管理を急ぐ視点と、両価性（F04）を尊重して対話を維持する視点の折り合い。",
+            "環境摩擦の設計を先に行うか、孤立や緊張の対処を先に扱うか。"
+          ],
+          "nextQuestions": [
+            "直近 1 週間の具体的な飲酒量と、翌朝の体調変化を一緒に記録できるか。",
+            "内科での肝機能・血圧の精査にいつ受診できそうか。"
+          ]
+        }
+      },
+      {
+        "id": "topic-c07-translate",
+        "kind": "translate",
+        "question": "「双曲割引」を行動分析（ABA）と動機づけ面接（MI）の言葉へ言い換えると何になるか。",
+        "fixedDebate": {
+          "turns": [
+            {
+              "perspective": "behavior_economics",
+              "statement": "双曲割引を ABA の言葉に言い換えると、数分で返る即時強化（緊張の緩和・F02）が、翌朝以降の遅延罰（体調悪化・F07）より行動を強く支配する随伴性の非対称である。",
+              "factIds": [
+                "F02",
+                "F07"
+              ],
+              "evidenceLevel": "L3_WORKING_HYPOTHESIS",
+              "falsificationCheck": "即時強化の代替手段を用意しても夜の飲酒が減らないなら、随伴性より離脱回避が主因になっている。"
+            },
+            {
+              "perspective": "symptom_pharma",
+              "statement": "医学的な言葉では、耐性と離脱の始まり（F03）が「今の不快をすぐ消したい」圧力をさらに押し上げるため、翌朝の決意（F01）だけでは生理的欲求に抗いにくい状態として説明できる。",
+              "factIds": [
+                "F01",
+                "F03"
+              ],
+              "evidenceLevel": "L2_OBSERVATIONAL_BASIC",
+              "falsificationCheck": "離脱所見がない日でも同じ強さの欲求が出るなら、学習されたキュー反応の比重が高い。"
+            },
+            {
+              "perspective": "dynamic_development",
+              "statement": "MI の対話の言葉では、目の前の楽さと将来の健康の間で揺れる自然な「両価性」（F04）として受け止め、説得ではなく本人自身の「変えたい理由」を言語化する入口にする。",
+              "factIds": [
+                "F04"
+              ],
+              "evidenceLevel": "L1_GUIDELINE_RCT",
+              "falsificationCheck": "両価性を聴いても受診継続や行動変化につながらないなら、構造化された専門プログラムや家族・地域資源の連携を検討する。"
+            }
+          ],
+          "tensions": [
+            "理論の言い換えが、現実の離脱リスクや内科受診の緊急性を薄めないようにする配慮。"
+          ],
+          "nextQuestions": [
+            "本人が「これなら今夜から変えられそう」と感じる最小の一手は何か。"
+          ]
+        }
+      }
+    ]
+  },
+  "interventionMap": [
+    {
+      "layer": "baseline_clinical",
+      "priority": 1,
+      "ruleOutFirst": [
+        "飲酒量・休肝日・離脱症状（振戦・発汗・自律神経症状）の評価",
+        "肝機能・高血圧・栄養状態の内科評価",
+        "併存する不眠・抑うつ・不安・希死念慮の確認"
+      ],
+      "patientModuleIds": [
+        "mod-consult-physical-check"
+      ],
+      "sisterAppIds": [],
+      "reviseWhen": "離脱症状が強まる、または身体合併症が進行している場合は、専門治療・入院管理を含め基準軸を再評価する。"
+    },
+    {
+      "layer": "L3_decision_friction",
+      "priority": 2,
+      "ruleOutFirst": [
+        "急な自己断酒による重症離脱のリスクを除外・管理していること"
+      ],
+      "patientModuleIds": [
+        "mod-reschedule",
+        "mod-one-question"
+      ],
+      "sisterAppIds": [
+        "mi-practice"
+      ],
+      "reviseWhen": "両価性を聴きながら夜の入手摩擦（買い置き・帰宅経路）と予定を組み替える。自己調整で減らない場合は専門外来へつなぐ。"
+    },
+    {
+      "layer": "L1_body_pharma",
+      "priority": 3,
+      "ruleOutFirst": [
+        "飲酒による睡眠分断と原発性不眠の切り分け"
+      ],
+      "patientModuleIds": [
+        "mod-make-rest"
+      ],
+      "sisterAppIds": [
+        "sleep-atelier"
+      ],
+      "reviseWhen": "寝酒に頼らない夜の休息づくりに使う。不眠が強く再飲酒を呼ぶ場合は主治医と治療方針を見直す。"
+    },
+    {
+      "layer": "L4_relation_psychodynamic",
+      "priority": 4,
+      "ruleOutFirst": [
+        "安全と身体評価が進んでいること"
+      ],
+      "patientModuleIds": [
+        "mod-company",
+        "mod-ask-line"
+      ],
+      "sisterAppIds": [],
+      "reviseWhen": "平日の孤立を和らげる連絡や自助グループ・相談資源の活用につなぐ。対人負担が増す場合はペースを下げる。"
+    }
+  ],
+  "reviewStatus": {
+    "medicalReview": "NOT_RUN",
+    "readerCheck": "NOT_RUN"
+  }
+}
