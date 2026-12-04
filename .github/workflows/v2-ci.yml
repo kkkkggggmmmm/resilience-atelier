@@ -10,7 +10,6 @@ on:
   push:
     branches:
       - main
-      - "v2/**"
 
 jobs:
   verify-v2:
