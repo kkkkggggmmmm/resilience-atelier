@@ -16,7 +16,7 @@
 | **第 1 層：自動技術・安全検証** | 型検査・Lint 0 警告・`validate:all`（`validate:ontology` + `validate:content` + `validate:patient` ルール P1〜P6：`TIER_3` メディア/練習隔離・15 モジュール代替・禁止コピー/ストリーク排除・危機語自己検査・`PersonalResource` 境界）・単体/境界/IndexedDB/Web Crypto E2E 同期テスト・Playwright E2E（390px/320px/文字 200%/無音/動きを減らす/支援先 119・110） | **PASS（v2/phase4 時点）** | Headless Chromium（Playwright）と Vitest で自動検証。 |
 | **第 2 層：独立医学レビュー** | 独立精神科専門医による `TIER_1`〜`TIER_3` 分類・薬の相談（`mod-med-consult` / P3）・安全文言・仕組み図解 3 本・監修場面 4 件・サウンドガイド 3 件の臨床的妥当性と過負荷リスク監査 | **`NOT_RUN`** | 動画・音声の収録／生成アセット本制作前後の双方で独立監査が必要。 |
 | **第 3 層：状態別・形成的読者観察** | 軽度〜中等度の不調時・回復期・日常利用など異なる状態の当事者による観察：①可変トーン（`calm` / `smart` / `friendly`）の受容と負担、②初回 30 秒 Aha と 5 棚の見つけやすさ、③おかえり設計とリカバリーギアの安心感、④4 メディアスロット・条件ミックスが静止画＋短文より理解・負担を改善するか | **`NOT_RUN`** | 非公開評価資材はリポジトリ外で保管。下記「撤回・縮小条件」を観察で判定。 |
-| **第 4 層：実機・法務・運用・公開** | iOS Safari / Android Chrome / Firefox / VoiceOver・TalkBack 実機確認、医療法務・薬機法（SaMD 非該当性）確認、利用規約・PP 最終確定、任意同期バックエンド（Supabase 等）と外部 AI（LLM・音楽生成）のベンダー選定・課金上限・公開判断 | **`NOT_RUN`（Ask first）** | 既定ビルドはアカウントレス・ローカル完結・外部 AI/クラウド未接続のまま。 |
+| **第 4 層：実機・法務・運用・公開** | iOS Safari / Android Chrome / Firefox / VoiceOver・TalkBack 実機確認、医療法務・薬機法（SaMD 非該当性）確認、利用規約・PP 最終確定、任意同期バックエンド（Neon Serverless Postgres 等）と外部 AI（LLM・音楽生成）のベンダー選定・課金上限・公開判断 | **`NOT_RUN`（Ask first）** | 既定ビルドはアカウントレス・ローカル完結・外部 AI/クラウド未接続のまま。配布テンプレート：[review-kit/README.md](./review-kit/README.md) |
 
 ---
 
@@ -43,7 +43,7 @@
 
 ## 4. Ask-First 承認項目（Phase 5 / 公開前に必須）
 
-- [ ] 本番クラウド同期基盤（Supabase プロジェクト作成・RLS・暗号化 Blob DB・月額上限）の確定
+- [ ] 本番クラウド同期基盤（Neon Serverless Postgres 東京リージョン・暗号化ボールト API・認証方式・月額上限）の確定（[PRODUCTION_INFRA_DESIGN_DRAFT.md](./PRODUCTION_INFRA_DESIGN_DRAFT.md)）
 - [ ] 外部 LLM（学習オプトアウト契約済み）・音楽生成 API・監修動画ホスティングのベンダー選定と課金上限確定
 - [ ] トーン既定値（`calm` / `smart` / `friendly`）と切替 UI 露出方針の確定（形成的観察後）
 - [ ] 利用規約・プライバシーポリシー・SaMD 非該当確認の専門家最終確認

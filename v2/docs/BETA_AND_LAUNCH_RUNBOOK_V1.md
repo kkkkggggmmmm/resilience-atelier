@@ -33,11 +33,13 @@ Headless Chromium（Playwright）で確認できない実機・支援技術固�
 - [ ] Firefox のキーボードのみ操作（`Tab` / `Shift+Tab` / `ArrowLeft` / `ArrowRight` / `Home` / `End`）とフォーカスリング（黄・黒二重枠）が明確に見えること
 - [ ] プライベートブラウズ等で IndexedDB が使えない場合に黙って捨てず、保存不可の案内が表示されること
 
-### 2.3 ゼロ知識 E2E 暗号化同期・鍵復帰テスト（本番クラウド接続後・Ask first）
+### 2.3 ゼロ知識 E2E 暗号化同期・鍵復帰テスト（Neon Postgres 同期 API 接続後・Ask first）
 - [ ] 合言葉設定時に 40 字のリカバリキーが 1 回だけ表示され、紙やパスワード管理アプリへ控えられること
-- [ ] サーバー側 DB（RLS 有効）に平文の If-Then・`PersonalResource`・診察一行・合言葉が一切残っていないこと
+- [ ] Neon Postgres 側（`patient_vaults`）に平文の If-Then・`PersonalResource`・診察一行・合言葉が一切残っていないこと
 - [ ] 別端末から①合言葉、②紙から打ち直したリカバリキー（小文字・空白・ハイフン省略含む）の双方で復号できること
 - [ ] 鍵紛失時にクラウド側ボールトを破棄し、手元データから新しい合言葉で再初期化できること
+
+> 配布用テンプレート一式（空票）：[review-kit/README.md](./review-kit/README.md)（医療者版評価シート・当事者版医学レビュー＆観察ガイド・実機 QA 記録表）
 
 ---
 
@@ -55,10 +57,10 @@ Headless Chromium（Playwright）で確認できない実機・支援技術固�
 
 ## 4. 正式リリース前の Ask-First 承認項目
 
-以下はすべて本人の明示承認（Ask first）なしに実行しません。
+以下はすべて本人の明示承認（Ask first）なしに実行しません（設計相談ドラフト：[PRODUCTION_INFRA_DESIGN_DRAFT.md](./PRODUCTION_INFRA_DESIGN_DRAFT.md)）。
 
 - [ ] 本番ホスティング構成と URL 設計の決定（既存公開職場見本 `public/`・`vercel.json`・`README.md` の保全を厳守）
 - [ ] 外部 LLM（学習オプトアウト契約済み）・音楽生成 API のベンダー選定、月次予算上限、レート制限・キャッシュ TTL の確定
-- [ ] 任意アカウント同期基盤（Supabase プロジェクト作成・RLS・暗号化 Blob DB・月額上限）の確定
+- [ ] 任意アカウント同期基盤（Neon Serverless Postgres 東京リージョン・暗号化ボールト API・認証方式・月額上限）の確定
 - [ ] 利用規約・プライバシーポリシー・SaMD 非該当性の医療法務確認の完了
 - [ ] 医療者版先行公開 → 当事者版公開（および Capacitor ストア展開）の各公開判断
