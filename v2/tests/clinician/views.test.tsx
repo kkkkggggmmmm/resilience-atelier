@@ -17,21 +17,31 @@ const openClinicianView = (): void => {
   fireEvent.click(within(header).getByRole("button", { name: "医療者・支援者向け" }));
 };
 
-describe("ClinicianWorkspace (V1a case catalog & 5-step learning flow)", () => {
-  it("lists the 5 V1a cases with review status and shows V1b cases as coming soon", () => {
+describe("ClinicianWorkspace (V1 10-case catalog & 5-step learning flow)", () => {
+  it("lists all 10 playable V1 cases (V1a + V1b) with review status and supports batch / safety-first filtering", () => {
     render(<ClinicianWorkspace headingRef={{ current: null }} />);
-    const v1a = screen.getByRole("region", { name: /V1a.*5 症例/u });
-    for (const id of ["C-01", "C-02", "C-03", "C-04", "C-05"]) {
-      expect(v1a.textContent).toContain(id);
+    const catalog = screen.getByRole("region", { name: /V1 代表 10 症例/u });
+    for (const id of ["C-01", "C-02", "C-03", "C-04", "C-05", "C-06", "C-07", "C-08", "C-09", "C-10"]) {
+      expect(within(catalog).getByRole("button", { name: new RegExp(id, "u") })).toBeDefined();
     }
-    expect(v1a.textContent).toContain("安全・基準軸最優先");
-    expect(v1a.textContent).toContain("医学レビュー未実施");
+    expect(catalog.textContent).toContain("安全・基準軸最優先");
+    expect(catalog.textContent).toContain("医学レビュー未実施");
 
-    const v1b = screen.getByRole("region", { name: /V1b.*準備中/u });
-    for (const id of ["C-06", "C-07", "C-08", "C-09", "C-10"]) {
-      expect(v1b.textContent).toContain(id);
-    }
-    expect(within(v1b).queryAllByRole("button")).toEqual([]);
+    // Filter controls narrow the 10 cases cleanly
+    const filterGroup = screen.getByRole("group", { name: /症例の絞り込み/u });
+    const caseList = within(catalog).getByRole("list");
+    fireEvent.click(within(filterGroup).getByRole("button", { name: /安全・基準軸最優先/u }));
+    const safetyButtons = within(caseList).getAllByRole("button");
+    expect(safetyButtons).toHaveLength(3);
+    expect(safetyButtons.map((btn) => btn.textContent).join(" ")).toContain("C-03");
+    expect(safetyButtons.map((btn) => btn.textContent).join(" ")).toContain("C-06");
+    expect(safetyButtons.map((btn) => btn.textContent).join(" ")).toContain("C-10");
+
+    fireEvent.click(within(filterGroup).getByRole("button", { name: /V1b/u }));
+    expect(within(caseList).getAllByRole("button")).toHaveLength(5);
+
+    fireEvent.click(within(filterGroup).getByRole("button", { name: /すべて/u }));
+    expect(within(caseList).getAllByRole("button")).toHaveLength(10);
   });
 
   it("keeps the calm clinician domain sign and way back to patient view visible inside a case screen", () => {
@@ -153,5 +163,34 @@ describe("ClinicianWorkspace (V1a case catalog & 5-step learning flow)", () => {
     expect(mapRegion.textContent).toContain("Sleep アトリエ");
     expect(mapRegion.textContent).toContain("MI practice");
     expect(mapRegion.textContent).toContain("未稼働");
+  });
+
+  it("opens V1b cases C-06 and C-10 with safety-first TIER_3 priority and C-07 with MI practice label", () => {
+    render(<ClinicianWorkspace headingRef={{ current: null }} />);
+
+    // C-06 organic/physical safety-first
+    fireEvent.click(screen.getByRole("button", { name: /C-06/u }));
+    expect(document.body.textContent).toContain("安全・基準軸最優先");
+    fireEvent.click(within(screen.getByRole("navigation", { name: /学習の段階/u })).getByRole("button", { name: /5\. 構造化介入マップ/u }));
+    expect(screen.getByRole("region", { name: /構造化介入マップ/u }).textContent).toContain("だるさが続くときは、体の検査も相談する");
+
+    // C-10 independent safety boundary
+    const backAfterC06 = screen.getAllByRole("button", { name: "症例一覧へ戻る" })[0];
+    if (backAfterC06 !== undefined) {
+      fireEvent.click(backAfterC06);
+    }
+    fireEvent.click(screen.getByRole("button", { name: /C-10/u }));
+    expect(document.body.textContent).toContain("安全・基準軸最優先");
+    fireEvent.click(within(screen.getByRole("navigation", { name: /学習の段階/u })).getByRole("button", { name: /5\. 構造化介入マップ/u }));
+    expect(screen.getByRole("region", { name: /構造化介入マップ/u }).textContent).toContain("ひとりで抱えない");
+
+    // C-07 addiction & MI practice sister app
+    const backAfterC10 = screen.getAllByRole("button", { name: "症例一覧へ戻る" })[0];
+    if (backAfterC10 !== undefined) {
+      fireEvent.click(backAfterC10);
+    }
+    fireEvent.click(screen.getByRole("button", { name: /C-07/u }));
+    fireEvent.click(within(screen.getByRole("navigation", { name: /学習の段階/u })).getByRole("button", { name: /5\. 構造化介入マップ/u }));
+    expect(screen.getByRole("region", { name: /構造化介入マップ/u }).textContent).toContain("MI practice");
   });
 });

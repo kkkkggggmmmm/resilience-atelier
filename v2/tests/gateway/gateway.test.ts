@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { buildGroundedContext } from "../../gateway/context.ts";
 import type { ConferenceAiProvider, GatewayMetricEvent } from "../../gateway/types.ts";
-import gatewayDefault, { createGatewayHandler, createMemoryRateLimiter } from "../../gateway/worker.ts";
+import gatewayDefault, { createGatewayHandler, createMemoryDebateCache, createMemoryRateLimiter } from "../../gateway/worker.ts";
 import type { SyntheticCase } from "../../src/clinician/model/caseTypes.ts";
 import { parseCaseFile } from "../../src/clinician/model/parseContent.ts";
 
@@ -16,7 +16,7 @@ const loadRealCase = (id: string): SyntheticCase => {
   return parsed.value;
 };
 
-const cases = ["C-01", "C-02", "C-03", "C-04", "C-05"].map(loadRealCase);
+const cases = ["C-01", "C-02", "C-03", "C-04", "C-05", "C-06", "C-07", "C-08", "C-09", "C-10"].map(loadRealCase);
 const case01 = cases[0];
 if (case01 === undefined) {
   throw new Error("missing C-01");
@@ -24,6 +24,14 @@ if (case01 === undefined) {
 const topic01 = case01.conference.topics[0];
 if (topic01 === undefined) {
   throw new Error("missing topic");
+}
+const case10 = cases[9];
+if (case10 === undefined) {
+  throw new Error("missing C-10");
+}
+const topic10 = case10.conference.topics[0];
+if (topic10 === undefined) {
+  throw new Error("missing C-10 topic");
 }
 
 const makeRequest = (body: unknown, method = "POST", clientIp = "198.51.100.1"): Request =>
@@ -115,7 +123,7 @@ describe("gateway worker handler (with stub AI provider)", () => {
         )
       ).status,
     ).toBe(400);
-    expect((await handler.fetch(makeRequest({ kind: "clinician_conference", caseId: "C-06", topic: "topic-x" }))).status).toBe(404);
+    expect((await handler.fetch(makeRequest({ kind: "clinician_conference", caseId: "C-06", topic: "topic-unknown-x" }))).status).toBe(404);
     expect((await handler.fetch(makeRequest({ kind: "clinician_conference", caseId: "C-01", topic: "topic-unknown" }))).status).toBe(404);
   });
 
@@ -133,5 +141,64 @@ describe("gateway worker handler (with stub AI provider)", () => {
 
     const unconfigured = await gatewayDefault.fetch(makeRequest(body));
     expect(unconfigured.status).toBe(503);
+  });
+
+  it("caches validated fixed-topic responses until TTL expiry and never caches gate-rejected or failed responses", async () => {
+    let clock = 1_000;
+    let calls = 0;
+    const metrics: GatewayMetricEvent[] = [];
+    const countingProvider: ConferenceAiProvider = {
+      generate: () => {
+        calls += 1;
+        return Promise.resolve(topic10.fixedDebate);
+      },
+    };
+    const handler = createGatewayHandler({
+      cases,
+      provider: countingProvider,
+      rateLimiter: createMemoryRateLimiter({ maxRequests: 10, windowMs: 60_000 }),
+      cache: createMemoryDebateCache({ ttlMs: 30_000 }),
+      now: () => clock,
+      onMetric: (event) => metrics.push(event),
+    });
+
+    const body = { kind: "clinician_conference", caseId: "C-10", topic: topic10.id };
+    const first = await handler.fetch(makeRequest(body));
+    expect(first.status).toBe(200);
+    expect(calls).toBe(1);
+    expect(metrics[0]?.cacheHit).toBe(false);
+
+    // Within TTL -> served from cache without calling provider again
+    clock += 10_000;
+    const second = await handler.fetch(makeRequest(body));
+    expect(second.status).toBe(200);
+    expect(await second.json()).toEqual(topic10.fixedDebate);
+    expect(calls).toBe(1);
+    expect(metrics[1]?.cacheHit).toBe(true);
+
+    // After TTL -> refreshes via provider
+    clock += 25_000;
+    const third = await handler.fetch(makeRequest(body));
+    expect(third.status).toBe(200);
+    expect(calls).toBe(2);
+    expect(metrics[2]?.cacheHit).toBe(false);
+
+    // Gate-rejected output must never be cached
+    let badCalls = 0;
+    const badHandler = createGatewayHandler({
+      cases,
+      provider: {
+        generate: () => {
+          badCalls += 1;
+          return Promise.resolve({ ...topic10.fixedDebate, turns: [] });
+        },
+      },
+      rateLimiter: createMemoryRateLimiter({ maxRequests: 10, windowMs: 60_000 }),
+      cache: createMemoryDebateCache({ ttlMs: 30_000 }),
+      now: () => clock,
+    });
+    expect((await badHandler.fetch(makeRequest(body))).status).toBe(502);
+    expect((await badHandler.fetch(makeRequest(body))).status).toBe(502);
+    expect(badCalls).toBe(2);
   });
 });

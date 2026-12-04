@@ -21,8 +21,39 @@
   font-size: var(--text-note);
 }
 
-.case-card-list,
-.upcoming-case-list {
+.case-filter-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.case-filter-btn {
+  max-width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  padding: var(--space-2) var(--space-3);
+  border: 1.5px solid var(--rule-strong);
+  border-radius: var(--radius-pill);
+  background: var(--sheet);
+  color: var(--ink);
+  font-size: var(--text-note);
+  font-weight: 700;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+
+.case-filter-btn:hover {
+  background: var(--ai-wash);
+}
+
+.case-filter-btn.is-active {
+  border-color: var(--ai);
+  background: var(--ai);
+  color: var(--ai-ink);
+}
+
+.case-card-list {
   display: grid;
   gap: var(--space-3);
   margin: 0;
@@ -63,7 +94,6 @@
 }
 
 .case-card__meta,
-.upcoming-case__meta,
 .case-study__badges,
 .diagram-card__badges,
 .lens-card__meta,
@@ -87,22 +117,9 @@
   font-size: var(--text-note);
 }
 
-.upcoming-case {
-  display: grid;
-  gap: var(--space-1);
-  min-width: 0;
-  padding: var(--space-3) var(--space-4);
-  border: 1px dashed var(--rule-strong);
-  border-radius: var(--radius-control);
-  background: var(--paper);
-}
-
-.upcoming-case__title {
-  color: var(--ink-soft);
-}
-
 /* ---------------------------------------------------------------- 共通バッジ・ボタン */
 .case-id-badge,
+.case-batch-badge,
 .case-level-badge,
 .safety-first-badge,
 .review-chip,
@@ -129,6 +146,13 @@
   color: var(--paper);
   font-weight: 700;
   font-variant-numeric: tabular-nums;
+}
+
+.case-batch-badge {
+  border: 1px solid var(--ai);
+  background: var(--ai-wash);
+  color: var(--ai);
+  font-weight: 700;
 }
 
 .case-level-badge,
@@ -1175,6 +1199,7 @@
 }
 
 @media print {
+  .case-filter-bar,
   .back-list-btn,
   .step-nav,
   .step-actions,
