@@ -19,6 +19,11 @@ export function App() {
   const headingRef = useRef<HTMLHeadingElement>(null);
   const focusPending = useRef(false);
 
+  useEffect(() => {
+    const label = page === "support" ? "支援先" : view === "clinician" ? "医療者・支援者向け" : "当事者向け";
+    document.title = `${label} — レジリエンス・アトリエ（開発版）`;
+  }, [view, page]);
+
   // 画面が変わったら、新しい画面を先頭から見せ、見出しへフォーカスを移す（読み上げ環境で、どこに来たか分かるように）。
   // 先頭へ戻してからスクロールなしでフォーカスするので、上に固定したヘッダーの下に見出しが隠れない。
   // 文字を大きくして見出しが画面の下にはみ出すときだけ、見出しが見えるところまで少し送る。

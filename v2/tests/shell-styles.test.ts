@@ -52,10 +52,14 @@ describe("base.css", () => {
     expect(ruleBody(".support-number")).toMatch(/min-height:\s*(4[4-9]|[5-9]\d)px/u);
   });
 
-  it("stops motion when the person asks for less, and prints only the content", () => {
+  it("stops motion when the person asks for less, and prints only the content with light print tokens", () => {
     expect(css).toMatch(/@media \(prefers-reduced-motion: reduce\)/u);
     const print = /@media print\s*\{([\s\S]*?)\n\}/u.exec(css)?.[1] ?? "";
     expect(print).toContain(".app-header");
     expect(print).toContain(".support-actions");
+    expect(print).toMatch(/--paper:\s*#ffffff/u);
+    expect(print).toMatch(/--sheet:\s*#ffffff/u);
+    expect(print).toMatch(/--ink:\s*#000000/u);
+    expect(print).toMatch(/--ink-soft:/u);
   });
 });

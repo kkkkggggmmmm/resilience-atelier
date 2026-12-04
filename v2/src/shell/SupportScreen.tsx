@@ -60,6 +60,7 @@ function TelLink({ number, label, className }: { readonly number: string; readon
 }
 
 function SupportEntryItem({ entry }: { readonly entry: SupportEntry }) {
+  const isShortCode = entry.tel !== undefined && entry.tel.startsWith("#");
   return (
     <li className="support-entry">
       <h3>{entry.name}</h3>
@@ -73,6 +74,11 @@ function SupportEntryItem({ entry }: { readonly entry: SupportEntry }) {
         ) : null}
       </div>
       <p className="support-hours">{entry.hours}</p>
+      {isShortCode ? (
+        <p className="support-shortcode-note">
+          iPhone など一部の端末ではタップで発信できないことがあります。つながらないときは電話アプリで {entry.tel} と入力してください。
+        </p>
+      ) : null}
       {entry.notes !== undefined && entry.notes.length > 0 ? (
         <ul className="support-notes">
           {entry.notes.map((note) => (
@@ -122,7 +128,7 @@ function SupportSectionBlock({ section }: { readonly section: SupportSection }) 
   );
 }
 
-const uniqueSources = (): SupportSource[] => {
+const UNIQUE_SOURCES: readonly SupportSource[] = (() => {
   const seen = new Map<string, SupportSource>();
   for (const entry of SUPPORT_SECTIONS.flatMap((section) => section.entries)) {
     if (!seen.has(entry.source.url)) {
@@ -130,7 +136,7 @@ const uniqueSources = (): SupportSource[] => {
     }
   }
   return [...seen.values()];
-};
+})();
 
 export interface SupportScreenProps {
   readonly headingRef: Ref<HTMLHeadingElement>;
@@ -216,7 +222,7 @@ export function SupportScreen({ headingRef, onBack }: SupportScreenProps) {
           に、各窓口の公式ページで確認しました。変わることがあるため、つながらないときは出典のページで確かめてください。
         </p>
         <ul className="support-source-list">
-          {uniqueSources().map((source) => (
+          {UNIQUE_SOURCES.map((source) => (
             <li key={source.url}>
               <a {...externalLinkProps(source.url)}>{source.title}（外部サイト）</a>
             </li>
