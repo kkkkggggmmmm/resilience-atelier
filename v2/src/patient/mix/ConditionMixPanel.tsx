@@ -1,10 +1,12 @@
 /**
  * 条件ミックス遊びパネル（spec/SPEC-patient-skill-studio.md 第 3 節 統合要素 B）。
  * - TIER_1・TIER_2 のみで表示し、TIER_3 には一切描画しない。
- * - 正誤採点・点数・減点を一切設けず、「この条件での強み／残る負担／別解／持ち帰り一文」を返す。
+ * - 11 スキル × 5 生活条件の全 55 通りに固有の強み・残る負担・別解・持ち帰り一文を用意。
+ * - 正誤採点・点数・減点を一切設けず、スキルカードと生活条件カードを重ねる感覚で試せる。
  */
 import { useId, useState } from "react";
 import type { SharedModule } from "../../shared/ontology.ts";
+import { IconCheck } from "../../shell/icons.tsx";
 import { PATIENT_SCENARIOS } from "../patientData.ts";
 import { evaluateConditionMix } from "./conditionMix.ts";
 
@@ -18,6 +20,8 @@ export interface ConditionMixPanelProps {
 export function ConditionMixPanel({ module, introCopy, onRecordTriedMix, onSaveTakeaway }: ConditionMixPanelProps) {
   const headingId = useId();
   const [selectedConditionId, setSelectedConditionId] = useState<string | undefined>(undefined);
+  const [triedSet, setTriedSet] = useState<ReadonlySet<string>>(() => new Set());
+  const [savedConditionId, setSavedConditionId] = useState<string | undefined>(undefined);
 
   if (module.riskTier === "TIER_3_CONSULT_SAFETY_ONLY" || !module.patientCopy.allowSelfPractice) {
     return null;
@@ -31,13 +35,23 @@ export function ConditionMixPanel({ module, introCopy, onRecordTriedMix, onSaveT
     <section className="media-card mix-panel" aria-labelledby={headingId}>
       <div className="patient-card__head">
         <span className="patient-chip">条件ミックス遊び（任意・採点なし）</span>
+        <span className="patient-chip">5 条件すべて専用ガイド付き</span>
       </div>
       <h4 id={headingId}>条件ミックス：生活の条件を重ねて試す</h4>
       <p className="patient-note">{introCopy}</p>
 
+      <div className="mix-stage-banner" aria-hidden="true">
+        <span className="mix-stage-card">{module.patientCopy.headline}</span>
+        <span className="mix-stage-op">×</span>
+        <span className={activeCondition !== undefined ? "mix-stage-card is-chosen" : "mix-stage-card is-empty"}>
+          {activeCondition?.label ?? "下の条件カードを 1 つ選ぶ"}
+        </span>
+      </div>
+
       <div className="patient-chip-row" role="group" aria-label="生活の条件カード">
         {PATIENT_SCENARIOS.conditions.map((cond) => {
           const pressed = selectedConditionId === cond.id;
+          const tried = triedSet.has(cond.id);
           return (
             <button
               key={cond.id}
@@ -46,10 +60,12 @@ export function ConditionMixPanel({ module, introCopy, onRecordTriedMix, onSaveT
               aria-pressed={pressed}
               onClick={() => {
                 setSelectedConditionId(cond.id);
+                setTriedSet((prev) => new Set(prev).add(cond.id));
                 onRecordTriedMix(module.id, cond.id);
               }}
             >
-              {cond.label}
+              {tried && !pressed ? <IconCheck /> : null}
+              <span>{cond.label}</span>
             </button>
           );
         })}
@@ -81,9 +97,13 @@ export function ConditionMixPanel({ module, introCopy, onRecordTriedMix, onSaveT
               className="patient-btn patient-btn--primary"
               onClick={() => {
                 onSaveTakeaway(outcome.value.takeawayIf, outcome.value.takeawayThen, activeCondition.label, module.id);
+                setSavedConditionId(activeCondition.id);
               }}
             >
-              この条件の If-Then をポケットへ持ち帰る
+              {savedConditionId === activeCondition.id ? <IconCheck /> : null}
+              {savedConditionId === activeCondition.id
+                ? "ポケットへ持ち帰りました"
+                : "この条件の If-Then をポケットへ持ち帰る"}
             </button>
           </div>
         </div>

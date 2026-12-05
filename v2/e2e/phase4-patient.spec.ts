@@ -45,7 +45,7 @@ test.describe("Phase 4 E2E: Patient Skill Studio V1 alpha (3 spaces, TIER_3 isol
 
     // Clinic One-Liner single-line display mode has NO delete button
     await page.getByRole("button", { name: /診察で大きく見せる/u }).click();
-    const showRegion = page.getByRole("region", { name: /診察で見せる一行（表示中）/u });
+    const showRegion = page.getByRole("dialog", { name: /診察で見せる一行（表示中）/u });
     await expect(showRegion).toContainText("薬の眠気がつらく、相談したいです。");
     await expect(showRegion.getByRole("button", { name: /消す|削除/u })).toHaveCount(0);
 
@@ -147,7 +147,7 @@ test.describe("Phase 4 E2E: Patient Skill Studio V1 alpha (3 spaces, TIER_3 isol
     await expect(page.getByText(/端末内の記録をすべて消しました/u)).toBeVisible();
 
     // Restore from encrypted vault using the one-time recovery key
-    await syncSection.locator("summary").click();
+    await syncSection.locator("summary", { hasText: "別の端末から引き継ぐ" }).click();
     await syncSection.getByLabel("同期ニックネーム").fill("atelier-e2e");
     await syncSection.getByLabel("開き方").selectOption("recoveryKey");
     await syncSection.getByLabel("リカバリキー").fill(recoveryKey);

@@ -745,14 +745,22 @@ describe("W01 RemoteSyncTransport HTTP contract, BOLA/CSRF/CAS/Idempotency, atom
       }),
     );
     expect(aliceCreated.status).toBe(201);
-    const bobReadAliceVault = await handler.fetch(new Request(`${ORIGIN}/api/v1/vault`, { headers: { cookie: `${SESSION_COOKIE_NAME}=tok-b2` } }));
+    const bobReadAliceVault = await handler.fetch(
+      new Request(`${ORIGIN}/api/v1/vault`, {
+        headers: { "cf-connecting-ip": "203.0.113.20", cookie: `${SESSION_COOKIE_NAME}=tok-b2` },
+      }),
+    );
     expect(bobReadAliceVault.status).toBe(404);
     const bobReadAliceReceipt = await handler.fetch(
-      new Request(`${ORIGIN}/api/v1/mutations/${aliceMutId}`, { headers: { cookie: `${SESSION_COOKIE_NAME}=tok-b2` } }),
+      new Request(`${ORIGIN}/api/v1/mutations/${aliceMutId}`, {
+        headers: { "cf-connecting-ip": "203.0.113.20", cookie: `${SESSION_COOKIE_NAME}=tok-b2` },
+      }),
     );
     expect(bobReadAliceReceipt.status).toBe(404);
     const aliceReadOwnReceipt = await handler.fetch(
-      new Request(`${ORIGIN}/api/v1/mutations/${aliceMutId}`, { headers: { cookie: `${SESSION_COOKIE_NAME}=tok-a2` } }),
+      new Request(`${ORIGIN}/api/v1/mutations/${aliceMutId}`, {
+        headers: { "cf-connecting-ip": "203.0.113.10", cookie: `${SESSION_COOKIE_NAME}=tok-a2` },
+      }),
     );
     expect(aliceReadOwnReceipt.status).toBe(200);
 
@@ -816,4 +824,71 @@ describe("W01 RemoteSyncTransport HTTP contract, BOLA/CSRF/CAS/Idempotency, atom
       expect(resetDropped.value.pending.pendingRecoveryKey?.length).toBeGreaterThanOrEqual(40);
     }
   }, 30_000);
+
+  it("blocks unauthenticated cookie-rotation rate-limit bypass and rejects non-empty reserve bodies (H5 P1 remediation)", async () => {
+    const store = createMemorySyncStoreFixture("epoch-h5");
+    const clock = Date.UTC(2026, 11, 5, 16, 0, 0);
+    const handler = createSyncApiHandler({
+      app: APP,
+      env: ENV,
+      allowedOrigin: ORIGIN,
+      etagSecret: ETAG_SECRET,
+      store,
+      now: () => clock,
+      rateLimiter: createSyncMemoryRateLimiter({ maxRequests: 3, windowMs: 60_000 }),
+    });
+    store.seedSession({
+      token: "tok-valid",
+      csrfToken: "csrf-valid",
+      app: APP,
+      env: ENV,
+      subject: "sub-alice-valid",
+      nowMs: clock,
+      expiresAtMs: clock + 120_000,
+    });
+
+    // Rotating bogus cookies from the same client IP must hit 429 on the 4th attempt (not split buckets!)
+    const statuses: number[] = [];
+    for (let i = 0; i < 4; i += 1) {
+      const res = await handler.fetch(
+        new Request(`${ORIGIN}/api/v1/session`, {
+          headers: {
+            "cf-connecting-ip": "203.0.113.99",
+            cookie: `${SESSION_COOKIE_NAME}=bogus-rotated-${String(i)}-${randomUUID()}`,
+          },
+        }),
+      );
+      statuses.push(res.status);
+    }
+    expect(statuses).toEqual([401, 401, 401, 429]);
+
+    // Legitimate authenticated caller from another IP still works, and non-empty reserve body is rejected with 400
+    const badReserve = await handler.fetch(
+      new Request(`${ORIGIN}/api/v1/vault/reserve`, {
+        method: "POST",
+        headers: {
+          "cf-connecting-ip": "203.0.113.100",
+          origin: ORIGIN,
+          cookie: `${SESSION_COOKIE_NAME}=tok-valid`,
+          "x-csrf-token": "csrf-valid",
+          "content-type": "application/json",
+        },
+        body: JSON.stringify({ unexpected: true }),
+      }),
+    );
+    expect(badReserve.status).toBe(400);
+
+    const goodReserve = await handler.fetch(
+      new Request(`${ORIGIN}/api/v1/vault/reserve`, {
+        method: "POST",
+        headers: {
+          "cf-connecting-ip": "203.0.113.100",
+          origin: ORIGIN,
+          cookie: `${SESSION_COOKIE_NAME}=tok-valid`,
+          "x-csrf-token": "csrf-valid",
+        },
+      }),
+    );
+    expect(goodReserve.status).toBe(200);
+  });
 });

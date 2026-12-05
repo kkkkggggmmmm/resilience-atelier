@@ -1,12 +1,19 @@
 /**
  * 空間 1：今すぐポケット（spec/SPEC-patient-skill-studio.md 第 2 節・第 3 節）。
  * - 余力ゼロ〜低でも無入力・1 タップで使える定型一文（初回 30 秒 Aha）と保存済み If-Then（推奨最大 3 枠）。
- * - 「私を支えるもの（PersonalResource）」は origin: "personal_resource" を明示ラベルで視覚区別し、外部へ送信しない。
+ * - 1 タップコピー・静かな全画面読み上げ・インライン編集・削除時の 5 秒「元に戻す」を備える。
+ * - 「私を支えるもの」は origin: "personal_resource" を明示ラベルで視覚区別し、外部へ一切送信しない。
  * - 「診察で見せる一行」と「支援先」への 1 タップ導線を常設する。
  */
-import { useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { PERSONAL_RESOURCE_KINDS, type PersonalResourceKind } from "../../shared/ontology.ts";
-import { RECOMMENDED_POCKET_PIN_LIMIT, type PatientStateSnapshot, type ToneVariantCopy } from "../model/types.ts";
+import { IconCheck, IconCopy, IconExpand } from "../../shell/icons.tsx";
+import {
+  RECOMMENDED_POCKET_PIN_LIMIT,
+  type IfThenPocketItem,
+  type PatientStateSnapshot,
+  type ToneVariantCopy,
+} from "../model/types.ts";
 import { PATIENT_SCENARIOS, PERSONAL_RESOURCE_KIND_LABELS } from "../patientData.ts";
 import {
   addPersonalResource,
@@ -22,11 +29,20 @@ import { ClinicLineCard } from "./ClinicLineCard.tsx";
 export interface PocketSpaceProps {
   readonly state: PatientStateSnapshot;
   readonly toneCopy: ToneVariantCopy;
+  readonly clinicOpenRequestCount?: number;
   readonly onStateChange: (next: PatientStateSnapshot) => void;
   readonly onOpenSupport: () => void;
+  readonly onQuickRest?: () => void;
 }
 
-export function PocketSpace({ state, toneCopy, onStateChange, onOpenSupport }: PocketSpaceProps) {
+export function PocketSpace({
+  state,
+  toneCopy,
+  clinicOpenRequestCount = 0,
+  onStateChange,
+  onOpenSupport,
+  onQuickRest,
+}: PocketSpaceProps) {
   const pocketHeadingId = useId();
   const resourceHeadingId = useId();
   const ifId = useId();
@@ -47,79 +63,296 @@ export function PocketSpace({ state, toneCopy, onStateChange, onOpenSupport }: P
   const [resError, setResError] = useState("");
   const [feedback, setFeedback] = useState("");
 
+  // 1 タップコピー・静かな拡大表示・インライン編集・5 秒 Undo
+  const [copiedId, setCopiedId] = useState<string | undefined>(undefined);
+  const [readingItem, setReadingItem] = useState<IfThenPocketItem | undefined>(undefined);
+  const [editingId, setEditingId] = useState<string | undefined>(undefined);
+  const [editIf, setEditIf] = useState("");
+  const [editThen, setEditThen] = useState("");
+  const [editTag, setEditTag] = useState("");
+  const [deletedSnapshot, setDeletedSnapshot] = useState<PatientStateSnapshot | undefined>(undefined);
+  const undoTimerRef = useRef<number | undefined>(undefined);
+
+  useEffect(() => {
+    return () => {
+      if (undoTimerRef.current !== undefined) {
+        window.clearTimeout(undoTimerRef.current);
+      }
+    };
+  }, []);
+
+  useEffect(() => {
+    if (readingItem === undefined) {
+      return undefined;
+    }
+    const onKeyDown = (event: KeyboardEvent): void => {
+      if (event.key === "Escape") {
+        setReadingItem(undefined);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => {
+      window.removeEventListener("keydown", onKeyDown);
+    };
+  }, [readingItem]);
+
   const pinnedItems = state.pocketItems.filter((item) => item.pinnedInPocket);
+
+  const handleCopyText = (id: string, text: string): void => {
+    try {
+      void navigator.clipboard.writeText(text).then(
+        () => {
+          setCopiedId(id);
+          window.setTimeout(() => {
+            setCopiedId((cur) => (cur === id ? undefined : cur));
+          }, 2200);
+        },
+        () => {
+          setFeedback("この環境では自動コピーできませんでした。画面の文章をそのままお使いください。");
+        },
+      );
+    } catch {
+      setCopiedId(id);
+      window.setTimeout(() => {
+        setCopiedId((cur) => (cur === id ? undefined : cur));
+      }, 2200);
+    }
+  };
+
+  const handleRemoveWithUndo = (item: IfThenPocketItem): void => {
+    const previousState = state;
+    onStateChange(removePocketItem(state, item.id));
+    setDeletedSnapshot(previousState);
+    setFeedback("ポケットから 1 文を消しました。");
+    if (undoTimerRef.current !== undefined) {
+      window.clearTimeout(undoTimerRef.current);
+    }
+    undoTimerRef.current = window.setTimeout(() => {
+      setDeletedSnapshot(undefined);
+    }, 5500);
+  };
 
   return (
     <div className="patient-space">
-      <div className="patient-space__intro">
-        <p>{toneCopy.pocketIntro}</p>
+      <div className="pocket-quick-strip">
+        {onQuickRest !== undefined ? (
+          <button type="button" className="patient-btn" onClick={onQuickRest}>
+            ひと呼吸おく
+          </button>
+        ) : null}
         <button type="button" className="patient-btn patient-btn--urgent-outline" onClick={onOpenSupport}>
-          つらい・危ないときは支援先へ（119・110・相談窓口）
+          支援先（119・110）
         </button>
       </div>
 
       {feedback !== "" ? (
-        <p className="patient-status patient-status--notice" role="status">
-          {feedback}
-        </p>
+        <div className="patient-status patient-status--notice pocket-toast" role="status">
+          <span>{feedback}</span>
+          {deletedSnapshot !== undefined ? (
+            <button
+              type="button"
+              className="patient-btn pocket-toast__undo"
+              onClick={() => {
+                onStateChange(deletedSnapshot);
+                setDeletedSnapshot(undefined);
+                setFeedback("消した一文を元に戻しました。");
+              }}
+            >
+              元に戻す
+            </button>
+          ) : null}
+        </div>
+      ) : null}
+
+      {readingItem !== undefined ? (
+        <section className="clinic-show pocket-read-sheet" role="dialog" aria-modal="true" aria-label="手元の一文（拡大表示）">
+          <div className="clinic-show__inner">
+            <p className="clinic-show__eyebrow">いま手元に置く一文</p>
+            <p className="clinic-show__note">もし：{readingItem.ifCondition}</p>
+            <p className="clinic-show__line">{readingItem.thenAction}</p>
+            <div className="clinic-show__actions">
+              <button
+                type="button"
+                className="patient-btn patient-btn--primary"
+                onClick={() => {
+                  setReadingItem(undefined);
+                }}
+              >
+                もとの画面へ戻る
+              </button>
+            </div>
+          </div>
+        </section>
       ) : null}
 
       <section className="patient-section" aria-labelledby={pocketHeadingId}>
         <div className="section-head">
           <h2 id={pocketHeadingId}>If-Then ポケット（手元の 1〜{RECOMMENDED_POCKET_PIN_LIMIT} 文）</h2>
           <p className="patient-note">
-            「もし［場面］なら、まず［一手］」を 3 件まで手元に留めておけます。3 件を超えた分は消えずに「アトリエの棚」へ静かに移ります。
+            {pinnedItems.length > 0
+              ? `手元に ${String(RECOMMENDED_POCKET_PIN_LIMIT)} 件まで留められます（超えた分は棚へ移動）。`
+              : toneCopy.pocketIntro}
           </p>
         </div>
 
         {pinnedItems.length > 0 ? (
           <ul className="pocket-list">
-            {pinnedItems.map((item) => (
-              <li key={item.id} className="pocket-item">
-                <div className="pocket-item__meta">
-                  <span className="patient-chip">{item.origin === "own" ? "自分の言葉" : "アトリエの見本から"}</span>
-                  {item.settingTag !== undefined ? <span className="patient-chip">{item.settingTag}</span> : null}
-                </div>
-                <p className="pocket-item__if">
-                  <strong>もし：</strong>
-                  {item.ifCondition}
-                </p>
-                <p className="pocket-item__then">
-                  <strong>まず：</strong>
-                  {item.thenAction}
-                </p>
-                <div className="patient-btn-row">
-                  <button
-                    type="button"
-                    className="patient-btn"
-                    onClick={() => {
-                      onStateChange(togglePocketPin(state, item.id));
-                      setFeedback("「アトリエの棚」へしまいました（消えていません）。");
-                    }}
-                  >
-                    棚へしまう
-                  </button>
-                  <button
-                    type="button"
-                    className="patient-btn"
-                    onClick={() => {
-                      onStateChange(removePocketItem(state, item.id));
-                    }}
-                  >
-                    消す
-                  </button>
-                </div>
-              </li>
-            ))}
+            {pinnedItems.map((item) => {
+              const isEditing = editingId === item.id;
+              const isCopied = copiedId === item.id;
+              return (
+                <li key={item.id} className="pocket-item">
+                  <div className="pocket-item__meta">
+                    <span className="patient-chip">{item.origin === "own" ? "自分の言葉" : "アトリエの見本から"}</span>
+                    {item.settingTag !== undefined ? <span className="patient-chip">{item.settingTag}</span> : null}
+                  </div>
+                  {isEditing ? (
+                    <form
+                      className="patient-form"
+                      onSubmit={(event) => {
+                        event.preventDefault();
+                        if (editIf.trim() === "" || editThen.trim() === "") {
+                          return;
+                        }
+                        onStateChange(
+                          upsertPocketItem(state, {
+                            id: item.id,
+                            origin: item.origin,
+                            ...(item.sourceModuleId === undefined ? {} : { sourceModuleId: item.sourceModuleId }),
+                            ifCondition: editIf,
+                            thenAction: editThen,
+                            settingTag: editTag,
+                            pinnedInPocket: item.pinnedInPocket,
+                          }),
+                        );
+                        setEditingId(undefined);
+                        setFeedback("一文を更新しました。");
+                      }}
+                    >
+                      <div className="patient-field">
+                        <label htmlFor={`edit-if-${item.id}`}>もし（場面・条件）</label>
+                        <input
+                          id={`edit-if-${item.id}`}
+                          type="text"
+                          value={editIf}
+                          onChange={(event) => {
+                            setEditIf(event.target.value);
+                          }}
+                        />
+                      </div>
+                      <div className="patient-field">
+                        <label htmlFor={`edit-then-${item.id}`}>まず（一手）</label>
+                        <input
+                          id={`edit-then-${item.id}`}
+                          type="text"
+                          value={editThen}
+                          onChange={(event) => {
+                            setEditThen(event.target.value);
+                          }}
+                        />
+                      </div>
+                      <div className="patient-field">
+                        <label htmlFor={`edit-tag-${item.id}`}>条件ラベル（任意）</label>
+                        <input
+                          id={`edit-tag-${item.id}`}
+                          type="text"
+                          value={editTag}
+                          onChange={(event) => {
+                            setEditTag(event.target.value);
+                          }}
+                        />
+                      </div>
+                      <div className="patient-btn-row">
+                        <button type="submit" className="patient-btn patient-btn--primary">
+                          この内容で更新する
+                        </button>
+                        <button
+                          type="button"
+                          className="patient-btn"
+                          onClick={() => {
+                            setEditingId(undefined);
+                          }}
+                        >
+                          キャンセル
+                        </button>
+                      </div>
+                    </form>
+                  ) : (
+                    <>
+                      <p className="pocket-item__if">
+                        <strong>もし：</strong>
+                        {item.ifCondition}
+                      </p>
+                      <p className="pocket-item__then">
+                        <strong>まず：</strong>
+                        {item.thenAction}
+                      </p>
+                      <div className="patient-btn-row">
+                        <button
+                          type="button"
+                          className="patient-btn"
+                          onClick={() => {
+                            handleCopyText(item.id, item.thenAction);
+                          }}
+                        >
+                          {isCopied ? <IconCheck /> : <IconCopy />}
+                          {isCopied ? "コピー済み" : "コピー"}
+                        </button>
+                        <button
+                          type="button"
+                          className="patient-btn"
+                          onClick={() => {
+                            setReadingItem(item);
+                          }}
+                        >
+                          <IconExpand />
+                          大きく読む
+                        </button>
+                        <button
+                          type="button"
+                          className="patient-btn"
+                          onClick={() => {
+                            setEditingId(item.id);
+                            setEditIf(item.ifCondition);
+                            setEditThen(item.thenAction);
+                            setEditTag(item.settingTag ?? "");
+                          }}
+                        >
+                          言葉を整える
+                        </button>
+                        <button
+                          type="button"
+                          className="patient-btn"
+                          onClick={() => {
+                            onStateChange(togglePocketPin(state, item.id));
+                            setFeedback("「アトリエの棚」へしまいました（消えていません）。");
+                          }}
+                        >
+                          棚へしまう
+                        </button>
+                        <button
+                          type="button"
+                          className="patient-btn"
+                          onClick={() => {
+                            handleRemoveWithUndo(item);
+                          }}
+                        >
+                          消す
+                        </button>
+                      </div>
+                    </>
+                  )}
+                </li>
+              );
+            })}
           </ul>
         ) : (
           <div className="starter-box">
-            <p className="patient-note">まだ登録がなくても、そのまま使える定型の一文です。気に入ったものを 1 タップでポケットへ残せます。</p>
             <ul className="pocket-list">
               {PATIENT_SCENARIOS.starterPocketLines.map((starter) => (
                 <li key={starter.id} className="pocket-item pocket-item--starter">
                   <div className="pocket-item__meta">
-                    <span className="patient-chip">アトリエの見本（即用）</span>
+                    <span className="patient-chip">見本（即用）</span>
                     <span className="patient-chip">{starter.settingTag}</span>
                   </div>
                   <p className="pocket-item__if">
@@ -130,25 +363,37 @@ export function PocketSpace({ state, toneCopy, onStateChange, onOpenSupport }: P
                     <strong>まず：</strong>
                     {starter.thenAction}
                   </p>
-                  <button
-                    type="button"
-                    className="patient-btn patient-btn--primary"
-                    onClick={() => {
-                      onStateChange(
-                        upsertPocketItem(state, {
-                          origin: "module_derived",
-                          sourceModuleId: starter.sourceModuleId,
-                          ifCondition: starter.ifCondition,
-                          thenAction: starter.thenAction,
-                          settingTag: starter.settingTag,
-                          pinnedInPocket: true,
-                        }),
-                      );
-                      setFeedback("ポケットへ残しました。");
-                    }}
-                  >
-                    ポケットへ残す
-                  </button>
+                  <div className="patient-btn-row">
+                    <button
+                      type="button"
+                      className="patient-btn patient-btn--primary"
+                      onClick={() => {
+                        onStateChange(
+                          upsertPocketItem(state, {
+                            origin: "module_derived",
+                            sourceModuleId: starter.sourceModuleId,
+                            ifCondition: starter.ifCondition,
+                            thenAction: starter.thenAction,
+                            settingTag: starter.settingTag,
+                            pinnedInPocket: true,
+                          }),
+                        );
+                        setFeedback("ポケットへ残しました。");
+                      }}
+                    >
+                      ポケットへ残す
+                    </button>
+                    <button
+                      type="button"
+                      className="patient-btn"
+                      onClick={() => {
+                        handleCopyText(starter.id, starter.thenAction);
+                      }}
+                    >
+                      {copiedId === starter.id ? <IconCheck /> : <IconCopy />}
+                      {copiedId === starter.id ? "コピー済み" : "コピー"}
+                    </button>
+                  </div>
                 </li>
               ))}
             </ul>
@@ -224,7 +469,7 @@ export function PocketSpace({ state, toneCopy, onStateChange, onOpenSupport }: P
 
       <section className="patient-section" aria-labelledby={resourceHeadingId}>
         <div className="section-head">
-          <h2 id={resourceHeadingId}>私を支えるもの（PersonalResource）</h2>
+          <h2 id={resourceHeadingId}>私を支えるもの</h2>
           <p className="patient-note">
             あなたがもともと持っている曲・場所・人・習慣の控えです。アトリエの教材とは別枠で扱い、医療者版・外部 AI・姉妹アプリへは一切送りません。
           </p>
@@ -260,7 +505,7 @@ export function PocketSpace({ state, toneCopy, onStateChange, onOpenSupport }: P
         )}
 
         <form
-          className="patient-form"
+          className="patient-form patient-form--compact-grid"
           onSubmit={(event) => {
             event.preventDefault();
             const added = addPersonalResource(state, {
@@ -338,14 +583,17 @@ export function PocketSpace({ state, toneCopy, onStateChange, onOpenSupport }: P
               {resError}
             </p>
           ) : null}
-          <button type="submit" className="patient-btn patient-btn--primary">
-            支えを追加する
-          </button>
+          <div className="patient-form__submit">
+            <button type="submit" className="patient-btn patient-btn--primary">
+              支えを追加する
+            </button>
+          </div>
         </form>
       </section>
 
       <ClinicLineCard
         {...(state.clinicLine === undefined ? {} : { clinicLine: state.clinicLine })}
+        openRequestCount={clinicOpenRequestCount}
         onSave={(text, note) => {
           onStateChange(saveClinicLine(state, text, note));
           setFeedback("「診察で見せる一行」を端末内に控えました。");

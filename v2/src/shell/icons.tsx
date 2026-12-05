@@ -87,3 +87,73 @@ export function IconArrowDown(props: IconProps) {
     </Icon>
   );
 }
+
+/** 左向きの矢印（前の画面へ戻る） */
+export function IconArrowLeft(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <path d="M19 12H6" />
+      <path d="m11.5 6.5-5.5 5.5 5.5 5.5" />
+    </Icon>
+  );
+}
+
+/** 月（夜の表示：藍の闇） */
+export function IconMoon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <path d="M19.5 14.5A8 8 0 0 1 9.5 4.5a8 8 0 1 0 10 10z" />
+    </Icon>
+  );
+}
+
+/** 太陽（昼の表示：藍の紙） */
+export function IconSun(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <circle cx="12" cy="12" r="4" />
+      <path d="M12 2.5v2M12 19.5v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2.5 12h2M19.5 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" />
+    </Icon>
+  );
+}
+
+/** コピー */
+export function IconCopy(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <rect x="9" y="9" width="11" height="11" rx="2" />
+      <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
+    </Icon>
+  );
+}
+
+/** 音量あり */
+export function IconVolume(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <path d="M11 5 6 9H3v6h3l5 4V5z" />
+      <path d="M15.5 8.5a5 5 0 0 1 0 7" />
+      <path d="M18.5 6a8.5 8.5 0 0 1 0 12" />
+    </Icon>
+  );
+}
+
+/** 無音 */
+export function IconVolumeOff(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <path d="M11 5 6 9H3v6h3l5 4V5z" />
+      <path d="m21 9-6 6" />
+      <path d="m15 9 6 6" />
+    </Icon>
+  );
+}
+
+/** 大きく表示 */
+export function IconExpand(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7" />
+    </Icon>
+  );
+}

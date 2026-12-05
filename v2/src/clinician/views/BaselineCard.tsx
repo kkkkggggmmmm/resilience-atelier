@@ -7,11 +7,13 @@ import { useId } from "react";
 import { externalLinkProps } from "../../adapters/externalLinkAdapter.ts";
 import { EVIDENCE_SOURCES_BY_ID } from "../clinicianData.ts";
 import type { Baseline, BaselineItem, CaseFact } from "../model/caseTypes.ts";
+import { FactTagButton } from "./FactTagButton.tsx";
 
 export interface BaselineCardProps {
   readonly baseline: Baseline;
   readonly facts: readonly CaseFact[];
   readonly safetyFirst: boolean;
+  readonly onInspectFact?: (factId: string) => void;
 }
 
 const GROUPS: readonly { readonly key: "symptoms" | "course" | "differentials" | "safety"; readonly label: string }[] = [
@@ -21,7 +23,15 @@ const GROUPS: readonly { readonly key: "symptoms" | "course" | "differentials" |
   { key: "safety", label: "安全確保" },
 ];
 
-function BaselineGroupList({ items, factMap }: { readonly items: readonly BaselineItem[]; readonly factMap: ReadonlyMap<string, CaseFact> }) {
+function BaselineGroupList({
+  items,
+  factMap,
+  onInspectFact,
+}: {
+  readonly items: readonly BaselineItem[];
+  readonly factMap: ReadonlyMap<string, CaseFact>;
+  readonly onInspectFact?: (factId: string) => void;
+}) {
   return (
     <ul className="baseline-list">
       {items.map((entry) => (
@@ -34,9 +44,12 @@ function BaselineGroupList({ items, factMap }: { readonly items: readonly Baseli
             {entry.factIds.length > 0 ? (
               <span className="fact-tags" aria-label={`根拠事実 ${entry.factIds.join("、")}`}>
                 {entry.factIds.map((id) => (
-                  <span className="fact-tag" key={id} title={factMap.get(id)?.text}>
-                    {id}
-                  </span>
+                  <FactTagButton
+                    key={id}
+                    factId={id}
+                    fact={factMap.get(id)}
+                    {...(onInspectFact === undefined ? {} : { onInspectFact })}
+                  />
                 ))}
               </span>
             ) : null}
@@ -47,7 +60,7 @@ function BaselineGroupList({ items, factMap }: { readonly items: readonly Baseli
   );
 }
 
-export function BaselineCard({ baseline, facts, safetyFirst }: BaselineCardProps) {
+export function BaselineCard({ baseline, facts, safetyFirst, onInspectFact }: BaselineCardProps) {
   const titleId = useId();
   const factMap = new Map(facts.map((fact) => [fact.id, fact]));
 
@@ -68,7 +81,11 @@ export function BaselineCard({ baseline, facts, safetyFirst }: BaselineCardProps
         {GROUPS.map((group) => (
           <div className="baseline-group" key={group.key}>
             <h4>{group.label}</h4>
-            <BaselineGroupList items={baseline[group.key]} factMap={factMap} />
+            <BaselineGroupList
+              items={baseline[group.key]}
+              factMap={factMap}
+              {...(onInspectFact === undefined ? {} : { onInspectFact })}
+            />
           </div>
         ))}
         <details className="source-details">

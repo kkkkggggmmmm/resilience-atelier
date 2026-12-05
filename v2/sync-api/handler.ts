@@ -287,12 +287,14 @@ export function createSyncApiHandler(config: SyncApiConfig): { readonly fetch: (
         return fail(requestId, route, started, 400, "invalid_payload");
       }
 
-      const tokenForBucket = parseCookie(request.headers.get("cookie"), SESSION_COOKIE_NAME);
-      const clientKey =
-        tokenForBucket !== undefined
-          ? `sess:${hashSessionToken(tokenForBucket).slice(0, 16)}`
-          : request.headers.get("cf-connecting-ip") ?? "unauthenticated-client";
-      if (!config.rateLimiter.allow(clientKey, started)) {
+      // 認証前レート制限：未検証 Cookie でバケット分裂・既存バケット追い出しを起こせないよう、
+      // 信頼できるクライアント識別子（未指定時は共有 anonymous バケット）のみで制限する。
+      const rawClientIp =
+        request.headers.get("cf-connecting-ip") ??
+        request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ??
+        "";
+      const preAuthKey = rawClientIp !== "" ? `ip:${rawClientIp.slice(0, 64)}` : "ip:unauthenticated-client";
+      if (!config.rateLimiter.allow(preAuthKey, started)) {
         return fail(requestId, route, started, 429, "rate_limited");
       }
 
@@ -301,6 +303,12 @@ export function createSyncApiHandler(config: SyncApiConfig): { readonly fetch: (
         return fail(requestId, route, started, 401, "unauthenticated");
       }
       const session = authRes.value;
+
+      // 認証後レート制限：検証済みセッションの subject 単位で独立バケットを適用
+      if (!config.rateLimiter.allow(`subj:${session.subject}`, started)) {
+        return fail(requestId, route, started, 429, "rate_limited");
+      }
+
       const ctx = {
         app: config.app,
         env: config.env,
@@ -354,8 +362,26 @@ export function createSyncApiHandler(config: SyncApiConfig): { readonly fetch: (
         }
       }
 
-      // POST /api/v1/vault/reserve（空ボディ許可または JSON 空オブジェクトのみ）
+      // POST /api/v1/vault/reserve（空ボディ許可または JSON 空オブジェクト {} のみ許可）
       if (request.method === "POST" && url.pathname === "/api/v1/vault/reserve") {
+        const contentLen = request.headers.get("content-length");
+        const contentType = request.headers.get("content-type");
+        if ((contentLen !== null && contentLen !== "0") || contentType !== null || request.body !== null) {
+          const emptyBodyRes = await readBoundedJson(request, new Set<string>());
+          if (!emptyBodyRes.ok) {
+            return fail(
+              requestId,
+              route,
+              started,
+              emptyBodyRes.error === "unsupported_media_type"
+                ? 415
+                : emptyBodyRes.error === "payload_too_large"
+                  ? 413
+                  : 400,
+              emptyBodyRes.error,
+            );
+          }
+        }
         const reserved = await config.store.reserveVaultId(ctx, reservationTtlMs);
         if (!reserved.ok) {
           return fail(requestId, route, started, errorStatusFor(reserved.error), reserved.error);

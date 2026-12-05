@@ -21,6 +21,8 @@
     "validate:all": "npm run validate:ontology && npm run validate:content && npm run validate:patient",
     "verify:dist": "node scripts/verify-dist.ts",
     "verify:w02:pg": "node scripts/verify-w02-postgres.ts",
+    "audit:ux": "node scripts/audit-ux.ts",
+    "audit:a11y": "node scripts/audit-a11y.ts",
     "test:content": "vitest run tests/clinician",
     "test:patient": "vitest run tests/patient",
     "test:e2e": "playwright test"

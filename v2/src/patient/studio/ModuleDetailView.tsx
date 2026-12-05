@@ -3,12 +3,14 @@
  * - TIER_3_CONSULT_SAFETY_ONLY：練習・ゲーム・条件ミックス・AI リハーサル・動画・音楽を完全遮断し、
  *   「今すぐ危ないとき（119/110・支援先）」と「いつもの相談・診察で伝える準備」のみを静かな安全文体で表示する。
  * - TIER_2_CONDITIONAL_SKILL：冒頭に「合わない条件・中止してよい条件」と「代案」を固定表示する。
- * - TIER_1_SELF_SKILL：学習ループ＋適材適所メディア＋条件ミックス＋「今は見送る」対等選択を表示する。
+ * - 画面を開いた直後に先頭見出しへフォーカスを移し、保存ボタンにはその場で「保存済み ✓」を表示する。
+ * - 「今は見送る（このまま閉じる）」は実際に棚の一覧へ戻り、穏やかな確認文を表示する。
  */
-import { useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import type { FetchLike } from "../../adapters/conferenceTransport.ts";
 import { requestPrint } from "../../adapters/externalLinkAdapter.ts";
 import { PATIENT_SHELF_LABELS, type SharedModule } from "../../shared/ontology.ts";
+import { IconArrowLeft, IconCheck } from "../../shell/icons.tsx";
 import { PatientMediaDeck } from "../media/PatientMediaDeck.tsx";
 import { ConditionMixPanel } from "../mix/ConditionMixPanel.tsx";
 import type { SafetyLockedCopy, ToneVariantCopy } from "../model/types.ts";
@@ -24,6 +26,7 @@ export interface ModuleDetailViewProps {
   readonly onSetClinicLine: (line: string, contextNote: string) => void;
   readonly onRecordTriedMix: (moduleId: string, conditionId: string) => void;
   readonly onBack: () => void;
+  readonly onDismissModule?: () => void;
   readonly onOpenSupport: () => void;
   readonly reducedMotionOverride?: boolean;
   readonly rephraseEndpoint?: string | undefined;
@@ -40,20 +43,35 @@ export function ModuleDetailView({
   onSetClinicLine,
   onRecordTriedMix,
   onBack,
+  onDismissModule,
   onOpenSupport,
   reducedMotionOverride,
   rephraseEndpoint,
   rephraseFetchImpl,
 }: ModuleDetailViewProps) {
   const titleId = useId();
+  const headingRef = useRef<HTMLHeadingElement>(null);
   const [statusMessage, setStatusMessage] = useState("");
+  const [savedKeys, setSavedKeys] = useState<ReadonlySet<string>>(() => new Set());
   const profile = getProfileForModule(module.id);
+
+  // モジュール切替時に先頭見出しへフォーカスを移す（TIER_2/TIER_3 安全案内が必ず画面先頭に見える）
+  useEffect(() => {
+    const scroller = document.scrollingElement ?? document.documentElement;
+    scroller.scrollTop = 0;
+    headingRef.current?.focus({ preventScroll: true });
+  }, [module.id]);
+
+  const markSaved = (key: string): void => {
+    setSavedKeys((prev) => new Set(prev).add(key));
+  };
 
   // TIER_3 専用ビュー（相談準備・治療理解・緊急支援のみ）
   if (module.riskTier === "TIER_3_CONSULT_SAFETY_ONLY") {
     return (
       <article className="module-detail module-detail--tier3" aria-labelledby={titleId}>
         <button type="button" className="patient-btn" onClick={onBack}>
+          <IconArrowLeft />
           棚の一覧へ戻る
         </button>
 
@@ -63,7 +81,9 @@ export function ModuleDetailView({
             <span className="patient-chip">{PATIENT_SHELF_LABELS[module.patientShelf]}</span>
             <span className="patient-chip">医学レビュー未実施</span>
           </div>
-          <h2 id={titleId}>{module.patientCopy.headline}</h2>
+          <h2 id={titleId} ref={headingRef} tabIndex={-1}>
+            {module.patientCopy.headline}
+          </h2>
           <p className="tier3-notice">{safetyCopy.tier3Notice}</p>
         </header>
 
@@ -84,21 +104,26 @@ export function ModuleDetailView({
 
           <h4>診察や相談でそのまま使える一文</h4>
           <ul className="oneliner-list">
-            {module.patientCopy.oneLiners.map((line) => (
-              <li key={line} className="oneliner-row">
-                <p className="oneliner-row__text">「{line}」</p>
-                <button
-                  type="button"
-                  className="patient-btn patient-btn--primary"
-                  onClick={() => {
-                    onSetClinicLine(line, module.patientCopy.headline);
-                    setStatusMessage("「診察で見せる一行」へセットしました。今すぐポケットから大きく表示できます。");
-                  }}
-                >
-                  診察で見せる一行へセット
-                </button>
-              </li>
-            ))}
+            {module.patientCopy.oneLiners.map((line) => {
+              const done = savedKeys.has(line);
+              return (
+                <li key={line} className="oneliner-row">
+                  <p className="oneliner-row__text">「{line}」</p>
+                  <button
+                    type="button"
+                    className="patient-btn patient-btn--primary"
+                    onClick={() => {
+                      onSetClinicLine(line, module.patientCopy.headline);
+                      markSaved(line);
+                      setStatusMessage("「診察で見せる一行」へセットしました。今すぐポケットから大きく表示できます。");
+                    }}
+                  >
+                    {done ? <IconCheck /> : null}
+                    {done ? "診察で見せる一行へセット済み" : "診察で見せる一行へセット"}
+                  </button>
+                </li>
+              );
+            })}
           </ul>
 
           <h4>頼れる選択肢</h4>
@@ -136,6 +161,7 @@ export function ModuleDetailView({
   return (
     <article className="module-detail" aria-labelledby={titleId}>
       <button type="button" className="patient-btn" onClick={onBack}>
+        <IconArrowLeft />
         棚の一覧へ戻る
       </button>
 
@@ -147,7 +173,9 @@ export function ModuleDetailView({
           <span className="patient-chip">{PATIENT_SHELF_LABELS[module.patientShelf]}</span>
           <span className="patient-chip">医学レビュー未実施</span>
         </div>
-        <h2 id={titleId}>{module.patientCopy.headline}</h2>
+        <h2 id={titleId} ref={headingRef} tabIndex={-1}>
+          {module.patientCopy.headline}
+        </h2>
         {module.patientCopy.metaphor !== undefined ? <p className="module-metaphor">{module.patientCopy.metaphor}</p> : null}
       </header>
 
@@ -169,21 +197,26 @@ export function ModuleDetailView({
 
         <h3>2. 手元に残せる一文</h3>
         <ul className="oneliner-list">
-          {module.patientCopy.oneLiners.map((line) => (
-            <li key={line} className="oneliner-row">
-              <p className="oneliner-row__text">「{line}」</p>
-              <button
-                type="button"
-                className="patient-btn patient-btn--primary"
-                onClick={() => {
-                  onSaveToPocket(module.patientCopy.whenUseful, line, PATIENT_SHELF_LABELS[module.patientShelf], module.id);
-                  setStatusMessage("ポケットへ残しました。");
-                }}
-              >
-                ポケットへ残す
-              </button>
-            </li>
-          ))}
+          {module.patientCopy.oneLiners.map((line) => {
+            const done = savedKeys.has(line);
+            return (
+              <li key={line} className="oneliner-row">
+                <p className="oneliner-row__text">「{line}」</p>
+                <button
+                  type="button"
+                  className="patient-btn patient-btn--primary"
+                  onClick={() => {
+                    onSaveToPocket(module.patientCopy.whenUseful, line, PATIENT_SHELF_LABELS[module.patientShelf], module.id);
+                    markSaved(line);
+                    setStatusMessage("ポケットへ残しました。");
+                  }}
+                >
+                  {done ? <IconCheck /> : null}
+                  {done ? "ポケットへ残しました" : "ポケットへ残す"}
+                </button>
+              </li>
+            );
+          })}
         </ul>
       </section>
 
@@ -227,7 +260,11 @@ export function ModuleDetailView({
           type="button"
           className="patient-btn"
           onClick={() => {
-            setStatusMessage("今日は見送ることにしました。無理に使わず、また必要なときに開けます。");
+            if (onDismissModule !== undefined) {
+              onDismissModule();
+            } else {
+              onBack();
+            }
           }}
         >
           今は見送る（このまま閉じる）

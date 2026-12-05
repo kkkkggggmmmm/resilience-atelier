@@ -192,8 +192,10 @@ describe("cryptoAdapter (PBKDF2-SHA256 key derivation + AES-GCM-256, on the devi
     }
   });
 
-  it("refuses whitespace-only or excessively long passphrases and wraps subtle.encrypt failures as Err", async () => {
+  it("refuses whitespace-only, padded, repetitive, or excessively long passphrases and wraps subtle.encrypt failures as Err", async () => {
     expect(await createKeyring("        ")).toEqual({ ok: false, error: "weak_passphrase" });
+    expect(await createKeyring("       a")).toEqual({ ok: false, error: "weak_passphrase" });
+    expect(await createKeyring("aaaaaaaa")).toEqual({ ok: false, error: "weak_passphrase" });
     expect(await createKeyring("あ".repeat(1025))).toEqual({ ok: false, error: "weak_passphrase" });
     const decryptOnlyKey = await crypto.subtle.generateKey({ name: "AES-GCM", length: 256 }, false, ["decrypt"]);
     expect(await encryptJson(decryptOnlyKey, { ok: true }, context)).toEqual({ ok: false, error: "encrypt_failed" });

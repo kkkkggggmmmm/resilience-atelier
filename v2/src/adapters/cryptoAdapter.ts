@@ -324,8 +324,11 @@ export async function createKeyring(passphrase: string): Promise<Result<CreatedK
     return err("crypto_unavailable");
   }
   const normalized = passphrase.normalize("NFKC");
-  const length = countCharacters(normalized);
-  if (normalized.trim() === "" || length < MIN_PASSPHRASE_LENGTH || length > MAX_PASSPHRASE_LENGTH) {
+  const trimmed = normalized.trim();
+  const trimmedLength = countCharacters(trimmed);
+  const fullLength = countCharacters(normalized);
+  const distinctNonSpace = new Set(Array.from(trimmed.replace(/\s+/gu, ""))).size;
+  if (trimmed === "" || trimmedLength < MIN_PASSPHRASE_LENGTH || fullLength > MAX_PASSPHRASE_LENGTH || distinctNonSpace < 4) {
     return err("weak_passphrase");
   }
   const rawDataKey = randomBytes(DATA_KEY_BYTES);

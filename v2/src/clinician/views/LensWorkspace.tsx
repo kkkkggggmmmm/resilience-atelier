@@ -1,8 +1,8 @@
 /**
  * Step 3: マルチレンズ見立てワークスペース（spec/SPEC-clinician-formulation-os.md 第 3〜4 節）。
- * - 第 1〜5 層のタブ（WAI-ARIA tablist、矢印キー・Home・End で移動）
- * - 2 層並列比較の切り替え
- * - 全レンズの必須 5 項目＋証拠水準バッジ（色＋記号＋文言）＋L3/L4 の競合仮説＋動的図解の文脈起動
+ * - 冒頭に 5 層俯瞰マトリクス（主要層・証拠水準 L1〜L4・模式図の有無・Step 2 着目層・1 クリック 2 層比較）を配置。
+ * - 第 1〜5 層のタブ（WAI-ARIA tablist、矢印キー・Home・End で移動）と 2 層並列比較。
+ * - 全 F01〜F14 事実タグをクリック照会可能にし、Step 間の往復でも選択層と比較状態を保持する。
  */
 import { useId, useRef, useState, type KeyboardEvent } from "react";
 import { externalLinkProps } from "../../adapters/externalLinkAdapter.ts";
@@ -17,6 +17,7 @@ import {
   type LensLayer,
   type SyntheticCase,
 } from "../model/caseTypes.ts";
+import { FactTagButton } from "./FactTagButton.tsx";
 
 export interface SelfCheckReflection {
   readonly selectedRuleOutLabels: readonly string[];
@@ -26,9 +27,22 @@ export interface SelfCheckReflection {
 export interface LensWorkspaceProps {
   readonly syntheticCase: SyntheticCase;
   readonly reflection?: SelfCheckReflection | undefined;
+  readonly controlledActiveLayer?: LensLayer;
+  readonly onActiveLayerChange?: (layer: LensLayer) => void;
+  readonly controlledCompareLayer?: LensLayer | "";
+  readonly onCompareLayerChange?: (layer: LensLayer | "") => void;
+  readonly onInspectFact?: (factId: string) => void;
 }
 
-function LensCardView({ lens, factMap }: { readonly lens: CaseLens; readonly factMap: ReadonlyMap<string, CaseFact> }) {
+function LensCardView({
+  lens,
+  factMap,
+  onInspectFact,
+}: {
+  readonly lens: CaseLens;
+  readonly factMap: ReadonlyMap<string, CaseFact>;
+  readonly onInspectFact?: (factId: string) => void;
+}) {
   const [openDiagrams, setOpenDiagrams] = useState<ReadonlySet<string>>(() => new Set());
   const evidence = EVIDENCE_LABELS[lens.evidenceLevel];
   const layerLabel = LAYER_LABELS[lens.layer];
@@ -73,7 +87,11 @@ function LensCardView({ lens, factMap }: { readonly lens: CaseLens; readonly fac
             <ul className="grounded-facts">
               {lens.groundedFactIds.map((id) => (
                 <li key={id}>
-                  <span className="fact-tag">{id}</span>
+                  <FactTagButton
+                    factId={id}
+                    fact={factMap.get(id)}
+                    {...(onInspectFact === undefined ? {} : { onInspectFact })}
+                  />
                   <span>{factMap.get(id)?.text ?? ""}</span>
                 </li>
               ))}
@@ -160,13 +178,33 @@ function LensCardView({ lens, factMap }: { readonly lens: CaseLens; readonly fac
   );
 }
 
-export function LensWorkspace({ syntheticCase, reflection }: LensWorkspaceProps) {
+export function LensWorkspace({
+  syntheticCase,
+  reflection,
+  controlledActiveLayer,
+  onActiveLayerChange,
+  controlledCompareLayer,
+  onCompareLayerChange,
+  onInspectFact,
+}: LensWorkspaceProps) {
   const compareSelectId = useId();
   const compareHeadingId = useId();
   const tabBaseId = useId();
-  const [activeLayer, setActiveLayer] = useState<LensLayer>(LENS_LAYERS[0] ?? "L1_body_pharma");
-  const [compareLayer, setCompareLayer] = useState<LensLayer | "">("");
+  const [localActiveLayer, setLocalActiveLayer] = useState<LensLayer>(LENS_LAYERS[0] ?? "L1_body_pharma");
+  const [localCompareLayer, setLocalCompareLayer] = useState<LensLayer | "">("");
   const tabRefs = useRef<(HTMLButtonElement | null)[]>([]);
+
+  const activeLayer = controlledActiveLayer ?? localActiveLayer;
+  const compareLayer = controlledCompareLayer ?? localCompareLayer;
+
+  const setActiveLayer = (next: LensLayer): void => {
+    setLocalActiveLayer(next);
+    onActiveLayerChange?.(next);
+  };
+  const setCompareLayer = (next: LensLayer | ""): void => {
+    setLocalCompareLayer(next);
+    onCompareLayerChange?.(next);
+  };
 
   const factMap = new Map(syntheticCase.facts.map((fact) => [fact.id, fact]));
   const lensesFor = (layer: LensLayer): readonly CaseLens[] => syntheticCase.lenses.filter((lens) => lens.layer === layer);
@@ -224,6 +262,83 @@ export function LensWorkspace({ syntheticCase, reflection }: LensWorkspaceProps)
           ) : null}
         </section>
       ) : null}
+
+      {/* 5 層俯瞰マトリクス：全層の証拠水準・主要層・模式図有無を一望して即ジャンプ／並べて比較 */}
+      <section className="formulation-matrix" aria-label="5 層の見立て俯瞰マップ">
+        <div className="formulation-matrix__head">
+          <h3>5 層俯瞰マップ（基準軸を土台に見比べる）</h3>
+          <span className="catalog-note">クリックで層を開く／「比較」で 2 層並列へ</span>
+        </div>
+        <div className="formulation-matrix__grid">
+          {LENS_LAYERS.map((layer) => {
+            const info = LAYER_LABELS[layer];
+            const layerLenses = lensesFor(layer);
+            const isKey = syntheticCase.keyLayers.includes(layer);
+            const isReflected = reflection?.selectedLayers.includes(layer) ?? false;
+            const hasDiagram = layerLenses.some((item) => (item.animationIds?.length ?? 0) > 0);
+            const badges = [...new Set(layerLenses.map((item) => EVIDENCE_LABELS[item.evidenceLevel].badge))];
+            const isActive = activeLayer === layer;
+            const isComparing = compareLayer === layer;
+            return (
+              <div
+                key={layer}
+                className={
+                  isActive
+                    ? "matrix-cell is-active"
+                    : isComparing
+                      ? "matrix-cell is-comparing"
+                      : isKey
+                        ? "matrix-cell is-key"
+                        : "matrix-cell"
+                }
+              >
+                <div className="matrix-cell__top">
+                  <strong>{info.short}</strong>
+                  <span className="matrix-cell__badges">
+                    {badges.map((code) => (
+                      <span key={code} className="matrix-code-pill">
+                        {code}
+                      </span>
+                    ))}
+                  </span>
+                </div>
+                <p className="matrix-cell__name">{info.name}</p>
+                <div className="matrix-cell__flags">
+                  {isKey ? <span className="matrix-flag matrix-flag--key">主要層</span> : null}
+                  {isReflected ? <span className="matrix-flag matrix-flag--self">着目層</span> : null}
+                  {hasDiagram ? <span className="matrix-flag">模式図あり</span> : null}
+                </div>
+                <div className="matrix-cell__actions">
+                  <button
+                    type="button"
+                    className="matrix-action-btn"
+                    onClick={() => {
+                      setActiveLayer(layer);
+                      if (compareLayer === layer) {
+                        setCompareLayer("");
+                      }
+                    }}
+                  >
+                    {isActive ? "表示中" : "開く"}
+                  </button>
+                  {!isActive ? (
+                    <button
+                      type="button"
+                      className="matrix-action-btn matrix-action-btn--sub"
+                      aria-pressed={isComparing}
+                      onClick={() => {
+                        setCompareLayer(isComparing ? "" : layer);
+                      }}
+                    >
+                      {isComparing ? "比較解除" : "比較"}
+                    </button>
+                  ) : null}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </section>
 
       <div className="lens-toolbar">
         <div className="lens-tablist" role="tablist" aria-label="5 層のレンズ">
@@ -287,7 +402,12 @@ export function LensWorkspace({ syntheticCase, reflection }: LensWorkspaceProps)
           className="lens-column"
         >
           {activeLenses.map((lens) => (
-            <LensCardView key={lens.id} lens={lens} factMap={factMap} />
+            <LensCardView
+              key={lens.id}
+              lens={lens}
+              factMap={factMap}
+              {...(onInspectFact === undefined ? {} : { onInspectFact })}
+            />
           ))}
         </div>
 
@@ -297,7 +417,12 @@ export function LensWorkspace({ syntheticCase, reflection }: LensWorkspaceProps)
               比較する層：{LAYER_LABELS[compareLayer].short}（{LAYER_LABELS[compareLayer].name}）
             </h3>
             {compareLenses.map((lens) => (
-              <LensCardView key={lens.id} lens={lens} factMap={factMap} />
+              <LensCardView
+                key={lens.id}
+                lens={lens}
+                factMap={factMap}
+                {...(onInspectFact === undefined ? {} : { onInspectFact })}
+              />
             ))}
           </section>
         ) : null}

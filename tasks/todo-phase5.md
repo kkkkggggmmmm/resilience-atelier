@@ -47,3 +47,26 @@
 - [x] `git diff main -- public/ vercel.json README.md` が空
 - [x] 抑制コメント・テストスキップ（`@ts-ignore`・`@ts-nocheck`・`eslint-disable`・`.skip(`・`.only(`）が 0 件、生 hex（`patient.css`）0 件
 - [x] 人間ゲート（医療者版・当事者版独立医学レビュー／形成的読者観察／iOS Safari・Android Chrome・Firefox・VoiceOver・TalkBack 実機確認／医療法務・SaMD 確認／本番クラウド・外部 LLM・ホスティング・ストア申請 Ask first）をすべて `NOT_RUN` として記録し報告する
+
+---
+
+### Checkpoint 12（2026-12-05 ローカル非接続実施 — 同期基盤 S01→W01→W02→R01→U01→G01 ＋ UX 5 スプリント×5 ハーネス）
+
+- **基準正本 SHA**: `1f51cd1ce422b3d5aafaa3f0a3ac6dc875a5e142`（PR #8 統合後 `main`）／**作業ブランチ**: `local/v2-ux-and-sync-foundation`（ローカル完結・`git push`・PR 作成・実クラウド接続・外部 AI 接続すべて未実施）
+- [x] **S01**: `v2/docs/PRODUCTION_INFRA_DESIGN_DRAFT.md` に非接続安全仕様候補（Passkey 認証と復号鍵分離・サーバー予約 `vaultId`・UUID `generation`・v2 AAD・BIGINT 10進文字列・不透明強 ETag・1 TX 原子更新・tombstone・recovery epoch・`unknown_commit` 照合・Supabase/同一URL 承認仕様との差分）を記録
+- [x] **W01**: `v2/src/adapters/remoteSyncAdapter.ts`・`cryptoAdapter.ts`（v2 AAD・強合言葉・v1→v2 端末内移行・ポータブル暗号化バックアップ）・`v2/src/patient/store/remoteSyncStateMachine.ts`・`v2/sync-api/*`・`v2/tests/sync/remote-sync-w01.test.ts`（9/9 PASS）
+- [x] **W02**: `v2/db/migrations/0001_secure_remote_sync.sql`（全 8 テーブル `ENABLE + FORCE RLS`・複合テナント FK・`mutation_receipts` 複合 FK・`SECURITY DEFINER`＋GUC 復元付き `lookup_active_session_by_token_hash`）・`0002_recovery_control_plane.sql`・実ローカル PostgreSQL 16.15 検証 `npm run verify:w02:pg`（11/11 PASS：非所有者 `NOBYPASSRLS`・`pg_dump` 合成復元での tombstone 復活＆世代巻戻し検知含む）
+- [x] **R01 ＋ H5 敵対的監査**: 独立フレッシュコンテキスト監査で再現された全 P0（4 件）・全 P1（初回 7 件＋H5 再監査 4 件）・P2（3 件）を修正し回帰テスト追加（IP 基準認証前レート制限＋認証後 subject 単位制限・v1 合言葉強化・診察室シート再マウント/編集時の誤再起動防止・`role="dialog"`＋印刷隔離 `.clinic-show--exam-room`・クリック音なし Web Audio フェード停止）
+- [x] **U01 ＋ UX Sprint U1〜U5**: 双方向ハッシュルーティング・昼（藍の紙）／夜（藍の闇）手動切替・支援先ローカル受付目安＆戻る導線・診察室全画面隔離シート・If-Then 1タップコピー/拡大/インライン編集/5秒 Undo・55 全ペア個別 Condition Mix・非ネタバレ 3 コマ絵コンテ・視覚呼吸リング＆既定無音オプトイン Web Audio ペーサー・医療者 5 層俯瞰マトリクス＆`F01〜F14` 事実照合ドロワー・全 8 SVG 全スライダー/全ステップ連動・`React.lazy` 医療者チャンク遅延読込（当事者初期起動で医療者 JS 0 B・gzip 149 kB）
+- [x] **実測自動検証（PASS）**:
+  - `npm run typecheck`（0 error）・`npm run lint`（0 warning）・`npm run validate:all`（0 violation）
+  - `CI=true npm run test`（30 files / 487 tests PASS、Harness H3 13 tests・W01 9 tests 含む）
+  - `npm run verify:w02:pg`（11/11 PASS on PostgreSQL 16.15）
+  - `npm run build && npm run verify:dist`（0 violation・15 static assets・7 JS chunks・SW precache 15 件）
+  - Harness H1 `npm run audit:ux`（6/6 PASS：`clinicianChunkLoaded=false`・gzip `149 kB`・header `105px`・`firstActionY=671px`・`overflow=0px`・`sub14=0`・`TIER_3 scrollY=0px`）
+  - Harness H2 `npm run audit:a11y`（ALL PASS：44px 18/18・昼最小コントラスト `6.02:1`・夜最小 `8.06:1`・CDP 色覚多様性 3 種撮影＋H4 視覚点検済）
+  - `npm run test:e2e`（12/12 PASS；コンテナ Chrome 158 の一時的 NetworkService 再起動 3 件は retry #1 で自動回復）
+  - 保護対象差分：`git diff 1f51cd1ce422b3d5aafaa3f0a3ac6dc875a5e142 -- public/ vercel.json README.md v2/gateway/` が 0 バイト、抑制コメント・`patient.css` 生 hex すべて 0 件
+- [ ] **BLOCKED（外部添付未受領）**: `ACCEPTANCE_CASES.json`（製品正式受入 42 件台帳）および `reference/vault-model.mjs`（参照モデル 18 件）が作業環境（`/home/antigravity/upload/`）に未添付のため、42 件個別ケース ID の 1:1 突合は `BLOCKED`（仮番号捏造なし）
+- [ ] **NOT_RUN（人間・実機・実クラウド承認ゲート — 変更不可）**: 独立医学レビュー・状態別形成的読者観察・実機 QA（iOS Safari / Android Chrome / Firefox / VoiceOver / TalkBack）・法務/SaMD 確認・実 Passkey WebAuthn 認証器署名検証・別 Origin 同期ドメインの本番構成・実 Neon/Cloudflare/Vercel/外部 LLM 作成/課金/接続・実 PITR バックアップ復旧試験・姉妹アプリ `launchUrl` 開放
+

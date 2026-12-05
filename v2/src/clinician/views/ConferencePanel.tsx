@@ -1,9 +1,8 @@
 /**
  * Step 4: 多視点カンファレンス（spec/SPEC-clinician-formulation-os.md 第 4.2 節）。
  * - 学習者は論点を選ぶだけ（自由記述欄は置かない）。
- * - 既定ビルドでは固定ディベート（医学レビュー未実施）を表示する。
- * - VITE_CONFERENCE_ENDPOINT が設定されている場合のみ「AI に別の視点を聞く」を表示し、
- *   応答は必ずクライアント側検証ゲートを通し、異常・時間切れ時は理由を添えて固定ディベートへ切り替える。
+ * - 4 つの臨床的立場を色＋記号＋ラベルで視覚区別し、「全発言一覧」と「1 発言ずつ読む」を切替可能。
+ * - F01〜F14 の参照事実タグをクリック照会可能にし、論点選択と応答を Step 往復でも保持する。
  */
 import { useState } from "react";
 import type { FetchLike } from "../../adapters/conferenceTransport.ts";
@@ -12,32 +11,68 @@ import {
   EVIDENCE_LABELS,
   PERSPECTIVE_LABELS,
   TOPIC_KIND_LABELS,
+  type ConferencePerspective,
   type ConferenceTopic,
   type SyntheticCase,
 } from "../model/caseTypes.ts";
+import { FactTagButton } from "./FactTagButton.tsx";
+
+const PERSPECTIVE_MARK: Readonly<Record<ConferencePerspective, string>> = {
+  symptom_pharma: "◆",
+  behavior_economics: "▲",
+  dynamic_development: "■",
+  evolution_health: "●",
+};
 
 export interface ConferencePanelProps {
   readonly syntheticCase: SyntheticCase;
   readonly endpoint?: string | undefined;
   readonly timeoutMs?: number;
   readonly fetchImpl?: FetchLike;
+  readonly controlledTopicId?: string;
+  readonly onTopicIdChange?: (topicId: string) => void;
+  readonly controlledResponses?: Readonly<Record<string, ConferenceResponse>>;
+  readonly onResponsesChange?: (next: Readonly<Record<string, ConferenceResponse>>) => void;
+  readonly onInspectFact?: (factId: string) => void;
 }
 
-export function ConferencePanel({ syntheticCase, endpoint, timeoutMs, fetchImpl }: ConferencePanelProps) {
+export function ConferencePanel({
+  syntheticCase,
+  endpoint,
+  timeoutMs,
+  fetchImpl,
+  controlledTopicId,
+  onTopicIdChange,
+  controlledResponses,
+  onResponsesChange,
+  onInspectFact,
+}: ConferencePanelProps) {
   const topics = syntheticCase.conference.topics;
-  const [selectedTopicId, setSelectedTopicId] = useState<string>(topics[0]?.id ?? "");
+  const [localTopicId, setLocalTopicId] = useState<string>(topics[0]?.id ?? "");
   const [loading, setLoading] = useState(false);
-  const [responsesByTopic, setResponsesByTopic] = useState<Readonly<Record<string, ConferenceResponse>>>({});
+  const [localResponses, setLocalResponses] = useState<Readonly<Record<string, ConferenceResponse>>>({});
+  const [stepByStep, setStepByStep] = useState(false);
+  const [visibleTurnCount, setVisibleTurnCount] = useState(1);
+
+  const selectedTopicId = controlledTopicId ?? localTopicId;
+  const responsesByTopic = controlledResponses ?? localResponses;
+
+  const setSelectedTopicId = (nextId: string): void => {
+    setLocalTopicId(nextId);
+    onTopicIdChange?.(nextId);
+    setVisibleTurnCount(1);
+  };
 
   const activeTopic: ConferenceTopic | undefined = topics.find((item) => item.id === selectedTopicId) ?? topics[0];
   if (activeTopic === undefined) {
     return null;
   }
 
-  const factMap = new Map(syntheticCase.facts.map((fact) => [fact.id, fact.text]));
+  const factMap = new Map(syntheticCase.facts.map((fact) => [fact.id, fact]));
   const currentResponse = responsesByTopic[activeTopic.id];
   const debate = currentResponse?.debate ?? activeTopic.fixedDebate;
   const hasEndpoint = endpoint !== undefined && endpoint.trim() !== "";
+  const shownTurns = stepByStep ? debate.turns.slice(0, visibleTurnCount) : debate.turns;
 
   const handleAskAi = async (): Promise<void> => {
     setLoading(true);
@@ -49,7 +84,9 @@ export function ConferencePanel({ syntheticCase, endpoint, timeoutMs, fetchImpl 
         ...(timeoutMs === undefined ? {} : { timeoutMs }),
         ...(fetchImpl === undefined ? {} : { fetchImpl }),
       });
-      setResponsesByTopic((prev) => ({ ...prev, [activeTopic.id]: result }));
+      const merged = { ...responsesByTopic, [activeTopic.id]: result };
+      setLocalResponses(merged);
+      onResponsesChange?.(merged);
     } finally {
       setLoading(false);
     }
@@ -85,29 +122,48 @@ export function ConferencePanel({ syntheticCase, endpoint, timeoutMs, fetchImpl 
           {currentResponse?.notice ??
             (hasEndpoint
               ? "固定ディベートを表示しています。必要なら「AI に別の視点を聞く」で検証ゲート付きの応答を試せます。"
-              : "AI 中継サーバーは未接続のため、固定ディベート（医学レビュー未実施）を表示しています。")}
+              : "AI 中継サーバーは未接続のため、固定ディベートを表示しています。")}
         </p>
-        {hasEndpoint ? (
+        <div className="conference-status__actions">
+          {hasEndpoint ? (
+            <button
+              type="button"
+              className="conference-ask-btn"
+              disabled={loading}
+              onClick={() => {
+                void handleAskAi();
+              }}
+            >
+              {loading ? "確認中…" : "AI に別の視点を聞く"}
+            </button>
+          ) : null}
           <button
             type="button"
-            className="conference-ask-btn"
-            disabled={loading}
+            className="case-filter-btn"
+            aria-pressed={stepByStep}
             onClick={() => {
-              void handleAskAi();
+              setStepByStep((prev) => !prev);
+              setVisibleTurnCount(1);
             }}
           >
-            {loading ? "確認中…" : "AI に別の視点を聞く"}
+            {stepByStep ? "全発言を一覧表示する" : "1 発言ずつ順に読む"}
           </button>
-        ) : null}
+        </div>
       </div>
 
       <ol className="debate-turns" aria-label="各視点からの発言">
-        {debate.turns.map((turn, index) => {
+        {shownTurns.map((turn, index) => {
           const evidence = EVIDENCE_LABELS[turn.evidenceLevel];
           return (
-            <li className="debate-turn" key={`${turn.perspective}-${String(index)}`}>
+            <li
+              className={`debate-turn debate-turn--${turn.perspective}`}
+              key={`${turn.perspective}-${String(index)}`}
+            >
               <div className="debate-turn__head">
-                <strong className="perspective-chip">{PERSPECTIVE_LABELS[turn.perspective]}</strong>
+                <strong className={`perspective-chip perspective-chip--${turn.perspective}`}>
+                  <span aria-hidden="true">{PERSPECTIVE_MARK[turn.perspective]}</span>
+                  <span>{PERSPECTIVE_LABELS[turn.perspective]}</span>
+                </strong>
                 <span className={`evidence-badge evidence-badge--${turn.evidenceLevel}`}>
                   <span className="evidence-badge__code">{evidence.badge}</span>
                   <span>{evidence.name}</span>
@@ -117,9 +173,12 @@ export function ConferencePanel({ syntheticCase, endpoint, timeoutMs, fetchImpl 
               <div className="debate-turn__facts">
                 <span className="debate-turn__label">参照事実：</span>
                 {turn.factIds.map((id) => (
-                  <span className="fact-tag" key={id} title={factMap.get(id)}>
-                    {id}
-                  </span>
+                  <FactTagButton
+                    key={id}
+                    factId={id}
+                    fact={factMap.get(id)}
+                    {...(onInspectFact === undefined ? {} : { onInspectFact })}
+                  />
                 ))}
               </div>
               <p className="debate-turn__falsification">
@@ -130,6 +189,20 @@ export function ConferencePanel({ syntheticCase, endpoint, timeoutMs, fetchImpl 
           );
         })}
       </ol>
+
+      {stepByStep && visibleTurnCount < debate.turns.length ? (
+        <div className="step-actions">
+          <button
+            type="button"
+            className="primary-btn"
+            onClick={() => {
+              setVisibleTurnCount((prev) => Math.min(debate.turns.length, prev + 1));
+            }}
+          >
+            次の立場の発言を読む（{visibleTurnCount}/{debate.turns.length}）
+          </button>
+        </div>
+      ) : null}
 
       <div className="conference-summary-grid">
         <section className="conference-box">

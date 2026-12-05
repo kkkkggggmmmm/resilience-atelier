@@ -62,7 +62,7 @@ CREATE TABLE IF NOT EXISTS atelier_sync.sessions (
   app              TEXT NOT NULL CHECK (app ~ '^[a-z0-9][a-z0-9._-]{1,63}$'),
   env              TEXT NOT NULL CHECK (env ~ '^[a-z0-9][a-z0-9._-]{1,63}$'),
   subject          TEXT NOT NULL CHECK (length(subject) BETWEEN 8 AND 128),
-  token_hash       TEXT NOT NULL UNIQUE,
+  token_hash       TEXT NOT NULL UNIQUE CHECK (length(token_hash) >= 32),
   csrf_token_hash  TEXT NOT NULL,
   step_up_auth_at  TIMESTAMPTZ NOT NULL,
   last_seen_at     TIMESTAMPTZ NOT NULL DEFAULT now(),
@@ -138,7 +138,7 @@ CREATE TABLE IF NOT EXISTS atelier_sync.vault_generations (
     ON DELETE RESTRICT
 );
 
--- 7. Idempotency receipt（同一 subject + env + mutation_id 一意・正規化 payload digest 保持）
+-- 7. Idempotency receipt（同一 subject + env + mutation_id 一意・複合 FK で同一テナント vault に束縛）
 CREATE TABLE IF NOT EXISTS atelier_sync.mutation_receipts (
   app            TEXT NOT NULL CHECK (app ~ '^[a-z0-9][a-z0-9._-]{1,63}$'),
   env            TEXT NOT NULL CHECK (env ~ '^[a-z0-9][a-z0-9._-]{1,63}$'),
@@ -153,7 +153,10 @@ CREATE TABLE IF NOT EXISTS atelier_sync.mutation_receipts (
   etag           TEXT NOT NULL,
   recorded_at    TIMESTAMPTZ NOT NULL DEFAULT now(),
   expires_at     TIMESTAMPTZ NOT NULL,
-  PRIMARY KEY (app, env, subject, mutation_id)
+  PRIMARY KEY (app, env, subject, mutation_id),
+  FOREIGN KEY (vault_id, app, env, subject)
+    REFERENCES atelier_sync.vaults(vault_id, app, env, subject)
+    ON DELETE RESTRICT
 );
 
 -- ------------------------------------------------------------------ Row-Level Security（全 8 テーブル ENABLE + FORCE）
@@ -336,7 +339,7 @@ CREATE POLICY sessions_token_hash_lookup ON atelier_sync.sessions
   USING (
     nullif(current_setting('app.current_app', true), '') IS NOT NULL
     AND nullif(current_setting('app.current_env', true), '') IS NOT NULL
-    AND nullif(current_setting('app.lookup_token_hash', true), '') IS NOT NULL
+    AND length(coalesce(current_setting('app.lookup_token_hash', true), '')) >= 32
     AND app = current_setting('app.current_app', true)
     AND env = current_setting('app.current_env', true)
     AND token_hash = current_setting('app.lookup_token_hash', true)
@@ -344,7 +347,8 @@ CREATE POLICY sessions_token_hash_lookup ON atelier_sync.sessions
     AND expires_at > now()
   );
 
--- 認証 Cookie の token_hash から有効セッション 1 件のみを返す狭スコープ関数（呼出終了時に lookup_token_hash を即消去）。
+-- 認証 Cookie の token_hash から有効セッション 1 件のみを返す狭スコープ SECURITY DEFINER 関数。
+-- 実行前の app.current_app / app.current_env / app.lookup_token_hash を保存し、終了・例外時に必ず復元して GUC リークを防ぐ。
 CREATE OR REPLACE FUNCTION atelier_sync.lookup_active_session_by_token_hash(
   p_app TEXT,
   p_env TEXT,
@@ -360,25 +364,40 @@ CREATE OR REPLACE FUNCTION atelier_sync.lookup_active_session_by_token_hash(
 )
 LANGUAGE plpgsql
 VOLATILE
+SECURITY DEFINER
 SET search_path = pg_catalog, atelier_sync
 AS $$
+DECLARE
+  v_prev_app TEXT := coalesce(current_setting('app.current_app', true), '');
+  v_prev_env TEXT := coalesce(current_setting('app.current_env', true), '');
+  v_prev_lookup TEXT := coalesce(current_setting('app.lookup_token_hash', true), '');
 BEGIN
   IF p_app IS NULL OR p_env IS NULL OR p_token_hash IS NULL OR length(p_token_hash) < 32 THEN
     RETURN;
   END IF;
-  PERFORM set_config('app.current_app', p_app, true);
-  PERFORM set_config('app.current_env', p_env, true);
-  PERFORM set_config('app.lookup_token_hash', p_token_hash, true);
-  RETURN QUERY
-    SELECT s.session_id, s.account_id, s.subject, s.csrf_token_hash, s.step_up_auth_at, s.last_seen_at, s.expires_at
-    FROM atelier_sync.sessions s
-    WHERE s.app = p_app
-      AND s.env = p_env
-      AND s.token_hash = p_token_hash
-      AND s.revoked_at IS NULL
-      AND s.expires_at > now()
-    LIMIT 1;
-  PERFORM set_config('app.lookup_token_hash', '', true);
+  BEGIN
+    PERFORM set_config('app.current_app', p_app, true);
+    PERFORM set_config('app.current_env', p_env, true);
+    PERFORM set_config('app.lookup_token_hash', p_token_hash, true);
+    RETURN QUERY
+      SELECT s.session_id, s.account_id, s.subject, s.csrf_token_hash, s.step_up_auth_at, s.last_seen_at, s.expires_at
+      FROM atelier_sync.sessions s
+      WHERE s.app = p_app
+        AND s.env = p_env
+        AND s.token_hash = p_token_hash
+        AND s.revoked_at IS NULL
+        AND s.expires_at > now()
+      LIMIT 1;
+  EXCEPTION
+    WHEN OTHERS THEN
+      PERFORM set_config('app.current_app', v_prev_app, true);
+      PERFORM set_config('app.current_env', v_prev_env, true);
+      PERFORM set_config('app.lookup_token_hash', v_prev_lookup, true);
+      RAISE;
+  END;
+  PERFORM set_config('app.current_app', v_prev_app, true);
+  PERFORM set_config('app.current_env', v_prev_env, true);
+  PERFORM set_config('app.lookup_token_hash', v_prev_lookup, true);
   RETURN;
 END;
 $$;

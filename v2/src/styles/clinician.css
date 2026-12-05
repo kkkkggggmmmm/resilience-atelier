@@ -1198,16 +1198,361 @@
   min-width: 0;
 }
 
+/* ---------------------------------------------------------------- Sprint U4 臨床推論の計器盤 */
+.catalog-refine-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.catalog-layer-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+}
+
+.catalog-search {
+  flex: 1 1 14rem;
+  min-width: 0;
+}
+
+.catalog-search input {
+  width: 100%;
+  min-height: 44px;
+  padding: var(--space-2) var(--space-3);
+  border: 1.5px solid var(--rule-strong);
+  border-radius: var(--radius-control);
+  background: var(--sheet);
+  color: var(--ink);
+  font: inherit;
+  font-size: var(--text-note);
+}
+
+@media (min-width: 56em) {
+  .case-card-list--grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.case-study__top-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.fact-drawer {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border: 1.5px solid var(--ai);
+  border-radius: var(--radius-card);
+  background: var(--sheet);
+}
+
+.fact-drawer__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.fact-list--drawer {
+  max-height: 18rem;
+  overflow-y: auto;
+  padding-right: var(--space-2);
+}
+
+.fact-list--drawer li.is-highlighted {
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-control);
+  background: var(--ai-wash);
+}
+
+.fact-tag-wrap {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.fact-tag--interactive {
+  min-height: 32px;
+  padding: 0 var(--space-2);
+  cursor: pointer;
+}
+
+.fact-tag--interactive:hover,
+.fact-tag--interactive.is-open {
+  border-color: var(--ai);
+  background: var(--ai);
+  color: var(--ai-ink);
+}
+
+.fact-popover {
+  display: block;
+  width: 100%;
+  margin-top: var(--space-1);
+  padding: var(--space-2) var(--space-3);
+  border-left: 3px solid var(--ai);
+  border-radius: var(--radius-control);
+  background: var(--ai-wash);
+  color: var(--ink);
+  font-size: var(--text-note);
+}
+
+/* 5 層俯瞰マトリクス */
+.formulation-matrix {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-card);
+  background: var(--sheet);
+}
+
+.formulation-matrix__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.formulation-matrix__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 10.5rem), 1fr));
+  gap: var(--space-2);
+}
+
+.matrix-cell {
+  display: grid;
+  gap: var(--space-2);
+  align-content: space-between;
+  padding: var(--space-3);
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-control);
+  background: var(--paper);
+}
+
+.matrix-cell.is-key {
+  border-color: var(--rule-strong);
+}
+
+.matrix-cell.is-active {
+  border: 2px solid var(--ai);
+  background: var(--ai-wash);
+}
+
+.matrix-cell.is-comparing {
+  border: 2px dashed var(--kohaku);
+  background: var(--kohaku-wash);
+}
+
+.matrix-cell__top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-1);
+  font-size: var(--text-note);
+}
+
+.matrix-cell__badges,
+.matrix-cell__flags,
+.matrix-cell__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+}
+
+.matrix-code-pill,
+.matrix-flag {
+  padding: 0 var(--space-2);
+  border: 1px solid var(--rule-strong);
+  border-radius: var(--radius-control);
+  background: var(--sheet);
+  color: var(--ink-soft);
+  font-size: var(--text-note);
+  font-weight: 700;
+}
+
+.matrix-flag--key {
+  border-color: var(--ai);
+  color: var(--ai);
+}
+
+.matrix-flag--self {
+  border-color: var(--koke);
+  color: var(--koke);
+}
+
+.matrix-cell__name {
+  margin: 0;
+  font-size: var(--text-note);
+  color: var(--ink);
+}
+
+.matrix-action-btn {
+  min-height: 44px;
+  padding: 0 var(--space-3);
+  border: 1px solid var(--ai);
+  border-radius: var(--radius-pill);
+  background: var(--sheet);
+  color: var(--ai);
+  font-size: var(--text-note);
+  font-weight: 700;
+}
+
+.matrix-action-btn--sub {
+  border-color: var(--rule-strong);
+  color: var(--ink);
+}
+
+/* 4 立場の視覚識別（色＋記号＋左アクセント罫） */
+.conference-status__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.debate-turn--symptom_pharma {
+  border-left: 4px solid var(--hi);
+}
+
+.debate-turn--behavior_economics {
+  border-left: 4px solid var(--ai);
+}
+
+.debate-turn--dynamic_development {
+  border-left: 4px solid var(--kohaku);
+}
+
+.debate-turn--evolution_health {
+  border-left: 4px solid var(--koke);
+}
+
+.perspective-chip {
+  gap: var(--space-1);
+}
+
+.perspective-chip--symptom_pharma {
+  border: 1px solid var(--hi);
+  color: var(--hi);
+  background: var(--hi-wash);
+}
+
+.perspective-chip--behavior_economics {
+  border: 1px solid var(--ai);
+  color: var(--ai);
+  background: var(--ai-wash);
+}
+
+.perspective-chip--dynamic_development {
+  border: 1px solid var(--kohaku);
+  color: var(--kohaku);
+  background: var(--kohaku-wash);
+}
+
+.perspective-chip--evolution_health {
+  border: 1px solid var(--koke);
+  color: var(--koke);
+  background: var(--paper);
+}
+
+/* 動的図解の段階ジャンプボタン ＆ 二重 ol 表示解消（画面では操作 UI、印刷時のみ全段階一覧） */
+.diagram-step-dots {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+}
+
+.diagram-step-dot {
+  min-height: 44px;
+  padding: 0 var(--space-3);
+  border: 1px solid var(--rule-strong);
+  border-radius: var(--radius-pill);
+  background: var(--sheet);
+  color: var(--ink);
+  font-size: var(--text-note);
+  font-weight: 700;
+}
+
+.diagram-step-dot.is-current {
+  border-color: var(--ai);
+  background: var(--ai);
+  color: var(--ai-ink);
+}
+
+.diagram-steps__list--print-all {
+  display: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .diagram-svg rect,
+  .diagram-svg line,
+  .diagram-svg path {
+    transition: all 220ms ease;
+  }
+}
+
+.intervention-map__bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.intervention-col--quiet {
+  opacity: 0.85;
+}
+
+.module-ref__inspector {
+  margin-top: var(--space-1);
+  border-top: 1px dashed var(--rule);
+  padding-top: var(--space-1);
+}
+
+.module-ref__inspector summary {
+  cursor: pointer;
+  color: var(--ai);
+  font-weight: 700;
+}
+
+.module-ref__details {
+  display: grid;
+  gap: var(--space-1);
+  margin-top: var(--space-2);
+}
+
+.module-ref__details p {
+  margin: 0;
+}
+
 @media print {
   .case-filter-bar,
+  .catalog-refine-bar,
   .back-list-btn,
+  .case-study__top-actions,
   .step-nav,
   .step-actions,
   .compare-picker,
   .diagram-playback,
+  .diagram-step-dots,
   .diagram-toggle-btn,
-  .conference-ask-btn {
+  .conference-ask-btn,
+  .conference-status__actions,
+  .formulation-matrix__grid .matrix-cell__actions {
     display: none;
+  }
+
+  .diagram-steps__list--print-all {
+    display: block;
   }
 
   .case-layout--with-baseline {

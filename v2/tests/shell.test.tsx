@@ -7,6 +7,7 @@ import { App } from "../src/App.tsx";
 
 afterEach(() => {
   cleanup();
+  window.history.replaceState(null, "", "#pocket");
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
 });
@@ -16,6 +17,7 @@ const tap = (name: string): void => {
   fireEvent.click(within(header()).getByRole("button", { name }));
 };
 const mainHeading = (): HTMLElement => screen.getByRole("heading", { level: 1 });
+const findMainHeading = (): Promise<HTMLElement> => screen.findByRole("heading", { level: 1 });
 
 describe("the view switch", () => {
   it("opens in the patient view, with 支援先 and the switch in the header", () => {
@@ -27,10 +29,10 @@ describe("the view switch", () => {
     expect(screen.queryByRole("note")).toBeNull();
   });
 
-  it("switches to the clinician view in one tap, with a calm sign and a way back", () => {
+  it("switches to the clinician view in one tap, with a calm sign and a way back", async () => {
     render(<App />);
     tap("医療者・支援者向け");
-    expect(mainHeading().textContent).toContain("医療者・支援者向け");
+    expect((await findMainHeading()).textContent).toContain("医療者・支援者向け");
     expect(within(header()).getByRole("button", { name: "医療者・支援者向け", pressed: true })).toBeDefined();
     const sign = screen.getByRole("note");
     expect(sign.textContent).toContain("医療者・支援者向けの検討教材です。");
@@ -46,9 +48,10 @@ describe("the view switch", () => {
     expect(buttons).toEqual(["支援先", "当事者向け", "医療者・支援者向け"]);
   });
 
-  it("switches back from the header in one tap as well", () => {
+  it("switches back from the header in one tap as well", async () => {
     render(<App />);
     tap("医療者・支援者向け");
+    await findMainHeading();
     tap("当事者向け");
     expect(mainHeading().textContent).toContain("当事者向け");
   });
@@ -58,10 +61,11 @@ describe("支援先 (support)", () => {
   it.each([
     ["the patient view", [], "当事者向け"],
     ["the clinician view", ["医療者・支援者向け"], "医療者・支援者向け"],
-  ])("opens in one tap from %s and returns to where the person was", (_label, before, back) => {
+  ])("opens in one tap from %s and returns to where the person was", async (_label, before, back) => {
     render(<App />);
     for (const name of before) {
       tap(name);
+      await findMainHeading();
     }
     tap("支援先");
     expect(mainHeading().textContent).toBe("支援先");
@@ -69,7 +73,7 @@ describe("支援先 (support)", () => {
     expect(within(header()).getByRole("button", { name: "支援先" }).getAttribute("aria-current")).toBe("page");
     expect(screen.queryByRole("note")).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "もとの画面へ戻る" }));
-    expect(mainHeading().textContent).toContain(back);
+    expect((await findMainHeading()).textContent).toContain(back);
   });
 
   it("puts emergency calls and everyday consultation under separate headings", () => {
@@ -206,15 +210,18 @@ describe("how 支援先 is laid out", () => {
 });
 
 describe("the ontology placeholder", () => {
-  it.each([[[]], [["医療者・支援者向け"]]])("shows on each home screen that the shared data loaded with no violation", (before: string[]) => {
-    render(<App />);
-    for (const name of before) {
-      tap(name);
-    }
-    const status = screen.getByRole("region", { name: "共通オントロジーの読み込み" });
-    expect(status.textContent).toMatch(/モジュール\s*15\s*件/u);
-    expect(status.textContent).toContain("違反 0 件");
-  });
+  it.each([[[]], [["医療者・支援者向け"]]])(
+    "shows on each home screen that the shared data loaded with no violation",
+    async (before: string[]) => {
+      render(<App />);
+      for (const name of before) {
+        tap(name);
+      }
+      const status = await screen.findByRole("region", { name: "共通オントロジーの読み込み" });
+      expect(status.textContent).toMatch(/モジュール\s*15\s*件/u);
+      expect(status.textContent).toContain("違反 0 件");
+    },
+  );
 
   it("lists the five shelves of the patient view in plain words", () => {
     render(<App />);
