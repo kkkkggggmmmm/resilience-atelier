@@ -71,11 +71,9 @@ export function EncryptedSyncPanel({ state, transport, onRestoredState }: Encryp
       <div className="patient-card__head">
         <h3 id={headingId}>任意アカウント・E2E 暗号化同期</h3>
         <span className="patient-chip">
-          {transport.mode === "remote"
-            ? "クラウド接続中"
-            : transport.mode === "local_preview"
-              ? "開発版ローカル暗号化ボールト（本番クラウドは Ask first）"
-              : "クラウド未接続（Ask first）"}
+          {transport.mode === "local_preview"
+            ? "端末内プレビュー（クラウド未接続・この端末のみ）"
+            : "クラウド同期オフ（端末内保存のみ）"}
         </span>
       </div>
       <p className="patient-note">

@@ -1,91 +1,101 @@
-# 本番・招待制β インフラ設計相談ドラフト（Neon Serverless Postgres 採用案）
+# 本番・招待制β 安全同期・インフラ設計仕様候補（S01 — Neon Serverless Postgres 採用案）
 
-- **状態**: **設計相談ドラフト（Ask first — 未契約・未作成・未接続）**
-- **前提決定（2026-12-04 本人指示）**: 任意アカウントのゼロ知識 E2E 暗号化同期バックエンド DB に **Neon（Neon Serverless Postgres）** を採用する方向で設計を詰める。
-- **厳守境界**:
-  - 既存の公開職場見本（リポジトリ直下の `public/`・`vercel.json`・`README.md`）は一切変更しない。
-  - 当事者の私的データ（If-Then・`PersonalResource`・診察一行・振り返り）は **端末内 Web Crypto（PBKDF2 60 万回 ＋ AES-GCM-256）で暗号化済み** の `Keyring` と `EncryptedEnvelope` のみをサーバーへ送る。平文・合言葉・40 字リカバリキーは一切 Neon へ保存しない。
-  - 医療者版の AI カンファレンス中継（`v2/gateway/`）は **Neon 接続情報（`DATABASE_URL`）を環境変数として持たない** ことで、アプリ境界（ESLint＋`boundary.test.ts`）に加えてインフラ層でも物理遮断する。
+- **状態**: **`DESIGN_ONLY` / `NOT_RUN` / `Ask first`（未承認・未契約・未接続・実クラウド未反映）**
+- **照合基準 SHA**: `1f51cd1ce422b3d5aafaa3f0a3ac6dc875a5e142`（PR #8 統合 `main`）
+- **推奨組合せ候補（A / A改 / A / A改）**:
+  1. 配信：Cloudflare Pages ＋ Access 候補（preview の全別名・直 URL を拒否、既存 `public/`・`vercel.json`・`README.md` 無傷保全）
+  2. 任意同期認証：メール不要 Passkey（WebAuthn・UV 必須）優先（**メール不要 ≠ 個人情報ゼロ**。認証復旧コード／予備認証器と 40 字復号キーは完全分離）
+  3. 外部 AI 中継：初期未接続（固定ディベート・固定候補のまま・変動費ゼロ）
+  4. 段階展開：医療者版（合成 10 症例・DB 不要）→ 当事者ローカル版 → 任意同期（既定無効）
+  > ※ ホスティング先・RP ID・実契約・リージョン（東京候補）・費用・保持期間・UX 閾値はすべて候補であり、本段階では実設定・実接続を行わない。
 
 ---
 
-## 1. 全体構成案（Neon ＋ エッジ配信 ＋ 物理分離ゲートウェイ）
+## 0. Approved Spec v1.0 との整合差分（正式改訂時の確認対象）
+
+- **DB 基盤**: Approved v1.0 [SPEC-architecture-and-roadmap.md](../../spec/SPEC-architecture-and-roadmap.md) には「Supabase 等・RLS」の記載が残る。本候補では **Neon Serverless Postgres ＋ 独立同期 API** を採用候補とし、正式改訂時に正本を整合する。
+- **Origin 分離**: Approved v1.0 には同一アプリ内の 1 タップ切替（当事者／医療者）の記載がある。本候補では、本番の任意同期有効化時に **当事者専用 Origin・医療者専用 Origin・既存公開見本・AI gateway を別 Origin／別配信権限に分離** し、同期 Cookie（`__Host-`）と当事者私的ストアを当事者 Origin のみに隔離する設計とする。
+  - 既存の同一 Origin ローカル版（アカウントレス・1 タップ切替・支援先オフライン）は一切破壊しない。
+  - 別 Origin 同期候補はローカル試験用の別ビルド／別ポート／別ホスト名として隔離し、既定では同期機能を無効とする。
+  - 異なる Origin へはブラウザ仕様上 IndexedDB を自動移行できないため、**利用者主導の暗号化エクスポート／インポート（既存の平文 JSON 書き出しとは明確に別形式）** ＋端末内復元確認で移行する。
+- **関連教材アプリ（姉妹アプリ）への安全な再利用境界**: 再利用・共有するのは **オントロジー契約・コード・教材 ID のみ** とし、当事者私的データ・共通ユーザー ID・認証セッション・暗号鍵・同期ボールトは一切共有しない（実ディープリンク開放は別ゲート・Ask first）。
+
+---
+
+## 1. 全体構成候補（物理分離・ゼロ知識 E2E・Origin 分離）
 
 ```mermaid
 flowchart TB
-  subgraph CLIENT["クライアント（v2/ PWA・将来 Capacitor）"]
-    CLI["医療者版 UI（保存なし・合成10症例のみ）"]
-    PAT["当事者版 UI（ローカルファースト IndexedDB ＋ Web Crypto E2E）"]
+  subgraph CLIENT["クライアント（当事者専用 Origin / 医療者専用 Origin 分離候補）"]
+    CLI["医療者版 UI（合成10症例のみ・私的ストアなし・同期なし）"]
+    PAT["当事者版 UI（既定アカウントレス IndexedDB ＋ 任意 RemoteSync）"]
   end
 
-  subgraph HOST["静的配信（既存 public/ とは別プロジェクト／別 URL）"]
-    WEB["Cloudflare Pages または Vercel（Root: v2）<br/>招待制β中はアクセス制限付き"]
-    R2["将来：Cloudflare R2（監修動画・生成音源・転送料ゼロ）<br/>※V1 β初期は静止画ストーリーボード＋テキスト代替で不要"]
+  subgraph EDGE_CLI["医療者 AI 中継（DB 権限・Vault 権限・当事者 Cookie 一切なし）"]
+    GW["v2/gateway/worker.ts（caseId + topic のみ・初期未接続 503）"]
+    LLM["外部 LLM API（学習オプトアウト契約・Ask first）"]
   end
 
-  subgraph EDGE_CLI["医療者 AI 中継（DB 接続権限なし）"]
-    GW["v2/gateway/worker.ts（Cloudflare Workers 推奨）<br/>・caseId + topic のみ受信<br/>・validateConferenceOutput 検証ゲート<br/>・レート制限＋定型キャッシュ＋503/固定フォールバック"]
-    LLM["外部 LLM API（学習オプトアウト契約・月額上限付き）<br/>※β初期は未接続のまま固定ディベート運用可"]
+  subgraph EDGE_PAT["当事者専用 任意同期 API（/api/v1・SW network-only・Cache-Control: no-store）"]
+    AUTH["認証境界（成熟 WebAuthn Passkey・UV 必須・__Host- HttpOnly/Strict Cookie・CSRF+Origin 検証）"]
+    SYNC["Vault API（予約 vaultId・強 ETag CAS・Idempotency Receipt・1 トランザクション失効）"]
+    NEON["Neon Serverless Postgres（dev/beta/prod 別プロジェクト・非所有者 NOBYPASSRLS ロール＋FORCE RLS）"]
+    CTRL["独立制御面（recovery_epoch・tombstone・最新 generation 台帳・復元 DB と分離）"]
   end
 
-  subgraph EDGE_PAT["当事者 E2E 同期 API（医療者版から完全分離）"]
-    SYNC["sync-api（Cloudflare Workers または Vercel Functions）<br/>・@neondatabase/serverless（HTTP 経由）<br/>・認可検証＋楽観ロック（version）＋サイズ上限"]
-    NEON["Neon Serverless Postgres（東京 ap-northeast-1 推奨）<br/>・patient_vaults（Keyring JSONB + Envelope JSONB のみ）<br/>・プレビュー環境ごとの DB ブランチ分離"]
-  end
-
-  CLI --> WEB
-  PAT --> WEB
   CLI -.->|"任意（Ask first 接続後）"| GW
   GW -.-> LLM
-  PAT -.->|"任意アカウント同期のみ（暗号文＋鍵束のみ）"| SYNC
+  PAT -.->|"任意同期のみ（KeyringV2 + EncryptedEnvelopeV2 のみ）"| AUTH
+  AUTH --> SYNC
   SYNC --> NEON
+  SYNC --> CTRL
 ```
 
 ---
 
-## 2. Neon Serverless Postgres 最小テーブル設計案（ゼロ知識 E2E 専用）
+## 2. 明確化した S01 安全仕様候補（W01 / W02 / U01 の契約正本）
 
-Neon は標準 Postgres であり、エッジ（Cloudflare Workers / Vercel）から `@neondatabase/serverless` でコネクション枯渇なく安全に接続できます。保存するのは暗号化済みの鍵束と暗号文だけです。
+### 2.1 認証 `subject` と復号 `SyncSession.dataKey` の完全分離
+- `SyncTransport`（[syncAdapter.ts](../src/adapters/syncAdapter.ts)）はローカル専用（`"unconfigured" | "local_preview"`）へ狭め、クラウド同期は別契約 **`RemoteSyncTransport`**（[remoteSyncAdapter.ts](../src/adapters/remoteSyncAdapter.ts)）へ完全分離する。
+- ログイン認証で得られる `AuthenticatedSession.subject`（サーバー確認済みのアプリ固有 ID）と、端末内復号で保持する `dataKey`（`CryptoKey`）は **完全に別物** とし、クライアントが送る `subject`・`accountId`・`nickname` を一切認可根拠にしない。
+- Passkey は成熟した WebAuthn ライブラリで RP ID・Origin・challenge・UV（User Verification）・署名・カウンタ／失効／再利用拒否を検証する。**モックセッション注入を実認証器受入の代替にしない**。
+- 認証復旧（予備 Passkey・高エントロピー 1 回限り認証復旧コード［ハッシュ保存・レート制限・使用後失効］）と、復号用 40 字リカバリキーは **完全に独立** させる。40 字復号キーはログイン資格にせず、認証回復なしに 40 字キーだけでクラウド取得・削除はできない。
 
-```sql
--- 任意アカウントのゼロ知識 E2E 暗号化ボールト（平文・合言葉・リカバリキーは一切保存しない）
-CREATE TABLE patient_vaults (
-  account_id         UUID PRIMARY KEY,
-  nickname_hash      TEXT NOT NULL UNIQUE,   -- 正規化ニックネームの鍵付きハッシュ（HMAC-SHA256）
-  auth_verifier_hash TEXT NOT NULL,          -- 復号鍵と暗号学的に分離した認証検証子のハッシュ
-  keyring_json       JSONB NOT NULL,         -- atelier-keyring v1（PBKDF2 60万回 wrap 済み鍵束）
-  envelope_json      JSONB NOT NULL,         -- atelier-e2e v1（AES-GCM-256 暗号文＋IV＋context）
-  version            BIGINT NOT NULL DEFAULT 1, -- 複数端末同時更新の上書き防止（楽観ロック）
-  updated_at         TIMESTAMPTZ NOT NULL DEFAULT now(),
-  CHECK (octet_length(keyring_json::text) <= 16384),
-  CHECK (octet_length(envelope_json::text) <= 524288)
-);
-```
+### 2.2 `vaultId` 予約・`generation` 一意性・`Revision`（BIGINT 文字列）・v2 AAD
+- 新規暗号化より前にサーバー発行 **`vaultId`**（UUID）を予約し、同一 `(app, env, subject)` に束縛する。予約には有効期限（例：15 分）・同一 subject の重複予約冪等返却・期限切れ後の再取得ルールを明文化する。
+- 新規作成・リセット時の **`generation`** は乱数 UUID v4 等で一意にし、再利用不可とする。
+- **`Revision`** は DB `BIGINT`（`> 0`）を **正の 10 進整数文字列（`^[1-9][0-9]*$`）** として扱い、JS `Number` へ絶対に変換しない（作成時 `"1"`、更新／リセット時 `BigInt(current) + 1n`、上限 `9223372036854775807` 到達時は fail-closed で拒否）。
+- **v2 AAD（Web Crypto PBKDF2-SHA256 固定 600,000 回 ＋ AES-GCM-256 ＋ 96-bit 乱数 IV ＋ 128-bit タグ、独自暗号禁止）**：
+  - 曖昧さのない長さプレフィックス付き正規符号化（`len:value` 連結）で、`envelope` AAD に `format / version / app / env / vaultId / generation / context / revision` を束縛し、`keyring` 各鍵スロット（`passphrase` / `recovery`）にも `format / version / app / env / vaultId / generation / slot / kdf / iterations / salt` を束縛する。
+  - リモート新規合言葉は高エントロピー基準（15 文字以上＋一般的弱語句拒否、複数ランダム単語推奨）とし、未知版・異常反復回数は KDF 実行前に即時拒否する。
+  - 既存の v1 ローカル互換（[cryptoAdapter.ts](../src/adapters/cryptoAdapter.ts)）は破壊せず、v1 → v2 移行は **端末内で復号 → 新 v2 再暗号化 → 復元ラウンドトリップ検証** を経て行い、移行完了前に元データを消さない。
 
-### セキュリティ上の重要設計ポイント
-1. **認証鍵と復号鍵の分離**: クライアントが Neon へ直接アクセスすることは一切せず、薄い同期 API が `auth_verifier_hash`（または Passkey／メール認証セッション）で本人性を検証してから `GET / PUT / DELETE` を許可します。これにより「他人がニックネームを推測して他人のボールトを上書き・削除する攻撃」を防ぎつつ、運営者側も復号不可を維持できます。
-2. **最小権限ロール ＆ 東京リージョン**: Neon の AWS Tokyo（`ap-northeast-1`）を選択し、同期 API には `patient_vaults` のみ操作可能な専用 DB ロールを付与します。医療者版ゲートウェイには DB 接続文字列自体を一切渡しません。
-3. **Neon ブランチ活用**: `main`（本番）・`beta`（招待制β）・`dev`（開発検証）を Neon のブランチ機能で物理分離できます。
+### 2.3 強 ETag・1 トランザクション CAS・Idempotency Receipt・セッション失効競合
+- **強 `ETag`** は不透明トークンとし、内部で `recoveryEpoch`・`vaultId`・`generation`・`revision` を結び付ける。外部の復旧 `recoveryEpoch` は ETag にのみ入れ、暗号文 AAD には入れない（バックアップ復旧時に正当な暗号文を復号不能にしないため）。
+- 書込みは事前 `SELECT` 比較を禁じ、`WHERE app = $1 AND env = $2 AND account_id = $3 AND vault_id = $4 AND version = $5 AND generation = $6 AND deleted_at IS NULL` の **条件付き `UPDATE`（`version = version + 1 RETURNING ...`）**、鍵束／暗号文置換、`mutation_receipts` 登録、および `reset`/`delete` 時の旧セッション失効（現セッション含む）を **単一 DB トランザクション** で実行する。
+- HTTP ドライバ（`@neondatabase/serverless` 等）では独立クエリ間でセッション状態（`set_config`）が継続すると仮定せず、`set_config(..., true)` と業務 SQL を必ず単一トランザクションまたは精査済み SQL 関数に閉じ込める。
+- **応答喪失（`unknown_commit`）と冪等性**：`mutationId` は十分な乱数（128-bit 以上）とし、同一 `mutationId`・同一正規化 payload ハッシュは記録済み結果を返す。異なる payload ハッシュは **`409 Conflict`（`idempotency_mismatch`）** で拒否し、期限（案 7 日）超過後の無条件再送は禁止する。`reset`/`delete` 応答喪失時は無認証照会を許さず、再認証後に同一 `subject` で `GET /mutations/{id}` を照会し、最新 `GET /vault` と突合する（receipt は過去の成功記録であり現在状態の保証ではない）。
+
+### 2.4 永続 Tombstone・削除後の復活防止・バックアップ復旧制御面
+- 削除済み `vaultId` は `deleted_at` と `envelope_json = NULL` の **永続 tombstone** として保持し、二度と再利用・復活させない。
+- `account_id` の単純 `UNIQUE` 制約だけでは「過去 tombstone 保持」と「新 `vaultId` での再作成」が矛盾するため、**部分一意制約（`UNIQUE (app, env, account_id) WHERE deleted_at IS NULL`）** で現役ボールトの一意性と歴史行を分離する。
+- 削除・リセット後に古い端末からの再送（旧 ETag / 旧 `vaultId` / 旧 `generation`）はすべて拒否する。新アカウント／新 ID 作成時に旧ボールト権限を自動復活させない。
+- 復旧 `recovery_epoch` と削除／最新 `generation` 台帳は復元対象 DB と別の制御面に保持し、復旧時は隔離環境での差分・消去台帳照合、全セッション失効、`recovery_epoch` 更新（旧 ETag 全拒否）を行う（実バックアップ／PITR／RPO・RTO 実測は別承認・`NOT_RUN`）。
+
+### 2.5 競合解消・検査の階層化・残余リスク明示
+- **競合（`412`）**: 両端末のローカル原本を保持し、初期βでは **手動比較・選択・再暗号化** とする。無条件 last-write-wins（LWW）は禁止。
+- **暗号化検証の階層化**: ネットワーク・ログ・キャッシュ・DB・バックアップでの非平文検査と、復号後の厳格スキーマ検証（`parsePatientStateSnapshot`）を分離する。平文文字列スキャンだけで暗号方式の正当性を主張しない。
+- **残余リスクの明示**:
+  - 端末内ローカル原本（IndexedDB）の暗号化有無および共有端末での閲覧リスクは別途扱う。
+  - CSP・SRI・署名ビルド・MFA・リリース権限分離・緊急停止手順を備えても、Web アプリが配信元から受け取る JS への信頼という残余リスクは公開説明に含める。
+  - 暗号化は個人情報保護法上の匿名加工情報と同一視せず（暗号化 ≠ 匿名化）、法務・越境移転・ログ保管・削除期限・漏えい対応は独立ゲート（`NOT_RUN`）で確定する。
 
 ---
 
-## 3. 設計相談の 4 つの決定事項（Ask first）
+## 3. 採用済み／残る Ask-First 承認事項（すべて未接続・未公開）
 
-本番インフラ・アカウント作成・API 接続へ進む前に、以下の 4 点を本人と合意して確定します。
-
-| # | 論点 | 案 A（推奨・最小保守） | 案 B（代替） |
-|---|---|---|---|
-| **1** | **フロント配信 ＆ 招待制βアクセス制御**（既存 `public/`・`vercel.json` は無変更） | **Cloudflare Pages**（`v2/` を別プロジェクト配信＋Cloudflare Access で招待メール限定公開）。`v2/gateway/`（Workers）と同一管理画面に集約できる | **Vercel 新規別プロジェクト**（`Root Directory = v2`、Vercel Deployment Protection で招待限定公開）。既存 Vercel アカウントに集約できる |
-| **2** | **任意 E2E 同期（Neon）の認証方式** | **メール不要・ゼロ個人情報方式**（ニックネーム＋復号鍵と分離した端末導出認証鍵または Passkey）。仕様 §3.2 の「メール不要」に最も忠実 | **任意メール（マジックリンク／Passkey）＋ Neon Auth 等**。機種変更時のアカウント発見や「鍵紛失時のクラウド破棄」が利用者に分かりやすい（データ本体は引き続き端末 E2E 暗号化） |
-| **3** | **外部 LLM 中継（`v2/gateway/`）の接続時期とベンダー** | **段階導入**：招待制β初期（医学レビュー・形成的観察）は **LLM 未接続（固定ディベート・変動費 0 円）** で開始し、内容承認後に学習オプトアウト契約済みの 1 ベンダー（月額上限付き）を接続 | **β初期から接続**：招待制βから少額月額上限（例：月数ドル〜）で 1 ベンダー（Anthropic / OpenAI / Gemini 有償枠のいずれか）を接続して動的カンファレンスも同時検証 |
-| **4** | **招待制βの開始順序 ＆ Neon 同期投入時期** | **医療者版先行 β（DB 不要）→ 医学レビュー・観察 → 当事者版 α β（Neon E2E 同期あり）**。仕様 §1・§6 の安全優先ロードマップ通り | **医療者版＋当事者版 α を同一招待制β URL で同時テスト**（1 回の実機・レビュー稼働で双方を並走確認。一般公開時は引き続き医療者版先行） |
-
----
-
-## 4. 決定後の実装ステップ（承認後に着手）
-
-上記 4 点が確定した段階で、以下の順に進めます（課金・アカウント作成・公開切替はその都度 Ask first で確認）。
-1. 同期 API 契約（`v2/sync-api/`）と `v2/src/adapters/syncAdapter.ts` の HTTP クライアント実装（TDD・モック Neon テスト含む）
-2. Neon マイグレーション SQL（`v2/db/migrations/0001_patient_vaults.sql`）と楽観ロック・サイズ上限テスト
-3. 招待制βデプロイ設定（`v2/` 内に完結させ、ルート `vercel.json`・`public/`・`README.md` は無変更維持）
-4. 実機 QA（[DEVICE_QA_LOG_TEMPLATE.md](./review-kit/DEVICE_QA_LOG_TEMPLATE.md)）と独立医学レビュー（[CLINICIAN_REVIEW_SHEET_TEMPLATE.md](./review-kit/CLINICIAN_REVIEW_SHEET_TEMPLATE.md) / [PATIENT_REVIEW_AND_OBSERVATION_GUIDE.md](./review-kit/PATIENT_REVIEW_AND_OBSERVATION_GUIDE.md)）の実施
+- [ ] 本番ホスティング（Cloudflare Pages＋Access 候補／preview 別名遮断）と Origin 分離構成（当事者 Origin / 医療者 Origin / 公開見本 / AI gateway）の正式承認および Approved spec v1.0 改訂
+- [ ] Neon 本番・β・開発の別プロジェクト作成、東京リージョン契約・越境・バックアップ／保持期限（RPO/RTO）確認
+- [ ] Passkey 実認証器（iOS / Android / デスクトップ）＋認証復旧コードの実機受入
+- [ ] 外部 LLM 中継（学習オプトアウト契約・月額上限）の接続時期とベンダー確定
+- [ ] 医療法務・個人情報保護・SaMD 非該当性・独立医学レビュー・形成的読者観察の完了

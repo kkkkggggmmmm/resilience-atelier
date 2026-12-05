@@ -3,5 +3,5 @@
   "compilerOptions": {
     "types": ["vite/client", "node"]
   },
-  "include": ["src", "gateway", "tests", "e2e"]
+  "include": ["src", "gateway", "sync-api", "tests", "e2e"]
 }

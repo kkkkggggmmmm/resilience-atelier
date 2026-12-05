@@ -99,8 +99,8 @@ function resolveImport(from: string, specifier: string, tree: SourceTree): strin
 /** Why an import is not allowed from clinician code (directly or through shared code), or undefined if it is fine. */
 function forbiddenTarget(specifier: string, resolved: string | undefined): string | undefined {
   const segments = [...specifier.split("/"), ...(resolved?.split("/") ?? [])];
-  if (segments.includes("patient")) {
-    return "当事者版のコード";
+  if (segments.includes("patient") || segments.includes("sync-api")) {
+    return "当事者版のコード・同期 API";
   }
   const base = (resolved ?? specifier).split("/").at(-1) ?? "";
   if (base.startsWith("storageAdapter")) {
@@ -109,8 +109,8 @@ function forbiddenTarget(specifier: string, resolved: string | undefined): strin
   if (base.startsWith("cryptoAdapter")) {
     return "当事者用の暗号化同期（cryptoAdapter）";
   }
-  if (base.startsWith("syncAdapter")) {
-    return "当事者用の暗号化同期（syncAdapter）";
+  if (base.startsWith("syncAdapter") || base.startsWith("remoteSyncAdapter")) {
+    return "当事者用の暗号化同期（syncAdapter/remoteSyncAdapter）";
   }
   if (base.startsWith("platformRegistry")) {
     return "当事者用の端末保存・同期レジストリ（platformRegistry）";
@@ -193,6 +193,8 @@ describe("the clinician → patient data boundary (structural test)", () => {
     ["a dynamic import of the storage adapter", 'export const load = () => import("../../adapters/storageAdapter.ts");'],
     ["the crypto adapter", 'import { encryptJson } from "../../adapters/cryptoAdapter.ts";'],
     ["the sync adapter", 'import { createLocalVaultSyncTransport } from "../../adapters/syncAdapter.ts";'],
+    ["the remote sync adapter", 'import { createUnconfiguredRemoteSyncTransport } from "../../adapters/remoteSyncAdapter.ts";'],
+    ["the sync-api directory", 'import { createSyncApiHandler } from "../../../sync-api/handler.ts";'],
     ["the platform registry", 'import { createWebPlatformAdapters } from "../../adapters/platformRegistry.ts";'],
     ["a patient type in a type query", 'export type Pocket = import("../../patient/types.ts").Pocket;'],
     ["require()", 'const pocket = require("../../patient/pocket");'],
