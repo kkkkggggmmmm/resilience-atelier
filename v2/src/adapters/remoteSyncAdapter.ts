@@ -102,7 +102,7 @@ export const MAX_HTTP_BODY_BYTES = 589_824;
 export const MAX_JSON_DEPTH = 12;
 
 const POSITIVE_DECIMAL_PATTERN = /^[1-9][0-9]{0,18}$/u;
-const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/iu;
+const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/u;
 const STRONG_ETAG_PATTERN = /^"[A-Za-z0-9._:/+-]{8,256}"$/u;
 const BASE64URL_PATTERN = /^[A-Za-z0-9_-]+$/u;
 const IDENTIFIER_PATTERN = /^[a-z0-9][a-z0-9._-]{1,63}$/u;

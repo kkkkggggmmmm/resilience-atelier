@@ -21,7 +21,9 @@ import {
   createUnconfiguredRemoteSyncTransport,
   generateMutationId,
   incrementRevision,
+  isValidUuid,
   MAX_PG_BIGINT,
+  type RemoteSyncTransport,
 } from "../../src/adapters/remoteSyncAdapter.ts";
 import { SYNC_ENVELOPE_CONTEXT } from "../../src/patient/store/encryptedSync.ts";
 import {
@@ -66,10 +68,14 @@ function makeSampleSnapshot(label: string, nowMs: number) {
 }
 
 describe("W01 Web Crypto v2 AAD, strong passphrase, BIGINT revision, migration & encrypted export", () => {
-  it("enforces strong passphrase policy (>=15 chars, rejects weak/common phrases) and unambiguous canonical AAD", () => {
+  it("enforces strong passphrase policy (>=15 chars, rejects weak/common/padded phrases) and unambiguous canonical AAD", () => {
     expect(isStrongRemotePassphrase("short-12")).toBe(false);
     expect(isStrongRemotePassphrase("password1234567")).toBe(false);
+    expect(isStrongRemotePassphrase("   password   ")).toBe(false);
+    expect(isStrongRemotePassphrase("     qwerty     ")).toBe(false);
     expect(isStrongRemotePassphrase("aaaaaaaaaaaaaaaa")).toBe(false);
+    expect(isStrongRemotePassphrase("ab ab ab ab ab ab")).toBe(false);
+    expect(isStrongRemotePassphrase("my-secret-password-99")).toBe(false);
     expect(isStrongRemotePassphrase(STRONG_PASS_A)).toBe(true);
 
     // Canonical AAD never collides across field boundaries
@@ -535,4 +541,279 @@ describe("W01 RemoteSyncTransport HTTP contract, BOLA/CSRF/CAS/Idempotency, atom
     expect(recreated.value.vault.stamp.vaultId).not.toBe(freshVault.value.vaultId);
     expect(store.snapshotRawRows().vaults).toHaveLength(2);
   }, 40_000);
+
+  it("blocks R01 P0/P1 vectors: metric path leaks, 429 rate limit, unknown keys, query strings, wrong url.origin, chunked oversize, uppercase UUID, tampered export scope, 412 rollback, unknown_commit recoveryKey loss, idle/absolute expiry, reservation expiry, and cross-subject receipts", async () => {
+    // P1-3: strict lowercase UUID
+    expect(isValidUuid("550E8400-E29B-41D4-A716-446655440000")).toBe(false);
+    expect(isValidUuid("550e8400-e29b-41d4-a716-446655440000")).toBe(true);
+
+    // P1-5: tampered export scope rejected fast before PBKDF2
+    const exported = await createEncryptedExportBundle({ passphrase: STRONG_PASS_A, payload: makeSampleSnapshot("exp", 5000) });
+    if (!exported.ok) throw new Error(exported.error);
+    const tamperedBundle = {
+      ...exported.value.bundle,
+      keyring: { ...exported.value.bundle.keyring, app: "evil-app" },
+    };
+    const t0 = Date.now();
+    const tamperedOpen = await openEncryptedExportBundle({
+      rawBundle: tamperedBundle,
+      secret: { kind: "passphrase", passphrase: STRONG_PASS_A },
+      parseSnapshot: parsePatientStateSnapshot,
+    });
+    expect(tamperedOpen).toEqual({ ok: false, error: "scope_mismatch" });
+    expect(Date.now() - t0).toBeLessThan(200);
+
+    // P0-4, P1-5, 429 rate limit, idle/absolute expiry, cross-subject receipt
+    let clock = 1_700_200_000_000;
+    const metrics: SyncMetricEvent[] = [];
+    const store = createMemorySyncStoreFixture("epoch-1");
+    store.seedSession({ token: "tok-a", csrfToken: "csrf-a", app: APP, env: ENV, subject: "sub-alice", nowMs: clock, expiresAtMs: clock + 120_000 });
+    store.seedSession({ token: "tok-b", csrfToken: "csrf-b", app: APP, env: ENV, subject: "sub-bob", nowMs: clock, expiresAtMs: clock + 120_000 });
+    const handler = createSyncApiHandler({
+      app: APP,
+      env: ENV,
+      allowedOrigin: ORIGIN,
+      etagSecret: ETAG_SECRET,
+      store,
+      rateLimiter: createSyncMemoryRateLimiter({ maxRequests: 6, windowMs: 60_000 }),
+      now: () => clock,
+      idleTimeoutMs: 10_000,
+      reservationTtlMs: 5_000,
+      onMetric: (ev) => {
+        metrics.push(ev);
+      },
+    });
+
+    // Wrong request URL origin -> 403
+    const wrongUrlOrigin = await handler.fetch(new Request("https://evil.example/api/v1/session"));
+    expect(wrongUrlOrigin.status).toBe(403);
+
+    // Query params rejected -> 400
+    const withQuery = await handler.fetch(new Request(`${ORIGIN}/api/v1/session?token=leak`));
+    expect(withQuery.status).toBe(400);
+
+    // P0-4: unknown path and mutationId NEVER leak into metrics.route!
+    const secretMutId = "mut-sensitive-id-0123456789abcdef";
+    await handler.fetch(
+      new Request(`${ORIGIN}/api/v1/mutations/${secretMutId}`, {
+        headers: { cookie: `${SESSION_COOKIE_NAME}=tok-a` },
+      }),
+    );
+    await handler.fetch(
+      new Request(`${ORIGIN}/api/v1/secret-probe-path-xyz`, {
+        headers: { cookie: `${SESSION_COOKIE_NAME}=tok-a` },
+      }),
+    );
+    expect(metrics.some((m) => m.route === "GET /api/v1/mutations/:id")).toBe(true);
+    expect(metrics.some((m) => m.route === "GET /unknown")).toBe(true);
+    expect(JSON.stringify(metrics)).not.toContain(secretMutId);
+    expect(JSON.stringify(metrics)).not.toContain("secret-probe-path-xyz");
+
+    // Missing Origin and missing CSRF -> 403
+    const noOrigin = await handler.fetch(
+      new Request(`${ORIGIN}/api/v1/vault/reserve`, {
+        method: "POST",
+        headers: { cookie: `${SESSION_COOKIE_NAME}=tok-a`, "x-csrf-token": "csrf-a" },
+      }),
+    );
+    expect(noOrigin.status).toBe(403);
+
+    // P1-5: Streaming chunked body > MAX_HTTP_BODY_BYTES -> 413 without buffering OOM
+    const hugeStream = new ReadableStream<Uint8Array>({
+      start(controller) {
+        const chunk = new Uint8Array(200_000).fill(97);
+        controller.enqueue(chunk);
+        controller.enqueue(chunk);
+        controller.enqueue(chunk);
+        controller.enqueue(chunk);
+        controller.close();
+      },
+    });
+    const streamInit: RequestInit & { duplex: "half" } = {
+      method: "POST",
+      headers: {
+        origin: ORIGIN,
+        cookie: `${SESSION_COOKIE_NAME}=tok-a`,
+        "x-csrf-token": "csrf-a",
+        "if-none-match": "*",
+        "content-type": "application/json",
+      },
+      body: hugeStream,
+      duplex: "half",
+    };
+    const streamRes = await handler.fetch(new Request(`${ORIGIN}/api/v1/vault`, streamInit));
+    expect(streamRes.status).toBe(413);
+
+    // P1-5: Unknown top-level key rejected -> 400
+    const unknownKey = await handler.fetch(
+      new Request(`${ORIGIN}/api/v1/vault`, {
+        method: "POST",
+        headers: {
+          origin: ORIGIN,
+          cookie: `${SESSION_COOKIE_NAME}=tok-a`,
+          "x-csrf-token": "csrf-a",
+          "if-none-match": "*",
+          "content-type": "application/json",
+        },
+        body: JSON.stringify({ vaultId: randomUUID(), mutationId: generateMutationId(), extraField: true }),
+      }),
+    );
+    expect(unknownKey.status).toBe(400);
+
+    // Real 429 rate_limited trigger (6th succeeds, 7th hits 429)!
+    const sixthOk = await handler.fetch(
+      new Request(`${ORIGIN}/api/v1/session`, {
+        headers: { cookie: `${SESSION_COOKIE_NAME}=tok-a` },
+      }),
+    );
+    expect(sixthOk.status).toBe(200);
+    const rateLimited = await handler.fetch(
+      new Request(`${ORIGIN}/api/v1/session`, {
+        headers: { cookie: `${SESSION_COOKIE_NAME}=tok-a` },
+      }),
+    );
+    expect(rateLimited.status).toBe(429);
+
+    // Advance window -> idle timeout (>10s without activity) rejects bob with 401
+    clock += 61_000;
+    const idleExpired = await handler.fetch(
+      new Request(`${ORIGIN}/api/v1/session`, {
+        headers: { cookie: `${SESSION_COOKIE_NAME}=tok-b` },
+      }),
+    );
+    expect(idleExpired.status).toBe(401);
+
+    // Fresh session + reservation expiry check + cross-subject mutation receipt & vault isolation check
+    store.seedSession({ token: "tok-a2", csrfToken: "csrf-a2", app: APP, env: ENV, subject: "sub-alice", nowMs: clock, expiresAtMs: clock + 60_000 });
+    store.seedSession({ token: "tok-b2", csrfToken: "csrf-b2", app: APP, env: ENV, subject: "sub-bob", nowMs: clock, expiresAtMs: clock + 60_000 });
+    const resvResp = await handler.fetch(
+      new Request(`${ORIGIN}/api/v1/vault/reserve`, {
+        method: "POST",
+        headers: { origin: ORIGIN, cookie: `${SESSION_COOKIE_NAME}=tok-a2`, "x-csrf-token": "csrf-a2" },
+      }),
+    );
+    const { vaultId: expiredVaultId } = (await resvResp.json()) as { vaultId: string };
+    // Expire the reservation (TTL = 5s) while keeping session alive via touchSession
+    clock += 3_000;
+    await handler.fetch(new Request(`${ORIGIN}/api/v1/session`, { headers: { cookie: `${SESSION_COOKIE_NAME}=tok-a2` } }));
+    clock += 3_000;
+    const scopeExp: VaultAadScope = { app: APP, env: ENV, vaultId: expiredVaultId, generation: randomUUID() };
+    const krExp = await createKeyringV2(STRONG_PASS_A, scopeExp);
+    if (!krExp.ok) throw new Error(krExp.error);
+    const envExp = await encryptJsonV2(krExp.value.dataKey, makeSampleSnapshot("exp", clock), { scope: scopeExp, context: SYNC_ENVELOPE_CONTEXT, revision: "1" });
+    if (!envExp.ok) throw new Error(envExp.error);
+    const expiredCreate = await handler.fetch(
+      new Request(`${ORIGIN}/api/v1/vault`, {
+        method: "POST",
+        headers: {
+          origin: ORIGIN,
+          cookie: `${SESSION_COOKIE_NAME}=tok-a2`,
+          "x-csrf-token": "csrf-a2",
+          "if-none-match": "*",
+          "content-type": "application/json",
+        },
+        body: JSON.stringify({ vaultId: expiredVaultId, mutationId: generateMutationId(), keyring: krExp.value.keyring, envelope: envExp.value }),
+      }),
+    );
+    expect(expiredCreate.status).toBe(403);
+
+    // Alice creates vault cleanly; Bob cannot read Alice's vault or Alice's mutation receipt
+    const resv2Resp = await handler.fetch(
+      new Request(`${ORIGIN}/api/v1/vault/reserve`, {
+        method: "POST",
+        headers: { origin: ORIGIN, cookie: `${SESSION_COOKIE_NAME}=tok-a2`, "x-csrf-token": "csrf-a2" },
+      }),
+    );
+    const { vaultId: aliceLiveVaultId } = (await resv2Resp.json()) as { vaultId: string };
+    const scopeLive: VaultAadScope = { app: APP, env: ENV, vaultId: aliceLiveVaultId, generation: randomUUID() };
+    const krLive = await createKeyringV2(STRONG_PASS_A, scopeLive);
+    if (!krLive.ok) throw new Error(krLive.error);
+    const envLive = await encryptJsonV2(krLive.value.dataKey, makeSampleSnapshot("live", clock), { scope: scopeLive, context: SYNC_ENVELOPE_CONTEXT, revision: "1" });
+    if (!envLive.ok) throw new Error(envLive.error);
+    const aliceMutId = generateMutationId();
+    const aliceCreated = await handler.fetch(
+      new Request(`${ORIGIN}/api/v1/vault`, {
+        method: "POST",
+        headers: {
+          origin: ORIGIN,
+          cookie: `${SESSION_COOKIE_NAME}=tok-a2`,
+          "x-csrf-token": "csrf-a2",
+          "if-none-match": "*",
+          "content-type": "application/json",
+        },
+        body: JSON.stringify({ vaultId: aliceLiveVaultId, mutationId: aliceMutId, keyring: krLive.value.keyring, envelope: envLive.value }),
+      }),
+    );
+    expect(aliceCreated.status).toBe(201);
+    const bobReadAliceVault = await handler.fetch(new Request(`${ORIGIN}/api/v1/vault`, { headers: { cookie: `${SESSION_COOKIE_NAME}=tok-b2` } }));
+    expect(bobReadAliceVault.status).toBe(404);
+    const bobReadAliceReceipt = await handler.fetch(
+      new Request(`${ORIGIN}/api/v1/mutations/${aliceMutId}`, { headers: { cookie: `${SESSION_COOKIE_NAME}=tok-b2` } }),
+    );
+    expect(bobReadAliceReceipt.status).toBe(404);
+    const aliceReadOwnReceipt = await handler.fetch(
+      new Request(`${ORIGIN}/api/v1/mutations/${aliceMutId}`, { headers: { cookie: `${SESSION_COOKIE_NAME}=tok-a2` } }),
+    );
+    expect(aliceReadOwnReceipt.status).toBe(200);
+
+    // P1-2: unknown_commit on reset preserves pendingRecoveryKey!
+    // P1-1: malicious 412 returning lower revision is rejected (blocks rollback attack)!
+    const vId = randomUUID();
+    const gId = randomUUID();
+    const sc: VaultAadScope = { app: APP, env: ENV, vaultId: vId, generation: gId };
+    const krLocal = await createKeyringV2(STRONG_PASS_A, sc);
+    if (!krLocal.ok) throw new Error(krLocal.error);
+    const rolledBackEnv = await encryptJsonV2(krLocal.value.dataKey, makeSampleSnapshot("rollback", clock), { scope: sc, context: SYNC_ENVELOPE_CONTEXT, revision: "1" });
+    if (!rolledBackEnv.ok) throw new Error(rolledBackEnv.error);
+
+    const maliciousTransport: RemoteSyncTransport = {
+      mode: "remote",
+      session: () => Promise.resolve({ ok: false, error: "not_configured" }),
+      reserveVaultId: () => Promise.resolve({ ok: false, error: "not_configured" }),
+      getVault: () =>
+        Promise.resolve({
+          ok: true,
+          value: {
+            vaultId: vId,
+            revision: "1",
+            generation: gId,
+            etag: '"fake-rollback-etag"',
+            updatedAt: new Date(clock).toISOString(),
+            keyring: krLocal.value.keyring,
+            envelope: rolledBackEnv.value,
+          },
+        }),
+      createVault: () => Promise.resolve({ ok: false, error: "unknown_commit" }),
+      putVault: () => Promise.resolve({ ok: false, error: "conflict" }),
+      resetVault: () => Promise.resolve({ ok: false, error: "unknown_commit" }),
+      deleteVault: () => Promise.resolve({ ok: false, error: "network_error" }),
+      getMutationReceipt: () => Promise.resolve({ ok: false, error: "vault_not_found" }),
+    };
+
+    const rollbackRes = await pushRemoteVaultCas({
+      transport: maliciousTransport,
+      config: { app: APP, env: ENV },
+      vault: {
+        authSession: { subject: "sub-alice", expiresAt: new Date(clock + 60_000).toISOString() },
+        keyring: krLocal.value.keyring,
+        dataKey: krLocal.value.dataKey,
+        stamp: { vaultId: vId, revision: "5", generation: gId, etag: '"rev-5-etag"', updatedAt: new Date(clock).toISOString() },
+      },
+      localSnapshot: makeSampleSnapshot("local-v5", clock),
+    });
+    expect(rollbackRes).toEqual({ ok: false, error: "revision_mismatch" });
+
+    const resetDropped = await resetRemoteVaultAtomic({
+      transport: maliciousTransport,
+      config: { app: APP, env: ENV },
+      currentStamp: { vaultId: vId, revision: "5", generation: gId, etag: '"rev-5-etag"', updatedAt: new Date(clock).toISOString() },
+      newPassphrase: STRONG_PASS_B,
+      localSnapshot: makeSampleSnapshot("local-v5", clock),
+    });
+    expect(resetDropped.ok).toBe(true);
+    if (resetDropped.ok && resetDropped.value.outcome === "unknown_commit") {
+      expect(resetDropped.value.pending.pendingRecoveryKey).toBeDefined();
+      expect(resetDropped.value.pending.pendingRecoveryKey?.length).toBeGreaterThanOrEqual(40);
+    }
+  }, 30_000);
 });

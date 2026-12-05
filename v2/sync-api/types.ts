@@ -68,6 +68,7 @@ export interface SyncStore {
   readonly getRecoveryEpoch: (app: string, env: string) => Promise<string>;
   readonly bumpRecoveryEpoch: (app: string, env: string, nextEpoch: string) => Promise<void>;
   readonly getSessionByTokenHash: (tokenHash: string, app: string, env: string, nowMs: number) => Promise<SyncSessionRecord | undefined>;
+  readonly touchSession?: (tokenHash: string, app: string, env: string, nowMs: number) => Promise<void>;
   readonly revokeAllSessionsForSubject: (app: string, env: string, subject: string, nowMs: number) => Promise<number>;
   readonly reserveVaultId: (ctx: StoreContext, ttlMs: number) => Promise<Result<VaultReservation, RemoteError>>;
   readonly getActiveVault: (ctx: StoreContext) => Promise<Result<RemoteVault | undefined, RemoteError>>;

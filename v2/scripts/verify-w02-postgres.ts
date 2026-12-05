@@ -1,8 +1,9 @@
 /**
- * W02: ローカル実 PostgreSQL 16 による DB・RLS・並列競合・BIGINT・プーリング・復旧 fail-closed 検証ハーネス。
+ * W02: ローカル実 PostgreSQL 16 による DB・RLS・複合 FK・並列競合・BIGINT・プーリング・復旧 fail-closed 検証ハーネス。
  * - 外部クラウド（Neon 等）やネットワーク DB は一切使わず、ローカル一時クラスタ（Unix ソケット専用・TCP 無効）のみを使用する。
- * - 管理者（所有者）ロールと非所有者 NOBYPASSRLS 実行時ロールを分離し、FORCE RLS・並列トランザクション・
- *   トランザクション失敗ロールバック・BIGINT（2^53 超）・プーリング文脈非残留・pg_dump 合成バックアップ復元照合を実測する。
+ * - 管理者（所有者）ロールと非所有者 NOBYPASSRLS 実行時ロールを分離し、全 8 テーブル FORCE RLS・複合 FK テナント拘束・
+ *   Cookie token_hash セッション照会・並列トランザクション・条件付き原子的リセット・ロールバック・BIGINT（2^53 超）・
+ *   プーリング文脈非残留・pg_dump 合成バックアップ復元照合（削除復活＆巻き戻し検知）を実測する。
  */
 import { execFile, execFileSync } from "node:child_process";
 import { randomUUID } from "node:crypto";
@@ -145,12 +146,13 @@ async function main(): Promise<void> {
       `
       GRANT USAGE ON SCHEMA atelier_sync TO atelier_vault_runtime, atelier_auth_runtime;
       GRANT SELECT, INSERT, UPDATE ON atelier_sync.vault_reservations, atelier_sync.vaults, atelier_sync.vault_generations, atelier_sync.mutation_receipts TO atelier_vault_runtime;
-      GRANT SELECT, UPDATE (revoked_at) ON atelier_sync.sessions TO atelier_vault_runtime;
+      GRANT SELECT, UPDATE (revoked_at, last_seen_at) ON atelier_sync.sessions TO atelier_vault_runtime;
       GRANT SELECT, INSERT, UPDATE ON atelier_sync.accounts, atelier_sync.passkey_credentials, atelier_sync.auth_recovery_verifiers, atelier_sync.sessions TO atelier_auth_runtime;
+      GRANT EXECUTE ON FUNCTION atelier_sync.lookup_active_session_by_token_hash(TEXT, TEXT, TEXT) TO atelier_vault_runtime, atelier_auth_runtime;
       `,
     );
 
-    // Check 1: Non-owner NOBYPASSRLS role verification & cross-role table isolation
+    // Check 1: Non-owner NOBYPASSRLS roles, cross-role table isolation, and ALL 8 tables ENABLE + FORCE RLS
     const roleCheck = await runPsql(
       psql,
       sockDir,
@@ -158,57 +160,91 @@ async function main(): Promise<void> {
       "pgadmin",
       `SELECT rolname || ':' || rolsuper::text || ':' || rolbypassrls::text FROM pg_roles WHERE rolname IN ('atelier_vault_runtime', 'atelier_auth_runtime') ORDER BY rolname;`,
     );
+    const rlsTableCheck = await runPsql(
+      psql,
+      sockDir,
+      dbName,
+      "pgadmin",
+      `
+      SELECT count(*) FROM pg_class c
+      JOIN pg_namespace n ON n.oid = c.relnamespace
+      WHERE n.nspname = 'atelier_sync' AND c.relkind = 'r' AND c.relrowsecurity = true AND c.relforcerowsecurity = true;
+      `,
+    );
     const authDeniedVault = await runPsql(psql, sockDir, dbName, "atelier_auth_runtime", `SELECT count(*) FROM atelier_sync.vaults;`);
     const vaultDeniedPasskey = await runPsql(psql, sockDir, dbName, "atelier_vault_runtime", `SELECT count(*) FROM atelier_sync.passkey_credentials;`);
     record(
       "W02-1",
-      "非所有者 NOBYPASSRLS 実行ロールと認証／ボールト権限分離",
+      "非所有者 NOBYPASSRLS 実行ロール・権限分離・全 8 テーブル FORCE RLS",
       roleCheck.ok &&
         roleCheck.stdout.includes("atelier_auth_runtime:false:false") &&
         roleCheck.stdout.includes("atelier_vault_runtime:false:false") &&
+        rlsTableCheck.ok &&
+        rlsTableCheck.stdout === "8" &&
         !authDeniedVault.ok &&
         authDeniedVault.stderr.includes("permission denied") &&
         !vaultDeniedPasskey.ok &&
         vaultDeniedPasskey.stderr.includes("permission denied"),
-      "auth_runtime→vaults 拒否、vault_runtime→passkey_credentials 拒否",
+      `FORCE RLS=8/8, auth_runtime→vaults 拒否, vault_runtime→passkey_credentials 拒否`,
     );
 
-    // Seed synthetic accounts & sessions via auth_runtime
+    // Seed synthetic accounts & sessions via auth_runtime (each tenant scoped by transaction-local set_config!)
     const app = "resilience-atelier";
     const env = "local-w02";
-    const accAlice = randomUUID();
-    const accBob = randomUUID();
-    const sessAlice1 = randomUUID();
-    const sessAlice2 = randomUUID();
-    const vaultAlice1 = randomUUID();
-    const vaultAlice2 = randomUUID();
-    const gen1 = randomUUID();
-    const gen2 = randomUUID();
+    const accAlice = randomUUID().toLowerCase();
+    const accBob = randomUUID().toLowerCase();
+    const sessAlice1 = randomUUID().toLowerCase();
+    const sessAlice2 = randomUUID().toLowerCase();
+    const tokenHashAlice1 = "a".repeat(64);
+    const tokenHashAlice2 = "b".repeat(64);
+    const vaultAlice1 = randomUUID().toLowerCase();
+    const vaultAlice2 = randomUUID().toLowerCase();
+    const vaultBob1 = randomUUID().toLowerCase();
+    const gen1 = randomUUID().toLowerCase();
+    const gen2 = randomUUID().toLowerCase();
+    const genBob1 = randomUUID().toLowerCase();
+    const genBob2 = randomUUID().toLowerCase();
     const keyringJson = JSON.stringify({ format: "atelier-keyring", version: 2, app, env, vaultId: vaultAlice1, generation: gen1 });
     const envJson1 = JSON.stringify({ format: "atelier-e2e", version: 2, app, env, vaultId: vaultAlice1, generation: gen1, revision: "1", ciphertext: "SYNTHETIC_CIPHER_1" });
     const envJson2 = JSON.stringify({ format: "atelier-e2e", version: 2, app, env, vaultId: vaultAlice1, generation: gen1, revision: "2", ciphertext: "SYNTHETIC_CIPHER_2" });
     const envJsonReset = JSON.stringify({ format: "atelier-e2e", version: 2, app, env, vaultId: vaultAlice1, generation: gen2, revision: "3", ciphertext: "SYNTHETIC_CIPHER_RESET" });
 
-    const seedRes = await runPsql(
+    const seedAlice = await runPsql(
       psql,
       sockDir,
       dbName,
       "atelier_auth_runtime",
       `
       BEGIN;
-      INSERT INTO atelier_sync.accounts (account_id, app, env, subject) VALUES
-        ('${accAlice}', '${app}', '${env}', 'sub-alice'),
-        ('${accBob}', '${app}', '${env}', 'sub-bob-01');
       SELECT set_config('app.current_app', '${app}', true);
       SELECT set_config('app.current_env', '${env}', true);
       SELECT set_config('app.current_subject', 'sub-alice', true);
+      INSERT INTO atelier_sync.accounts (account_id, app, env, subject) VALUES
+        ('${accAlice}', '${app}', '${env}', 'sub-alice');
       INSERT INTO atelier_sync.sessions (session_id, account_id, app, env, subject, token_hash, csrf_token_hash, step_up_auth_at, expires_at) VALUES
-        ('${sessAlice1}', '${accAlice}', '${app}', '${env}', 'sub-alice', 'hash-a1', 'csrf-a1', now(), now() + interval '1 day'),
-        ('${sessAlice2}', '${accAlice}', '${app}', '${env}', 'sub-alice', 'hash-a2', 'csrf-a2', now(), now() + interval '1 day');
+        ('${sessAlice1}', '${accAlice}', '${app}', '${env}', 'sub-alice', '${tokenHashAlice1}', 'csrf-a1', now(), now() + interval '1 day'),
+        ('${sessAlice2}', '${accAlice}', '${app}', '${env}', 'sub-alice', '${tokenHashAlice2}', 'csrf-a2', now(), now() + interval '1 day');
       COMMIT;
       `,
     );
-    if (!seedRes.ok) throw new Error(`seed failed: ${seedRes.stderr}`);
+    if (!seedAlice.ok) throw new Error(`seed alice failed: ${seedAlice.stderr}`);
+
+    const seedBob = await runPsql(
+      psql,
+      sockDir,
+      dbName,
+      "atelier_auth_runtime",
+      `
+      BEGIN;
+      SELECT set_config('app.current_app', '${app}', true);
+      SELECT set_config('app.current_env', '${env}', true);
+      SELECT set_config('app.current_subject', 'sub-bob-01', true);
+      INSERT INTO atelier_sync.accounts (account_id, app, env, subject) VALUES
+        ('${accBob}', '${app}', '${env}', 'sub-bob-01');
+      COMMIT;
+      `,
+    );
+    if (!seedBob.ok) throw new Error(`seed bob failed: ${seedBob.stderr}`);
 
     // Check 2: Concurrent createVault race (partial unique index allows exactly 1 winner)
     const createSql = (vId: string): string => `
@@ -225,10 +261,8 @@ async function main(): Promise<void> {
     `;
     const [createA, createB] = await Promise.all([
       runPsql(psql, sockDir, dbName, "atelier_vault_runtime", createSql(vaultAlice1)),
-      runPsql(psql, sockDir, dbName, "atelier_vault_runtime", createSql(randomUUID())),
+      runPsql(psql, sockDir, dbName, "atelier_vault_runtime", createSql(randomUUID().toLowerCase())),
     ]);
-    const winnerVaultId = createA.ok ? vaultAlice1 : undefined;
-    // Normalize active vault id for subsequent steps
     const activeVaultQuery = await runPsql(
       psql,
       sockDir,
@@ -236,7 +270,7 @@ async function main(): Promise<void> {
       "atelier_vault_runtime",
       `BEGIN; SELECT set_config('app.current_app','${app}',true); SELECT set_config('app.current_env','${env}',true); SELECT set_config('app.current_subject','sub-alice',true); SELECT vault_id FROM atelier_sync.vaults WHERE deleted_at IS NULL; COMMIT;`,
     );
-    const activeVaultId = activeVaultQuery.stdout.split("\n").at(-1) ?? winnerVaultId ?? vaultAlice1;
+    const activeVaultId = activeVaultQuery.stdout.split("\n").at(-1) ?? vaultAlice1;
     record(
       "W02-2",
       "並列 createVault 競合（部分一意制約で勝者 1 件・敗者 unique_violation）",
@@ -245,7 +279,7 @@ async function main(): Promise<void> {
       `createA=${String(createA.ok)}, createB=${String(createB.ok)}`,
     );
 
-    // Check 3: FORCE RLS cross-subject & cross-env BOLA block (SELECT + INSERT WITH CHECK)
+    // Check 3: FORCE RLS cross-subject & cross-env BOLA block + P0-1 Composite FK cross-tenant hijack defense
     const bobRead = await runPsql(
       psql,
       sockDir,
@@ -258,7 +292,22 @@ async function main(): Promise<void> {
       sockDir,
       dbName,
       "atelier_vault_runtime",
-      `BEGIN; SELECT set_config('app.current_app','${app}',true); SELECT set_config('app.current_env','${env}',true); SELECT set_config('app.current_subject','sub-bob-01',true); INSERT INTO atelier_sync.vaults (vault_id, account_id, app, env, subject, keyring_json, envelope_json, version, generation) VALUES ('${randomUUID()}', '${accAlice}', '${app}', '${env}', 'sub-alice', '${keyringJson}'::jsonb, '${envJson1}'::jsonb, 1, '${randomUUID()}'); COMMIT;`,
+      `BEGIN; SELECT set_config('app.current_app','${app}',true); SELECT set_config('app.current_env','${env}',true); SELECT set_config('app.current_subject','sub-bob-01',true); INSERT INTO atelier_sync.vaults (vault_id, account_id, app, env, subject, keyring_json, envelope_json, version, generation) VALUES ('${randomUUID().toLowerCase()}', '${accAlice}', '${app}', '${env}', 'sub-alice', '${keyringJson}'::jsonb, '${envJson1}'::jsonb, 1, '${randomUUID().toLowerCase()}'); COMMIT;`,
+    );
+    // P0-1 regression: Bob tries to hijack Alice's account_id / vault_id using Bob's own RLS subject!
+    const bobHijackAccountFk = await runPsql(
+      psql,
+      sockDir,
+      dbName,
+      "atelier_vault_runtime",
+      `BEGIN; SELECT set_config('app.current_app','${app}',true); SELECT set_config('app.current_env','${env}',true); SELECT set_config('app.current_subject','sub-bob-01',true); INSERT INTO atelier_sync.vaults (vault_id, account_id, app, env, subject, keyring_json, envelope_json, version, generation) VALUES ('${randomUUID().toLowerCase()}', '${accAlice}', '${app}', '${env}', 'sub-bob-01', '${keyringJson}'::jsonb, '${envJson1}'::jsonb, 1, '${randomUUID().toLowerCase()}'); COMMIT;`,
+    );
+    const bobHijackGenFk = await runPsql(
+      psql,
+      sockDir,
+      dbName,
+      "atelier_vault_runtime",
+      `BEGIN; SELECT set_config('app.current_app','${app}',true); SELECT set_config('app.current_env','${env}',true); SELECT set_config('app.current_subject','sub-bob-01',true); INSERT INTO atelier_sync.vault_generations (vault_id, generation, app, env, subject) VALUES ('${activeVaultId}', '${randomUUID().toLowerCase()}', '${app}', '${env}', 'sub-bob-01'); COMMIT;`,
     );
     const wrongEnvRead = await runPsql(
       psql,
@@ -269,14 +318,42 @@ async function main(): Promise<void> {
     );
     record(
       "W02-3",
-      "FORCE RLS 他者／別環境 BOLA 遮断（USING + WITH CHECK）",
+      "FORCE RLS 他者／別環境 BOLA 遮断 ＆ 複合 FK テナント乗っ取り防止（P0-1 回帰）",
       bobRead.ok &&
         bobRead.stdout.endsWith("0") &&
         !bobWriteAlice.ok &&
         bobWriteAlice.stderr.includes("row-level security policy") &&
+        !bobHijackAccountFk.ok &&
+        bobHijackAccountFk.stderr.includes("foreign key constraint") &&
+        !bobHijackGenFk.ok &&
+        bobHijackGenFk.stderr.includes("foreign key constraint") &&
         wrongEnvRead.ok &&
         wrongEnvRead.stdout.endsWith("0"),
-      "sub-bob 読取 0 件・書込 RLS 違反拒否・別 env 読取 0 件",
+      "RLS 遮断・別 env 0 件・複合 FK による他テナント account_id / vault_id 参照を拒否",
+    );
+
+    // Check 3b (P0-2 regression): Cookie token_hash session lookup works under FORCE RLS while direct SELECT returns 0
+    const sessionLookupCheck = await runPsql(
+      psql,
+      sockDir,
+      dbName,
+      "atelier_vault_runtime",
+      `
+      BEGIN;
+      SELECT 'BEFORE:' || count(*)::text FROM atelier_sync.sessions;
+      SELECT 'LOOKUP:' || subject FROM atelier_sync.lookup_active_session_by_token_hash('${app}', '${env}', '${tokenHashAlice1}');
+      SELECT 'AFTER:' || count(*)::text FROM atelier_sync.sessions;
+      COMMIT;
+      `,
+    );
+    record(
+      "W02-3b",
+      "FORCE RLS 下の Cookie token_hash 狭スコープ認証照会（P0-2 回帰）",
+      sessionLookupCheck.ok &&
+        sessionLookupCheck.stdout.includes("BEFORE:0") &&
+        sessionLookupCheck.stdout.includes("LOOKUP:sub-alice") &&
+        sessionLookupCheck.stdout.includes("AFTER:0"),
+      "直 SELECT=0、lookup_active_session_by_token_hash のみ sub-alice 返却、呼出直後も直 SELECT=0",
     );
 
     // Check 4: Concurrent PUT CAS race (exactly 1 wins version 1 -> 2, loser updates 0 rows)
@@ -327,21 +404,43 @@ async function main(): Promise<void> {
       `recA=${String(recA.ok)}, recB=${String(recB.ok)}`,
     );
 
-    // Check 6: Atomic Reset vs concurrent PUT + simultaneous session revocation
-    const resetTx = `
+    // Check 6: Conditional atomic Reset (stale CAS does NOT revoke sessions; valid CAS revokes all sessions atomically vs concurrent stale PUT)
+    const conditionalResetSql = (expectedVer: number, nextGen: string): string => `
       BEGIN;
       SELECT set_config('app.current_app','${app}',true);
       SELECT set_config('app.current_env','${env}',true);
       SELECT set_config('app.current_subject','sub-alice',true);
-      UPDATE atelier_sync.vaults
-      SET keyring_json = '${keyringJson}'::jsonb, envelope_json = '${envJsonReset}'::jsonb, generation = '${gen2}', version = version + 1, updated_at = now()
-      WHERE vault_id = '${activeVaultId}' AND version = 2 AND generation = '${gen1}' AND deleted_at IS NULL
-      RETURNING 'RESET:' || version::text;
-      INSERT INTO atelier_sync.vault_generations (vault_id, generation, app, env, subject)
-      VALUES ('${activeVaultId}', '${gen2}', '${app}', '${env}', 'sub-alice');
-      UPDATE atelier_sync.sessions SET revoked_at = now() WHERE revoked_at IS NULL;
+      WITH updated AS (
+        UPDATE atelier_sync.vaults
+        SET keyring_json = '${keyringJson}'::jsonb, envelope_json = '${envJsonReset}'::jsonb, generation = '${nextGen}', version = version + 1, updated_at = now()
+        WHERE vault_id = '${activeVaultId}' AND version = ${String(expectedVer)} AND generation = '${gen1}' AND deleted_at IS NULL
+        RETURNING vault_id, version, generation, app, env, subject
+      ),
+      gen_ins AS (
+        INSERT INTO atelier_sync.vault_generations (vault_id, generation, app, env, subject)
+        SELECT vault_id, generation, app, env, subject FROM updated
+        RETURNING vault_id
+      ),
+      revoked AS (
+        UPDATE atelier_sync.sessions
+        SET revoked_at = now()
+        WHERE revoked_at IS NULL AND EXISTS (SELECT 1 FROM updated)
+        RETURNING session_id
+      )
+      SELECT 'RESET:' || coalesce((SELECT version::text FROM updated), 'NONE') || ':REVOKED:' || (SELECT count(*)::text FROM revoked);
       COMMIT;
     `;
+    // 6a: Stale CAS reset (expected version 99) MUST update 0 rows AND revoke 0 sessions!
+    const staleResetRes = await runPsql(psql, sockDir, dbName, "atelier_vault_runtime", conditionalResetSql(99, randomUUID().toLowerCase()));
+    const sessionsAfterStaleReset = await runPsql(
+      psql,
+      sockDir,
+      dbName,
+      "atelier_vault_runtime",
+      `BEGIN; SELECT set_config('app.current_app','${app}',true); SELECT set_config('app.current_env','${env}',true); SELECT set_config('app.current_subject','sub-alice',true); SELECT count(*) FROM atelier_sync.sessions WHERE revoked_at IS NULL; COMMIT;`,
+    );
+
+    // 6b: Valid CAS reset (version 2 -> 3) vs concurrent stale PUT
     const stalePutTx = `
       BEGIN;
       SELECT set_config('app.current_app','${app}',true);
@@ -355,7 +454,7 @@ async function main(): Promise<void> {
       COMMIT;
     `;
     const [resetRes, stalePutRes] = await Promise.all([
-      runPsql(psql, sockDir, dbName, "atelier_vault_runtime", resetTx),
+      runPsql(psql, sockDir, dbName, "atelier_vault_runtime", conditionalResetSql(2, gen2)),
       runPsql(psql, sockDir, dbName, "atelier_vault_runtime", stalePutTx),
     ]);
     const activeSessionsAfterReset = await runPsql(
@@ -367,13 +466,16 @@ async function main(): Promise<void> {
     );
     record(
       "W02-6",
-      "原子的 Reset ＆ 旧セッション全失効 vs 並行 PUT 競合",
-      resetRes.ok &&
-        resetRes.stdout.includes("RESET:3") &&
+      "条件付き原子的 Reset ＆ 旧セッション全失効 vs 並行 PUT 競合（P1-6 回帰）",
+      staleResetRes.ok &&
+        staleResetRes.stdout.includes("RESET:NONE:REVOKED:0") &&
+        sessionsAfterStaleReset.stdout.endsWith("2") &&
+        resetRes.ok &&
+        resetRes.stdout.includes("RESET:3:REVOKED:2") &&
         stalePutRes.ok &&
         !stalePutRes.stdout.includes("STALE_PUT:") &&
         activeSessionsAfterReset.stdout.endsWith("0"),
-      "Reset=v3 確定・旧世代並行 PUT 0 行・全セッション revoked_at 設定",
+      "CAS 不一致時は失効 0 件・一致時のみ v3 確定＋2 セッション同時失効・並行旧 PUT 0 行",
     );
 
     // Check 7: Transaction failure rollback atomicity
@@ -472,8 +574,25 @@ async function main(): Promise<void> {
       "同一接続の次トランザクションへ app.current_subject が残留せず 0 件",
     );
 
-    // Check 10: Local synthetic backup (pg_dump) BEFORE tombstone -> tombstone DELETE -> recreate new vault_2 -> restore fail-closed anti-resurrection check!
-    // FORCE RLS が有効なため、実行時ロール・migrator は全件ダンプ不可。読み取り専用バックアップロール（SELECT のみ・BYPASSRLS）を分離する。
+    // Check 10: Local synthetic backup (pg_dump) BEFORE tombstone (Alice) and BEFORE key-reset (Bob)
+    // -> tombstone DELETE Alice + recreate new vault -> advance Bob to genBob2/v2 -> restore fail-closed check detects BOTH!
+    const createBobVault = await runPsql(
+      psql,
+      sockDir,
+      dbName,
+      "atelier_vault_runtime",
+      `
+      BEGIN;
+      SELECT set_config('app.current_app','${app}',true);
+      SELECT set_config('app.current_env','${env}',true);
+      SELECT set_config('app.current_subject','sub-bob-01',true);
+      INSERT INTO atelier_sync.vaults (vault_id, account_id, app, env, subject, keyring_json, envelope_json, version, generation)
+      VALUES ('${vaultBob1}', '${accBob}', '${app}', '${env}', 'sub-bob-01', '${keyringJson}'::jsonb, '${envJson1}'::jsonb, 1, '${genBob1}');
+      COMMIT;
+      `,
+    );
+    if (!createBobVault.ok) throw new Error(`create bob vault failed: ${createBobVault.stderr}`);
+
     await runPsql(
       psql,
       sockDir,
@@ -487,7 +606,7 @@ async function main(): Promise<void> {
     );
     execFileSync(pgDump, ["-h", sockDir, "-U", "atelier_backup_reader", "-d", dbName, "--schema=atelier_sync", "-f", dumpFile]);
 
-    // Apply tombstone to vault 1 + record in separate control plane + create new vault 2 for same account
+    // Apply tombstone to Alice vault 1 + create new vault 2 for Alice + reset Bob to genBob2 / version 2
     const tombstoneAndRecreate = await runPsql(
       psql,
       sockDir,
@@ -500,20 +619,8 @@ async function main(): Promise<void> {
       SELECT set_config('app.current_subject','sub-alice',true);
       UPDATE atelier_sync.vaults SET envelope_json = NULL, deleted_at = now(), version = version + 1 WHERE vault_id = '${activeVaultId}';
       INSERT INTO atelier_sync.vaults (vault_id, account_id, app, env, subject, keyring_json, envelope_json, version, generation)
-      VALUES ('${vaultAlice2}', '${accAlice}', '${app}', '${env}', 'sub-alice', '${keyringJson}'::jsonb, '${envJson1}'::jsonb, 1, '${randomUUID()}');
+      VALUES ('${vaultAlice2}', '${accAlice}', '${app}', '${env}', 'sub-alice', '${keyringJson}'::jsonb, '${envJson1}'::jsonb, 1, '${randomUUID().toLowerCase()}');
       COMMIT;
-      `,
-    );
-    await runPsql(
-      psql,
-      sockDir,
-      dbName,
-      "atelier_migrator",
-      `
-      INSERT INTO atelier_control.recovery_epochs (app, env, current_epoch) VALUES ('${app}', '${env}', 'epoch-2-restored')
-      ON CONFLICT (app, env) DO UPDATE SET current_epoch = EXCLUDED.current_epoch;
-      INSERT INTO atelier_control.tombstone_ledger (vault_id, app, env, latest_generation, min_valid_version, permanently_deleted)
-      VALUES ('${activeVaultId}', '${app}', '${env}', '${gen2}', 9007199254740995, true);
       `,
     );
 
@@ -528,8 +635,10 @@ async function main(): Promise<void> {
       `
       GRANT USAGE ON SCHEMA atelier_sync, atelier_control TO atelier_backup_reader;
       GRANT SELECT ON ALL TABLES IN SCHEMA atelier_sync, atelier_control TO atelier_backup_reader;
-      INSERT INTO atelier_control.tombstone_ledger (vault_id, app, env, latest_generation, min_valid_version, permanently_deleted)
-      VALUES ('${activeVaultId}', '${app}', '${env}', '${gen2}', 9007199254740995, true);
+      INSERT INTO atelier_control.recovery_epochs (app, env, current_epoch) VALUES ('${app}', '${env}', 'epoch-2-restored');
+      INSERT INTO atelier_control.tombstone_ledger (vault_id, app, env, latest_generation, min_valid_version, permanently_deleted) VALUES
+        ('${activeVaultId}', '${app}', '${env}', '${gen2}', 9007199254740995, true),
+        ('${vaultBob1}', '${app}', '${env}', '${genBob2}', 2, false);
       `,
     );
     const resurrectedCheck = await runPsql(
@@ -538,16 +647,19 @@ async function main(): Promise<void> {
       restoreDb,
       "atelier_backup_reader",
       `
-      SELECT count(*) FROM atelier_sync.vaults v
-      JOIN atelier_control.tombstone_ledger l ON l.vault_id = v.vault_id
-      WHERE l.permanently_deleted = true AND v.deleted_at IS NULL;
+      SELECT
+        count(*) FILTER (WHERE l.permanently_deleted = true AND v.deleted_at IS NULL)::text
+        || ':' ||
+        count(*) FILTER (WHERE l.permanently_deleted = false AND (v.version < l.min_valid_version OR v.generation <> l.latest_generation))::text
+      FROM atelier_sync.vaults v
+      JOIN atelier_control.tombstone_ledger l ON l.vault_id = v.vault_id AND l.app = v.app AND l.env = v.env;
       `,
     );
     record(
       "W02-10",
-      "永続 tombstone＋新 ID 再作成両立 ＆ ローカル合成バックアップ復元時の復活検知（fail-closed）",
-      tombstoneAndRecreate.ok && resurrectedCheck.ok && resurrectedCheck.stdout === "1",
-      "tombstone 後の新 vault_id 再作成成功・古い dump 復元時の削除済み復活 1 件を隔離 DB で検知",
+      "永続 tombstone＋新 ID 再作成両立 ＆ 合成バックアップ復元時の削除復活・世代巻き戻し検知（fail-closed）",
+      tombstoneAndRecreate.ok && resurrectedCheck.ok && resurrectedCheck.stdout === "1:1",
+      `tombstone 後の新 vault_id 再作成成功・復元隔離 DB で削除復活 1 件＋世代/版巻き戻し 1 件を検知 (${resurrectedCheck.stdout})`,
     );
 
     const failedCount = results.filter((item) => !item.passed).length;

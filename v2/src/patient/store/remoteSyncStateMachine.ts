@@ -16,8 +16,10 @@ import {
   type VaultAadScope,
 } from "../../adapters/cryptoAdapter.ts";
 import {
+  compareRevisions,
   generateMutationId,
   incrementRevision,
+  parseVaultStamp,
   type AuthenticatedSession,
   type MutationReceipt,
   type RemoteError,
@@ -51,6 +53,8 @@ export interface UnknownCommitRecord {
   readonly mutationId: string;
   readonly operation: "create" | "put" | "reset" | "delete";
   readonly localSnapshotPreserved: PatientStateSnapshot;
+  /** create / reset 応答喪失時も 40 字リカバリキーを消失させず、突合確定までメモリ内に一時保持する。 */
+  readonly pendingRecoveryKey?: string;
 }
 
 export type RemoteSyncState =
@@ -130,17 +134,26 @@ export async function initializeRemoteVault(params: {
     if (res.error === "unknown_commit") {
       return ok({
         phase: "unknown_commit",
-        pending: { mutationId, operation: "create", localSnapshotPreserved: params.localSnapshot },
+        pending: {
+          mutationId,
+          operation: "create",
+          localSnapshotPreserved: params.localSnapshot,
+          pendingRecoveryKey: created.value.recoveryKey,
+        },
         requiresReauth: false,
       });
     }
     return res;
   }
+  const validatedStamp = parseVaultStamp(res.value);
+  if (!validatedStamp.ok || validatedStamp.value.vaultId !== reserved.value.vaultId || validatedStamp.value.revision !== "1") {
+    return err("invalid_payload");
+  }
   return ok({
     phase: "unlocked_synced",
     vault: {
       authSession: params.authSession,
-      stamp: res.value,
+      stamp: validatedStamp.value,
       keyring: created.value.keyring,
       dataKey: created.value.dataKey,
     },
@@ -158,6 +171,16 @@ export async function unlockRemoteVault(params: {
   const fetched = await params.transport.getVault();
   if (!fetched.ok) {
     return fetched;
+  }
+  const stampRes = parseVaultStamp({
+    vaultId: fetched.value.vaultId,
+    revision: fetched.value.revision,
+    generation: fetched.value.generation,
+    etag: fetched.value.etag,
+    updatedAt: fetched.value.updatedAt,
+  });
+  if (!stampRes.ok) {
+    return stampRes;
   }
   const scope = scopeOf(params.config, fetched.value.vaultId, fetched.value.generation);
   const keyRes = await unlockKeyringV2(fetched.value.keyring, params.secret, scope);
@@ -181,13 +204,7 @@ export async function unlockRemoteVault(params: {
       phase: "unlocked_synced",
       vault: {
         authSession: params.authSession,
-        stamp: {
-          vaultId: fetched.value.vaultId,
-          revision: fetched.value.revision,
-          generation: fetched.value.generation,
-          etag: fetched.value.etag,
-          updatedAt: fetched.value.updatedAt,
-        },
+        stamp: stampRes.value,
         keyring: fetched.value.keyring,
         dataKey: keyRes.value,
       },
@@ -198,7 +215,8 @@ export async function unlockRemoteVault(params: {
 
 /**
  * 4. 楽観ロック（If-Match）付き更新。
- * 412 競合時は自動上書き（LWW）を行わず、最新リモートを復号して両原本を並べる conflict_detected 状態へ遷移する。
+ * 412 競合時は自動上書き（LWW）を行わず、厳密に新しい revision・同一 vaultId を検証した最新リモートを復号して
+ * 両原本を並べる conflict_detected 状態へ遷移する（古い revision へのロールバック攻撃を拒否）。
  */
 export async function pushRemoteVaultCas(params: {
   readonly transport: RemoteSyncTransport;
@@ -238,6 +256,31 @@ export async function pushRemoteVaultCas(params: {
       if (!latest.ok) {
         return latest;
       }
+      const remoteStampRes = parseVaultStamp({
+        vaultId: latest.value.vaultId,
+        revision: latest.value.revision,
+        generation: latest.value.generation,
+        etag: latest.value.etag,
+        updatedAt: latest.value.updatedAt,
+      });
+      if (!remoteStampRes.ok) {
+        return remoteStampRes;
+      }
+      // ロールバック攻撃防止：別 vaultId や既知 revision 以下の古い版を競合相手として受け入れない
+      if (remoteStampRes.value.vaultId !== params.vault.stamp.vaultId) {
+        return err("scope_mismatch");
+      }
+      const revCmp = compareRevisions(remoteStampRes.value.revision, params.vault.stamp.revision);
+      if (!revCmp.ok || revCmp.value < 0) {
+        return err("revision_mismatch");
+      }
+      // 同一 revision で競合が返るのは復旧 epoch 更新等のケース（同一世代かつ ETag 変更のみ許可）
+      if (revCmp.value === 0 && remoteStampRes.value.etag === params.vault.stamp.etag) {
+        return err("revision_mismatch");
+      }
+      if (remoteStampRes.value.generation !== params.vault.stamp.generation) {
+        return err("scope_mismatch");
+      }
       const latestScope = scopeOf(params.config, latest.value.vaultId, latest.value.generation);
       const latestPlain = await decryptJsonV2(params.vault.dataKey, latest.value.envelope, {
         scope: latestScope,
@@ -251,24 +294,21 @@ export async function pushRemoteVaultCas(params: {
       if (remoteSnapshot === undefined) {
         return err("corrupt_snapshot");
       }
-      const remoteStamp: VaultStamp = {
-        vaultId: latest.value.vaultId,
-        revision: latest.value.revision,
-        generation: latest.value.generation,
-        etag: latest.value.etag,
-        updatedAt: latest.value.updatedAt,
-      };
       return ok({
         phase: "conflict_detected",
         vault: params.vault,
-        conflict: { localSnapshot: params.localSnapshot, remoteSnapshot, remoteStamp },
+        conflict: { localSnapshot: params.localSnapshot, remoteSnapshot, remoteStamp: remoteStampRes.value },
       });
     }
     return res;
   }
+  const validatedStamp = parseVaultStamp(res.value);
+  if (!validatedStamp.ok || validatedStamp.value.vaultId !== params.vault.stamp.vaultId || validatedStamp.value.revision !== nextRev.value) {
+    return err("invalid_payload");
+  }
   return ok({
     phase: "unlocked_synced",
-    vault: { ...params.vault, stamp: res.value },
+    vault: { ...params.vault, stamp: validatedStamp.value },
   });
 }
 
@@ -331,14 +371,28 @@ export async function resetRemoteVaultAtomic(params: {
     if (res.error === "unknown_commit") {
       return ok({
         outcome: "unknown_commit",
-        pending: { mutationId, operation: "reset", localSnapshotPreserved: params.localSnapshot },
+        pending: {
+          mutationId,
+          operation: "reset",
+          localSnapshotPreserved: params.localSnapshot,
+          pendingRecoveryKey: created.value.recoveryKey,
+        },
       });
     }
     return res;
   }
+  const validatedStamp = parseVaultStamp(res.value);
+  if (
+    !validatedStamp.ok ||
+    validatedStamp.value.vaultId !== params.currentStamp.vaultId ||
+    validatedStamp.value.generation !== newGeneration ||
+    validatedStamp.value.revision !== nextRev.value
+  ) {
+    return err("invalid_payload");
+  }
   return ok({
     outcome: "reset_reauth_required",
-    stamp: res.value,
+    stamp: validatedStamp.value,
     recoveryKey: created.value.recoveryKey,
   });
 }

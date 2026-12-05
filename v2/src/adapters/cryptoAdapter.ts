@@ -458,21 +458,24 @@ export const ENCRYPTED_EXPORT_FORMAT = "atelier-encrypted-export";
 export const ENCRYPTED_EXPORT_CONTEXT = "patient/encrypted-export";
 
 const V2_IDENTIFIER_PATTERN = /^[a-z0-9][a-z0-9._-]{1,63}$/u;
-const V2_UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/iu;
+/** PostgreSQL UUID 出力と完全一致させるため小文字 hex のみ許可する（大文字バイパス・AAD 不一致防止）。 */
+const V2_UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/u;
 const V2_REVISION_PATTERN = /^[1-9][0-9]{0,18}$/u;
 const V2_MAX_BIGINT = 9_223_372_036_854_775_807n;
 
-const COMMON_WEAK_PASSWORDS = new Set([
-  "password1234567",
-  "password12345678",
-  "123456789012345",
-  "1234567890123456",
-  "qwertyuiopasdfg",
-  "resilienceatelier",
-  "resilience-atelier",
-  "passphrase12345",
-  "aaaaaaaaaaaaaaaa",
-]);
+const WEAK_PASSPHRASE_FRAGMENTS = [
+  "password",
+  "passphrase",
+  "123456",
+  "012345",
+  "654321",
+  "qwerty",
+  "asdfgh",
+  "zxcvbn",
+  "abcdef",
+  "resilience",
+  "atelier",
+] as const;
 
 export interface VaultAadScope {
   readonly app: string;
@@ -576,20 +579,23 @@ const envelopeAadV2 = (scope: VaultAadScope, context: string, revision: string):
     revision,
   ]);
 
-/** リモート新規合言葉の強度検査（15 文字以上・空白のみ/反復/一般的弱語句を拒否）。 */
+/** リモート新規合言葉の強度検査（前後空白除去後 15 文字以上・連続空白水増し/弱語句/低多様性を拒否）。 */
 export function isStrongRemotePassphrase(passphrase: string): boolean {
   const normalized = passphrase.normalize("NFKC");
   const trimmed = normalized.trim();
-  const len = countCharacters(normalized);
-  if (trimmed === "" || len < MIN_REMOTE_PASSPHRASE_LENGTH || len > MAX_PASSPHRASE_LENGTH) {
+  const collapsed = trimmed.replace(/\s+/gu, " ");
+  const len = countCharacters(collapsed);
+  if (trimmed === "" || len < MIN_REMOTE_PASSPHRASE_LENGTH || countCharacters(normalized) > MAX_PASSPHRASE_LENGTH) {
     return false;
   }
-  const lowered = trimmed.toLowerCase().replace(/\s+/gu, "");
-  if (COMMON_WEAK_PASSWORDS.has(lowered)) {
-    return false;
+  const compactAlphaNum = trimmed.toLowerCase().replace(/[^a-z0-9]/gu, "");
+  for (const fragment of WEAK_PASSPHRASE_FRAGMENTS) {
+    if (compactAlphaNum.includes(fragment)) {
+      return false;
+    }
   }
-  const uniqueChars = new Set(Array.from(trimmed)).size;
-  return uniqueChars >= 6;
+  const uniqueChars = new Set(Array.from(trimmed.replace(/\s+/gu, ""))).size;
+  return uniqueChars >= 8;
 }
 
 function parseSlotV2Strict(value: unknown): ParsedSlot | undefined {
@@ -950,8 +956,8 @@ export async function openEncryptedExportBundle<T>(params: {
   const scopeRaw = raw.scope;
   if (
     !isRecord(scopeRaw) ||
-    typeof scopeRaw.app !== "string" ||
-    typeof scopeRaw.env !== "string" ||
+    scopeRaw.app !== "resilience-atelier" ||
+    scopeRaw.env !== "portable-export" ||
     typeof scopeRaw.vaultId !== "string" ||
     typeof scopeRaw.generation !== "string"
   ) {

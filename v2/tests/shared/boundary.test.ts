@@ -284,9 +284,11 @@ describe("the ESLint rule for clinician code", () => {
       'import { encryptJson } from "../../adapters/cryptoAdapter.ts";',
       'import { createIndexedDbStorage } from "../../adapters/storageAdapter.ts";',
       'import { createLocalVaultSyncTransport } from "../../adapters/syncAdapter.ts";',
+      'import { createUnconfiguredRemoteSyncTransport } from "../../adapters/remoteSyncAdapter.ts";',
+      'import { createSyncApiHandler } from "../../../sync-api/handler.ts";',
       'import { createWebPlatformAdapters } from "../../adapters/platformRegistry.ts";',
       'import type { PersonalResource } from "../../shared/ontology.ts";',
-      "export const used = [pocket, encryptJson, createIndexedDbStorage, createLocalVaultSyncTransport, createWebPlatformAdapters, localStorage, window.indexedDB] as const;",
+      "export const used = [pocket, encryptJson, createIndexedDbStorage, createLocalVaultSyncTransport, createUnconfiguredRemoteSyncTransport, createSyncApiHandler, createWebPlatformAdapters, localStorage, window.indexedDB] as const;",
       "export type Kept = PersonalResource;",
     ].join("\n");
     expect(await restrictedMessages(code, "clinician/model/types.ts")).toEqual([
@@ -296,8 +298,10 @@ describe("the ESLint rule for clinician code", () => {
       "4 no-restricted-imports",
       "5 no-restricted-imports",
       "6 no-restricted-imports",
-      "7 no-restricted-globals",
-      "7 no-restricted-properties",
+      "7 no-restricted-imports",
+      "8 no-restricted-imports",
+      "9 no-restricted-globals",
+      "9 no-restricted-properties",
     ]);
   }, 60_000);
 

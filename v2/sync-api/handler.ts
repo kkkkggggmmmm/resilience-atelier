@@ -9,6 +9,7 @@
  */
 import { randomUUID } from "node:crypto";
 import {
+  exceedsJsonDepth,
   isValidMutationId,
   isValidStrongETag,
   isValidUuid,
@@ -29,8 +30,12 @@ const DEFAULT_IDLE_TIMEOUT_MS = 30 * 60 * 1000;
 const DEFAULT_STEP_UP_WINDOW_MS = 5 * 60 * 1000;
 const DEFAULT_RESERVATION_TTL_MS = 15 * 60 * 1000;
 const DEFAULT_RECEIPT_TTL_MS = 7 * 24 * 60 * 60 * 1000;
+const MAX_RATE_LIMIT_BUCKETS = 4_096;
 
-const FORBIDDEN_CLIENT_AUTHZ_FIELDS = ["subject", "accountId", "account_id", "nickname", "userId", "ownerId"] as const;
+const CREATE_KEYS = new Set(["vaultId", "mutationId", "keyring", "envelope"]);
+const PUT_KEYS = new Set(["mutationId", "envelope"]);
+const RESET_KEYS = new Set(["mutationId", "keyring", "envelope"]);
+const DELETE_KEYS = new Set(["mutationId"]);
 
 const BASE_SECURITY_HEADERS: Readonly<Record<string, string>> = {
   "content-type": "application/json; charset=utf-8",
@@ -42,6 +47,19 @@ const BASE_SECURITY_HEADERS: Readonly<Record<string, string>> = {
 };
 
 const CLEAR_COOKIE_HEADER = `${SESSION_COOKIE_NAME}=; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=0`;
+
+/** 生パス（mutationId や任意文字列）を匿名メトリクスへ絶対に出さないための正規化ルート名。 */
+function normalizeMetricRoute(method: string, pathname: string): string {
+  if (method === "GET" && pathname === "/api/v1/session") return "GET /api/v1/session";
+  if (method === "POST" && pathname === "/api/v1/vault/reserve") return "POST /api/v1/vault/reserve";
+  if (method === "GET" && pathname === "/api/v1/vault") return "GET /api/v1/vault";
+  if (method === "POST" && pathname === "/api/v1/vault") return "POST /api/v1/vault";
+  if (method === "PUT" && pathname === "/api/v1/vault") return "PUT /api/v1/vault";
+  if (method === "POST" && pathname === "/api/v1/vault/reset") return "POST /api/v1/vault/reset";
+  if (method === "DELETE" && pathname === "/api/v1/vault") return "DELETE /api/v1/vault";
+  if (method === "GET" && pathname.startsWith("/api/v1/mutations/")) return "GET /api/v1/mutations/:id";
+  return `${method} /unknown`;
+}
 
 function errorStatusFor(code: RemoteError): number {
   switch (code) {
@@ -96,6 +114,19 @@ export function createSyncMemoryRateLimiter(options: { readonly maxRequests: num
   const buckets = new Map<string, { count: number; resetAt: number }>();
   return {
     allow: (clientKey, nowMs) => {
+      if (buckets.size >= MAX_RATE_LIMIT_BUCKETS) {
+        for (const [k, v] of buckets.entries()) {
+          if (nowMs >= v.resetAt) {
+            buckets.delete(k);
+          }
+        }
+        if (buckets.size >= MAX_RATE_LIMIT_BUCKETS) {
+          const oldestKey = buckets.keys().next().value;
+          if (oldestKey !== undefined) {
+            buckets.delete(oldestKey);
+          }
+        }
+      }
       const entry = buckets.get(clientKey);
       if (entry === undefined || nowMs >= entry.resetAt) {
         buckets.set(clientKey, { count: 1, resetAt: nowMs + options.windowMs });
@@ -110,33 +141,62 @@ export function createSyncMemoryRateLimiter(options: { readonly maxRequests: num
   };
 }
 
+/** ストリーム単位で上限バイト超過を即打ち切る JSON 読込（chunked/細工 Content-Length による OOM 防止）。 */
 async function readBoundedJson(
   request: Request,
+  allowedTopLevelKeys: ReadonlySet<string>,
 ): Promise<Result<Record<string, unknown>, "invalid_payload" | "payload_too_large" | "unsupported_media_type">> {
   const contentType = request.headers.get("content-type")?.split(";")[0]?.trim().toLowerCase();
   if (contentType !== "application/json") {
     return err("unsupported_media_type");
   }
   const declaredLen = request.headers.get("content-length");
-  if (declaredLen !== null && Number(declaredLen) > MAX_HTTP_BODY_BYTES) {
-    return err("payload_too_large");
+  if (declaredLen !== null) {
+    if (!/^[0-9]+$/u.test(declaredLen.trim())) {
+      return err("invalid_payload");
+    }
+    if (Number(declaredLen.trim()) > MAX_HTTP_BODY_BYTES) {
+      return err("payload_too_large");
+    }
   }
-  const rawBytes = new Uint8Array(await request.arrayBuffer());
-  if (rawBytes.byteLength > MAX_HTTP_BODY_BYTES) {
-    return err("payload_too_large");
+  const chunks: Uint8Array[] = [];
+  let totalBytes = 0;
+  if (request.body !== null) {
+    const reader = request.body.getReader();
+    try {
+      for (;;) {
+        const { done, value } = await reader.read();
+        if (done) {
+          break;
+        }
+        totalBytes += value.byteLength;
+        if (totalBytes > MAX_HTTP_BODY_BYTES) {
+          await reader.cancel();
+          return err("payload_too_large");
+        }
+        chunks.push(value);
+      }
+    } catch {
+      return err("invalid_payload");
+    }
+  }
+  const combined = new Uint8Array(totalBytes);
+  let offset = 0;
+  for (const chunk of chunks) {
+    combined.set(chunk, offset);
+    offset += chunk.byteLength;
   }
   let parsed: unknown;
   try {
-    parsed = JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(rawBytes)) as unknown;
+    parsed = JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(combined)) as unknown;
   } catch {
     return err("invalid_payload");
   }
-  if (!isRecord(parsed)) {
+  if (!isRecord(parsed) || exceedsJsonDepth(parsed)) {
     return err("invalid_payload");
   }
-  // クライアント指定の所有者識別子を明示拒否（BOLA 防止）
-  for (const forbiddenKey of FORBIDDEN_CLIENT_AUTHZ_FIELDS) {
-    if (forbiddenKey in parsed) {
+  for (const key of Object.keys(parsed)) {
+    if (!allowedTopLevelKeys.has(key)) {
       return err("invalid_payload");
     }
   }
@@ -189,10 +249,12 @@ export function createSyncApiHandler(config: SyncApiConfig): { readonly fetch: (
     if (token === undefined) {
       return err("unauthenticated");
     }
-    const session = await config.store.getSessionByTokenHash(hashSessionToken(token), config.app, config.env, nowMs);
+    const tokenHash = hashSessionToken(token);
+    const session = await config.store.getSessionByTokenHash(tokenHash, config.app, config.env, nowMs);
     if (session === undefined || nowMs - session.lastSeenAtMs > idleTimeoutMs) {
       return err("unauthenticated");
     }
+    await config.store.touchSession?.(tokenHash, config.app, config.env, nowMs);
     return ok(session);
   };
 
@@ -213,15 +275,23 @@ export function createSyncApiHandler(config: SyncApiConfig): { readonly fetch: (
       const started = now();
       const requestId = randomUUID();
       const url = new URL(request.url);
-      const route = `${request.method} ${url.pathname}`;
+      const route = normalizeMetricRoute(request.method, url.pathname);
+
+      // 許可された当事者専用 Origin 以外へのリクエストを拒否
+      if (url.origin !== config.allowedOrigin) {
+        return fail(requestId, route, started, 403, "forbidden");
+      }
 
       // URL クエリに認証情報・vault 識別子を載せる使い方を拒否
       if (url.search !== "") {
         return fail(requestId, route, started, 400, "invalid_payload");
       }
 
+      const tokenForBucket = parseCookie(request.headers.get("cookie"), SESSION_COOKIE_NAME);
       const clientKey =
-        request.headers.get("cf-connecting-ip") ?? request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "local-client";
+        tokenForBucket !== undefined
+          ? `sess:${hashSessionToken(tokenForBucket).slice(0, 16)}`
+          : request.headers.get("cf-connecting-ip") ?? "unauthenticated-client";
       if (!config.rateLimiter.allow(clientKey, started)) {
         return fail(requestId, route, started, 429, "rate_limited");
       }
@@ -284,7 +354,7 @@ export function createSyncApiHandler(config: SyncApiConfig): { readonly fetch: (
         }
       }
 
-      // POST /api/v1/vault/reserve
+      // POST /api/v1/vault/reserve（空ボディ許可または JSON 空オブジェクトのみ）
       if (request.method === "POST" && url.pathname === "/api/v1/vault/reserve") {
         const reserved = await config.store.reserveVaultId(ctx, reservationTtlMs);
         if (!reserved.ok) {
@@ -298,7 +368,7 @@ export function createSyncApiHandler(config: SyncApiConfig): { readonly fetch: (
         if (request.headers.get("if-none-match") !== "*") {
           return fail(requestId, route, started, 428, "precondition_required");
         }
-        const bodyRes = await readBoundedJson(request);
+        const bodyRes = await readBoundedJson(request, CREATE_KEYS);
         if (!bodyRes.ok) {
           return fail(
             requestId,
@@ -360,7 +430,7 @@ export function createSyncApiHandler(config: SyncApiConfig): { readonly fetch: (
         if (!isValidStrongETag(ifMatch)) {
           return fail(requestId, route, started, 412, "conflict");
         }
-        const bodyRes = await readBoundedJson(request);
+        const bodyRes = await readBoundedJson(request, PUT_KEYS);
         if (!bodyRes.ok) {
           return fail(
             requestId,
@@ -369,9 +439,6 @@ export function createSyncApiHandler(config: SyncApiConfig): { readonly fetch: (
             bodyRes.error === "unsupported_media_type" ? 415 : bodyRes.error === "payload_too_large" ? 413 : 400,
             bodyRes.error,
           );
-        }
-        if ("keyring" in bodyRes.value) {
-          return fail(requestId, route, started, 400, "invalid_payload");
         }
         const { mutationId, envelope } = bodyRes.value;
         if (!isValidMutationId(mutationId)) {
@@ -414,7 +481,7 @@ export function createSyncApiHandler(config: SyncApiConfig): { readonly fetch: (
         if (!isValidStrongETag(ifMatch)) {
           return fail(requestId, route, started, 412, "conflict");
         }
-        const bodyRes = await readBoundedJson(request);
+        const bodyRes = await readBoundedJson(request, RESET_KEYS);
         if (!bodyRes.ok) {
           return fail(
             requestId,
@@ -480,7 +547,7 @@ export function createSyncApiHandler(config: SyncApiConfig): { readonly fetch: (
         if (!isValidStrongETag(ifMatch)) {
           return fail(requestId, route, started, 412, "conflict");
         }
-        const bodyRes = await readBoundedJson(request);
+        const bodyRes = await readBoundedJson(request, DELETE_KEYS);
         if (!bodyRes.ok) {
           return fail(
             requestId,

@@ -215,6 +215,14 @@ export function createMemorySyncStoreFixture(initialEpoch = "epoch-1"): MemorySy
       return Promise.resolve(sess);
     },
 
+    touchSession: (tokenHash, app, env, nowMs) => {
+      const sess = sessions.get(tokenHash);
+      if (sess !== undefined && sess.app === app && sess.env === env && sess.revokedAtMs === undefined && nowMs < sess.expiresAtMs) {
+        sessions.set(tokenHash, { ...sess, lastSeenAtMs: nowMs });
+      }
+      return Promise.resolve();
+    },
+
     revokeAllSessionsForSubject: (app, env, subject, nowMs) =>
       Promise.resolve(revokeSubjectSessionsSync(app, env, subject, nowMs)),
 
@@ -228,7 +236,7 @@ export function createMemorySyncStoreFixture(initialEpoch = "epoch-1"): MemorySy
         app: ctx.app,
         env: ctx.env,
         subject: ctx.subject,
-        vaultId: randomUUID(),
+        vaultId: randomUUID().toLowerCase(),
         expiresAtMs: ctx.nowMs + ttlMs,
       };
       reservations.set(key, next);

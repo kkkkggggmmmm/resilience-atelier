@@ -56,15 +56,29 @@ self.addEventListener("fetch", (event) => {
     return;
   }
   const url = new URL(request.url);
-  if (url.origin !== self.location.origin || url.pathname.startsWith("/api/") || url.pathname.startsWith("/auth/")) {
+  if (url.origin !== self.location.origin || url.pathname.split("/").some((segment) => segment === "api" || segment === "auth")) {
     return;
   }
+
+  const isCacheableStaticResponse = (response) => {
+    if (!response.ok || response.type !== "basic") {
+      return false;
+    }
+    const cc = (response.headers.get("cache-control") ?? "").toLowerCase();
+    if (cc.includes("no-store") || cc.includes("private")) {
+      return false;
+    }
+    if (response.headers.has("set-cookie")) {
+      return false;
+    }
+    return true;
+  };
 
   if (request.mode === "navigate") {
     event.respondWith(
       fetch(request)
         .then((response) => {
-          if (response.ok && response.type === "basic") {
+          if (isCacheableStaticResponse(response)) {
             const copy = response.clone();
             void caches.open(CACHE_NAME).then((cache) => cache.put("./index.html", copy));
           }
@@ -89,7 +103,7 @@ self.addEventListener("fetch", (event) => {
           return cached;
         }
         return fetch(request).then((response) => {
-          if (response.ok && response.type === "basic") {
+          if (isCacheableStaticResponse(response)) {
             const copy = response.clone();
             void caches.open(CACHE_NAME).then((cache) => cache.put(request, copy));
           }
