@@ -16,7 +16,7 @@
 | **E2E 暗号化** | `cryptoAdapter.ts`（Web Crypto API） | WebView 内の Web Crypto API をそのまま利用 | **必須条件**：`capacitor.config.json` で `androidScheme: "https"` を維持すること（`http://` では `crypto.subtle` が無効化される）。 |
 | **オプトイン通知** | `notificationAdapter.ts`（Web 既定 `UNSUPPORTED`） | `@capacitor/local-notifications` 実装の `NotificationPlatform` | 初期設定は必ず完全オフ。1 件のみ予約・追いかけ通知禁止・1 タップ `cancelAll()` を維持。 |
 | **外部リンク・電話** | `externalLinkAdapter.ts`（`tel:` / `https:` / `window.print`） | `@capacitor/browser`（外部相談ページ）・OS 電話発信（`119`/`110`/`#7119`） | `#7119` 等の短縮ダイヤルは OS 仕様で発信不可になる機種があるため、手入力案内を残す。印刷不可時は紙控え案内へフォールバック。 |
-| **任意暗号化同期** | `syncAdapter.ts`（開発版ローカルボールト／未接続スタブ） | 本番 Supabase RLS 暗号化 Blob クライアント（Ask first） | やり取りは `Keyring` と `EncryptedEnvelope` のみ。平文・合言葉・40 字リカバリキーは一切送信しない。 |
+| **任意暗号化同期** | `syncAdapter.ts`（開発版ローカルボールト／未接続スタブ） | 本番 Neon Serverless Postgres 同期 API クライアント（Ask first） | やり取りは `Keyring` と `EncryptedEnvelope` のみ。平文・合言葉・40 字リカバリキーは一切送信しない。 |
 | **オフライン・PWA** | `pwaAdapter.ts`（ビルド生成 `sw.js`） | ネイティブバンドル同梱（`webDir: "dist"`） | ネイティブアプリ内では SW 登録をスキップし、ローカル同梱アセットを直接配信する。 |
 
 ---
