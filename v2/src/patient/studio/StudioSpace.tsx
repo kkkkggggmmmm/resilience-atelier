@@ -1,10 +1,10 @@
 /**
  * 空間 2：今日のスタジオ（spec/SPEC-patient-skill-studio.md 第 2 節・第 3 節）。
  * - 任意の 3 ギア切替（練習ギア 2〜5 分／整えるギア 30 秒〜1 分／リカバリーギア 10 秒〜）。選ばず棚へ直行も可能。
+ * - モジュールを開く／閉じる際にスクロール位置を必ず 0 へ戻し、TIER_2・TIER_3 の冒頭安全案内を確実に先頭表示する。
  * - リカバリーギアでは「今日は休む（回復セッション完了）」を肯定的に記録する（未達成扱いなし）。
- * - 5 つの生活棚＋8 生活テーマ索引から 15 モジュールを探せる。
  */
-import { useId, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import type { FetchLike } from "../../adapters/conferenceTransport.ts";
 import {
   LEGACY_LIFE_THEMES,
@@ -30,6 +30,8 @@ export interface StudioSpaceProps {
   readonly safetyCopy: SafetyLockedCopy;
   readonly initialGear?: StudioGear;
   readonly initialShelf?: PatientShelf;
+  readonly controlledModuleId?: string;
+  readonly onModuleChange?: (moduleId: string | undefined) => void;
   readonly onStateChange: (next: PatientStateSnapshot) => void;
   readonly onOpenSupport: () => void;
   readonly reducedMotionOverride?: boolean;
@@ -49,6 +51,8 @@ export function StudioSpace({
   safetyCopy,
   initialGear = "practice",
   initialShelf,
+  controlledModuleId,
+  onModuleChange,
   onStateChange,
   onOpenSupport,
   reducedMotionOverride,
@@ -62,9 +66,28 @@ export function StudioSpace({
   const [gear, setGear] = useState<StudioGear>(initialGear);
   const [selectedShelf, setSelectedShelf] = useState<PatientShelf | "all">(initialShelf ?? "all");
   const [selectedTheme, setSelectedTheme] = useState<LegacyLifeTheme | "all">("all");
-  const [activeModuleId, setActiveModuleId] = useState<string | undefined>(undefined);
+  const [activeModuleId, setActiveModuleId] = useState<string | undefined>(controlledModuleId);
   const [recoveryNote, setRecoveryNote] = useState("");
   const [recoveryDoneMessage, setRecoveryDoneMessage] = useState("");
+  const [dismissedNotice, setDismissedNotice] = useState("");
+
+  // 外部ハッシュ・ブラウザ戻る操作と同期
+  useEffect(() => {
+    if (controlledModuleId !== activeModuleId && onModuleChange !== undefined) {
+      setActiveModuleId(controlledModuleId);
+    }
+  }, [controlledModuleId, activeModuleId, onModuleChange]);
+
+  // 安全上の重要仕様：モジュールを開く／閉じるときは必ず先頭（y=0）へ戻し、TIER_2・TIER_3 の冒頭案内が隠れないようにする
+  useEffect(() => {
+    const scroller = document.scrollingElement ?? document.documentElement;
+    scroller.scrollTop = 0;
+  }, [activeModuleId]);
+
+  const selectModule = (nextId: string | undefined): void => {
+    setActiveModuleId(nextId);
+    onModuleChange?.(nextId);
+  };
 
   const activeModule = activeModuleId === undefined ? undefined : PATIENT_MODULES.find((item) => item.id === activeModuleId);
 
@@ -98,7 +121,11 @@ export function StudioSpace({
           onStateChange(recordTriedMix(state, moduleId, conditionId));
         }}
         onBack={() => {
-          setActiveModuleId(undefined);
+          selectModule(undefined);
+        }}
+        onDismissModule={() => {
+          setDismissedNotice("今日は見送ることにしました。無理に使わず、また必要なときに開けます。");
+          selectModule(undefined);
         }}
         onOpenSupport={onOpenSupport}
         {...(reducedMotionOverride === undefined ? {} : { reducedMotionOverride })}
@@ -120,6 +147,12 @@ export function StudioSpace({
 
   return (
     <div className="patient-space">
+      {dismissedNotice !== "" ? (
+        <p className="patient-status patient-status--notice" role="status">
+          {dismissedNotice}
+        </p>
+      ) : null}
+
       <section className="patient-section" aria-labelledby={gearHeadingId}>
         <div className="section-head">
           <h2 id={gearHeadingId}>今日のギア（任意・選ばず下の棚から開いても構いません）</h2>
@@ -137,6 +170,7 @@ export function StudioSpace({
                 aria-pressed={active}
                 onClick={() => {
                   setGear(item.id);
+                  setDismissedNotice("");
                   onStateChange(updatePreferences(state, { preferredGear: item.id }));
                 }}
               >
@@ -263,7 +297,6 @@ export function StudioSpace({
         </section>
       ) : null}
 
-      {/* 5 つの生活棚 ＋ 8 生活テーマ索引（練習ギアでも、ギア未選択・整えるギアからも直接開ける） */}
       {gear !== "recovery" ? (
         <section className="patient-section" aria-labelledby={shelfHeadingId}>
           <div className="section-head">
@@ -343,7 +376,8 @@ export function StudioSpace({
                     type="button"
                     className="module-card__btn"
                     onClick={() => {
-                      setActiveModuleId(mod.id);
+                      setDismissedNotice("");
+                      selectModule(mod.id);
                     }}
                   >
                     <span className="pocket-item__meta">

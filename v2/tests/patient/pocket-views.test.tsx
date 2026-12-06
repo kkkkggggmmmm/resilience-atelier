@@ -108,7 +108,7 @@ describe("PocketSpace (Space 1: 今すぐポケット)", () => {
     );
 
     fireEvent.click(screen.getByRole("button", { name: /診察で大きく見せる/u }));
-    const displayRegion = screen.getByRole("region", { name: /診察で見せる一行（表示中）/u });
+    const displayRegion = screen.getByRole("dialog", { name: /診察で見せる一行（表示中）/u });
     expect(displayRegion.textContent).toContain("最近、眠気が強くて薬の相談をしたいです。");
     expect(within(displayRegion).queryByRole("button", { name: /消す|削除/u })).toBeNull();
 

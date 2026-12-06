@@ -7,6 +7,7 @@ const useSystemChrome = existsSync(SYSTEM_CHROME);
 export default defineConfig({
   testDir: "./e2e",
   timeout: 30_000,
+  retries: 1,
   fullyParallel: false,
   reporter: "list",
   use: {

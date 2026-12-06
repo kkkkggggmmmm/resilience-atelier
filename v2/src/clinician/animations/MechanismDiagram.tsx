@@ -188,6 +188,22 @@ export function MechanismDiagram({ definition, reducedMotion: reducedOverride }:
           <p className="diagram-active-step" aria-live="polite" data-testid="anim-active-step">
             段階 {activeStep + 1}/{definition.steps.length}：{activeStepText}
           </p>
+          <div className="diagram-step-dots" role="group" aria-label="段階を直接選ぶ">
+            {definition.steps.map((step, index) => (
+              <button
+                key={step}
+                type="button"
+                className={index === activeStep ? "diagram-step-dot is-current" : "diagram-step-dot"}
+                aria-pressed={index === activeStep}
+                onClick={() => {
+                  setPlaying(false);
+                  setActiveStep(index);
+                }}
+              >
+                段階 {index + 1}
+              </button>
+            ))}
+          </div>
           <ol className="diagram-steps__list diagram-steps__list--print-all" aria-label="全段階の一覧">
             {definition.steps.map((step, index) => (
               <li key={step} className={index === activeStep ? "is-current" : undefined}>

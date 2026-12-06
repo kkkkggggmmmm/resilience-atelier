@@ -20,9 +20,18 @@ export default defineConfig({
         codeSplitting: {
           groups: [
             { name: "vendor-react", test: /node_modules[\\/](?:react|react-dom|scheduler)[\\/]/ },
-            { name: "clinician-data", test: /[\\/]data[\\/]clinician[\\/]/ },
-            { name: "clinician-app", test: /[\\/]src[\\/]clinician[\\/]/ },
-            { name: "patient-app", test: /[\\/](?:src|data)[\\/]patient[\\/]/ },
+            {
+              name: "shared-core",
+              test: /[\\/](?:src[\\/](?:shared|adapters)|data[\\/]shared|src[\\/]clinician[\\/]model[\\/]types\.ts$|src[\\/]shell[\\/](?:icons\.tsx|ontologyData\.ts)$)/,
+              includeDependenciesRecursively: false,
+            },
+            { name: "clinician-data", test: /[\\/]data[\\/]clinician[\\/]/, includeDependenciesRecursively: false },
+            {
+              name: "clinician-app",
+              test: /[\\/]src[\\/]clinician[\\/](?!model[\\/]types\.ts$)/,
+              includeDependenciesRecursively: false,
+            },
+            { name: "patient-app", test: /[\\/](?:src|data)[\\/]patient[\\/]/, includeDependenciesRecursively: false },
           ],
         },
       },

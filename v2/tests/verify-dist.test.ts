@@ -4,6 +4,7 @@
 import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
+import ts from "typescript";
 import { afterEach, describe, expect, it } from "vitest";
 import { buildServiceWorkerSource } from "../scripts/pwaPlugin.ts";
 import { verifyDistDirectory } from "../scripts/verify-dist.ts";
@@ -57,11 +58,20 @@ describe("verifyDistDirectory (verify:dist)", () => {
     expect(rules.has("NO_SECRET_OR_LEGACY_COLOR")).toBe(true);
   });
 
-  it("generates an offline Service Worker that uses ignoreVary: true so Vary: Origin servers serve crossorigin modules offline and skips /api/", () => {
+  it("generates a syntactically valid offline Service Worker that uses ignoreVary: true, skips /api/ & /auth/, and refuses caching no-store/private/Set-Cookie", () => {
     const sw = buildServiceWorkerSource("atelier-v2-test1234", ["./", "./index.html", "./assets/index.js"]);
+    const transpiled = ts.transpileModule(sw, {
+      fileName: "sw.js",
+      reportDiagnostics: true,
+      compilerOptions: { allowJs: true, target: ts.ScriptTarget.ES2023 },
+    });
+    expect(transpiled.diagnostics ?? []).toEqual([]);
     expect(sw).toContain('cache.match(request, { ignoreVary: true })');
     expect(sw).toContain('cache.match("./index.html", { ignoreVary: true })');
     expect(sw).toContain('request.method !== "GET"');
-    expect(sw).toContain('url.pathname.startsWith("/api/")');
+    expect(sw).toContain('segment === "api" || segment === "auth"');
+    expect(sw).toContain("no-store");
+    expect(sw).toContain("private");
+    expect(sw).toContain("set-cookie");
   });
 });

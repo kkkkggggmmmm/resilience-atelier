@@ -1,36 +1,90 @@
 /**
- * Phase 1 の最小シェル。
+ * レジリエンス・アトリエ v2 メインシェル。
  * - ヘッダー: どの画面からでも 1 回で開ける「支援先」（キーボードでも最初に届く位置）と、
  *   当事者向け／医療者・支援者向けの 1 タップ切替。
- * - 医療者向けの画面の上部には、穏やかな領域標識と「当事者用の画面へ戻る」を常に出す。
- * - 2 つの版は表示を切り替えるだけで、データは一切つながない（保存も履歴も持たない）。
+ * - 昼（「藍の紙」）／夜（「藍の闇」）の手動切替を静かな補助バーに配置し、深夜の眩しさを防ぐ。
+ * - 依存ゼロのハッシュ履歴ルーティングで、ブラウザ戻る／スワイプ戻る・症例ディープリンクに対応。
+ * - 2 つの版は表示を切り替えるだけで、データは一切つながない。
  */
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { isOffline, watchOnlineStatus } from "./adapters/pwaAdapter.ts";
+import type { StudyStep } from "./clinician/views/CaseStudyView.tsx";
+import type { SyntheticCaseId } from "./clinician/model/types.ts";
+import type { PatientSpace } from "./patient/model/types.ts";
 import { ClinicianHome, PatientHome } from "./shell/HomeScreens.tsx";
-import { IconInfo, IconPhone } from "./shell/icons.tsx";
+import { IconInfo, IconMoon, IconPhone, IconSun } from "./shell/icons.tsx";
+import {
+  DEFAULT_ROUTE,
+  isSupportSectionAnchor,
+  parseRouteHash,
+  pushRouteHash,
+  type AppPage,
+  type AppRoute,
+  type AppView,
+} from "./shell/navigation.ts";
 import { SupportScreen } from "./shell/SupportScreen.tsx";
+import { applyThemeChoice, readStoredTheme, resolveEffectiveDark, type ThemeChoice } from "./shell/theme.ts";
 
-type View = "patient" | "clinician";
-type Page = "home" | "support";
+function readInitialRoute(): AppRoute {
+  if (typeof window === "undefined") {
+    return DEFAULT_ROUTE;
+  }
+  return parseRouteHash(window.location.hash) ?? DEFAULT_ROUTE;
+}
 
 export function App() {
-  const [view, setView] = useState<View>("patient");
-  const [page, setPage] = useState<Page>("home");
+  const [route, setRoute] = useState<AppRoute>(readInitialRoute);
   const [offline, setOffline] = useState<boolean>(() => isOffline());
+  const [themeChoice, setThemeChoice] = useState<ThemeChoice>(() => readStoredTheme());
   const headingRef = useRef<HTMLHeadingElement>(null);
   const focusPending = useRef(false);
+  const routeRef = useRef(route);
+  routeRef.current = route;
+
+  const effectiveDark = resolveEffectiveDark(themeChoice);
 
   useEffect(() => watchOnlineStatus(setOffline), []);
 
   useEffect(() => {
-    const label = page === "support" ? "支援先" : view === "clinician" ? "医療者・支援者向け" : "当事者向け";
+    applyThemeChoice(themeChoice);
+  }, [themeChoice]);
+
+  useEffect(() => {
+    const onHashOrPop = (): void => {
+      if (isSupportSectionAnchor(window.location.hash)) {
+        return;
+      }
+      const parsed = parseRouteHash(window.location.hash, routeRef.current.view);
+      if (parsed === undefined) {
+        return;
+      }
+      setRoute(parsed);
+    };
+    window.addEventListener("popstate", onHashOrPop);
+    window.addEventListener("hashchange", onHashOrPop);
+    return () => {
+      window.removeEventListener("popstate", onHashOrPop);
+      window.removeEventListener("hashchange", onHashOrPop);
+    };
+  }, []);
+
+  useEffect(() => {
+    const label =
+      route.page === "support"
+        ? "支援先"
+        : route.view === "clinician"
+          ? route.caseId !== undefined
+            ? `${route.caseId} — 医療者・支援者向け`
+            : "医療者・支援者向け"
+          : route.space === "studio"
+            ? "今日のスタジオ — 当事者向け"
+            : route.space === "shelf"
+              ? "アトリエの棚 — 当事者向け"
+              : "当事者向け";
     document.title = `${label} — レジリエンス・アトリエ（開発版）`;
-  }, [view, page]);
+  }, [route]);
 
   // 画面が変わったら、新しい画面を先頭から見せ、見出しへフォーカスを移す（読み上げ環境で、どこに来たか分かるように）。
-  // 先頭へ戻してからスクロールなしでフォーカスするので、上に固定したヘッダーの下に見出しが隠れない。
-  // 文字を大きくして見出しが画面の下にはみ出すときだけ、見出しが見えるところまで少し送る。
   useEffect(() => {
     if (!focusPending.current) {
       return;
@@ -47,16 +101,62 @@ export function App() {
     if (below > 0) {
       scroller.scrollTop += below + 16;
     }
-  }, [view, page]);
+  }, [route.view, route.page]);
 
-  const go = (nextView: View, nextPage: Page): void => {
-    if (nextView === view && nextPage === page) {
+  const navigate = useCallback((next: AppRoute, moveFocus: boolean): void => {
+    if (moveFocus) {
+      focusPending.current = true;
+    }
+    setRoute(next);
+    pushRouteHash(next);
+  }, []);
+
+  const go = (nextView: AppView, nextPage: AppPage): void => {
+    const current = routeRef.current;
+    if (nextView === current.view && nextPage === current.page && current.moduleId === undefined && current.caseId === undefined) {
       return;
     }
-    focusPending.current = true;
-    setView(nextView);
-    setPage(nextPage);
+    navigate(
+      {
+        view: nextView,
+        page: nextPage,
+        space: nextView === "patient" ? current.space : "pocket",
+      },
+      true,
+    );
   };
+
+  const handlePatientRouteChange = useCallback(
+    (space: PatientSpace, moduleId?: string) => {
+      const next: AppRoute = {
+        view: "patient",
+        page: "home",
+        space,
+        ...(moduleId === undefined ? {} : { moduleId }),
+      };
+      setRoute(next);
+      pushRouteHash(next);
+    },
+    [],
+  );
+
+  const handleClinicianRouteChange = useCallback((caseId: SyntheticCaseId | undefined, step?: StudyStep) => {
+    const next: AppRoute = {
+      view: "clinician",
+      page: "home",
+      space: "pocket",
+      ...(caseId === undefined ? {} : { caseId }),
+      ...(caseId !== undefined && step !== undefined ? { step } : {}),
+    };
+    setRoute(next);
+    pushRouteHash(next);
+  }, []);
+
+  const toggleDayNight = (): void => {
+    setThemeChoice(effectiveDark ? "light" : "dark");
+  };
+
+  const { view, page } = route;
 
   return (
     <div className="app" data-view={view}>
@@ -124,27 +224,62 @@ export function App() {
       ) : null}
       {offline ? (
         <div className="offline-banner" role="status">
-          <p>オフラインで開いています（ポケット・支援先・保存記録はそのまま使えます）。</p>
+          <p>
+            {view === "clinician"
+              ? "オフラインで開いています（10 症例・模式図・固定ディベート・支援先はそのまま使えます）。"
+              : "オフラインで開いています（ポケット・支援先・保存記録はそのまま使えます）。"}
+          </p>
         </div>
       ) : null}
       <main id="main" className="app-main">
-        {page === "support" ? (
-          <SupportScreen
-            headingRef={headingRef}
-            onBack={() => {
-              go(view, "home");
-            }}
-          />
-        ) : view === "clinician" ? (
-          <ClinicianHome headingRef={headingRef} />
-        ) : (
-          <PatientHome
-            headingRef={headingRef}
-            onOpenSupport={() => {
-              go("patient", "support");
-            }}
-          />
-        )}
+        {(() => {
+          const themeControl = (
+            <button
+              type="button"
+              className="theme-toggle-btn"
+              aria-pressed={effectiveDark}
+              aria-label={effectiveDark ? "昼の表示（藍の紙）" : "夜の表示（藍の闇）"}
+              onClick={toggleDayNight}
+            >
+              {effectiveDark ? <IconSun /> : <IconMoon />}
+              <span>{effectiveDark ? "藍の紙" : "藍の闇"}</span>
+            </button>
+          );
+          if (page === "support") {
+            return (
+              <SupportScreen
+                headingRef={headingRef}
+                themeControl={themeControl}
+                onBack={() => {
+                  go(view, "home");
+                }}
+              />
+            );
+          }
+          if (view === "clinician") {
+            return (
+              <ClinicianHome
+                headingRef={headingRef}
+                themeControl={themeControl}
+                routeCaseId={route.caseId}
+                routeStep={route.step}
+                onClinicianRouteChange={handleClinicianRouteChange}
+              />
+            );
+          }
+          return (
+            <PatientHome
+              headingRef={headingRef}
+              themeControl={themeControl}
+              onOpenSupport={() => {
+                go("patient", "support");
+              }}
+              routeSpace={route.space}
+              routeModuleId={route.moduleId}
+              onPatientRouteChange={handlePatientRouteChange}
+            />
+          );
+        })()}
       </main>
     </div>
   );

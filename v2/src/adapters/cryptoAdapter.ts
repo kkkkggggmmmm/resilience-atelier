@@ -66,7 +66,11 @@ export type CryptoFailure =
   /** JSON にできない値 */
   | "not_serializable"
   /** 用途ラベルの形が違う */
-  | "invalid_context";
+  | "invalid_context"
+  /** v2 スコープ（app/env/vaultId/generation）が一致しない */
+  | "scope_mismatch"
+  /** v2 revision（正の 10 進整数文字列）が不正または一致しない */
+  | "revision_mismatch";
 
 /** 鍵束の 1 枠: ある秘密（合言葉またはリカバリキー）で暗号化したデータ鍵。 */
 export interface KeySlot {
@@ -320,8 +324,11 @@ export async function createKeyring(passphrase: string): Promise<Result<CreatedK
     return err("crypto_unavailable");
   }
   const normalized = passphrase.normalize("NFKC");
-  const length = countCharacters(normalized);
-  if (normalized.trim() === "" || length < MIN_PASSPHRASE_LENGTH || length > MAX_PASSPHRASE_LENGTH) {
+  const trimmed = normalized.trim();
+  const trimmedLength = countCharacters(trimmed);
+  const fullLength = countCharacters(normalized);
+  const distinctNonSpace = new Set(Array.from(trimmed.replace(/\s+/gu, ""))).size;
+  if (trimmed === "" || trimmedLength < MIN_PASSPHRASE_LENGTH || fullLength > MAX_PASSPHRASE_LENGTH || distinctNonSpace < 4) {
     return err("weak_passphrase");
   }
   const rawDataKey = randomBytes(DATA_KEY_BYTES);
@@ -445,3 +452,539 @@ export async function decryptJson(dataKey: CryptoKey, envelope: unknown, context
     return err("decrypt_failed");
   }
 }
+
+// ------------------------------------------------------------------ v2 AAD (remote sync & encrypted export)
+export const FORMAT_VERSION_V2 = 2;
+/** リモート同期用の新規合言葉下限（オフライン辞書攻撃耐性のため 15 文字以上＋弱語句拒否）。 */
+export const MIN_REMOTE_PASSPHRASE_LENGTH = 15;
+export const ENCRYPTED_EXPORT_FORMAT = "atelier-encrypted-export";
+export const ENCRYPTED_EXPORT_CONTEXT = "patient/encrypted-export";
+
+const V2_IDENTIFIER_PATTERN = /^[a-z0-9][a-z0-9._-]{1,63}$/u;
+/** PostgreSQL UUID 出力と完全一致させるため小文字 hex のみ許可する（大文字バイパス・AAD 不一致防止）。 */
+const V2_UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/u;
+const V2_REVISION_PATTERN = /^[1-9][0-9]{0,18}$/u;
+const V2_MAX_BIGINT = 9_223_372_036_854_775_807n;
+
+const WEAK_PASSPHRASE_FRAGMENTS = [
+  "password",
+  "passphrase",
+  "123456",
+  "012345",
+  "654321",
+  "qwerty",
+  "asdfgh",
+  "zxcvbn",
+  "abcdef",
+  "resilience",
+  "atelier",
+] as const;
+
+export interface VaultAadScope {
+  readonly app: string;
+  readonly env: string;
+  readonly vaultId: string;
+  readonly generation: string;
+}
+
+export interface KeyringV2 extends VaultAadScope {
+  readonly format: typeof KEYRING_FORMAT;
+  readonly version: typeof FORMAT_VERSION_V2;
+  readonly passphrase: KeySlot;
+  readonly recovery: KeySlot;
+}
+
+export interface EncryptedEnvelopeV2 extends VaultAadScope {
+  readonly format: typeof ENVELOPE_FORMAT;
+  readonly version: typeof FORMAT_VERSION_V2;
+  readonly context: string;
+  /** DB BIGINT を表現する正の 10 進整数文字列。 */
+  readonly revision: string;
+  readonly iv: string;
+  readonly ciphertext: string;
+}
+
+export interface CreatedKeyringV2 {
+  readonly keyring: KeyringV2;
+  readonly recoveryKey: string;
+  readonly dataKey: CryptoKey;
+}
+
+export interface EncryptedExportBundle {
+  readonly format: typeof ENCRYPTED_EXPORT_FORMAT;
+  readonly version: typeof FORMAT_VERSION_V2;
+  readonly scope: VaultAadScope;
+  readonly keyring: KeyringV2;
+  readonly envelope: EncryptedEnvelopeV2;
+  readonly exportedAt: string;
+}
+
+function isValidScope(scope: VaultAadScope): boolean {
+  return (
+    V2_IDENTIFIER_PATTERN.test(scope.app) &&
+    V2_IDENTIFIER_PATTERN.test(scope.env) &&
+    V2_UUID_PATTERN.test(scope.vaultId) &&
+    V2_UUID_PATTERN.test(scope.generation)
+  );
+}
+
+function isValidV2Revision(revision: string): boolean {
+  if (!V2_REVISION_PATTERN.test(revision)) {
+    return false;
+  }
+  const value = BigInt(revision);
+  return value >= 1n && value <= V2_MAX_BIGINT;
+}
+
+/** 曖昧さのない長さプレフィックス付き AAD 符号化（境界衝突・区切り文字注入を防ぐ）。 */
+export function encodeCanonicalAad(parts: readonly string[]): Uint8Array<ArrayBuffer> {
+  const encodedParts = parts.map((part) => encoder.encode(part));
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  for (const bytes of encodedParts) {
+    const prefix = encoder.encode(`${String(bytes.byteLength)}:`);
+    const suffix = encoder.encode("|");
+    chunks.push(prefix, bytes, suffix);
+    total += prefix.byteLength + bytes.byteLength + suffix.byteLength;
+  }
+  const out = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) {
+    out.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return out;
+}
+
+const slotAadV2 = (scope: VaultAadScope, name: SlotName, iterations: number, salt: string): Uint8Array<ArrayBuffer> =>
+  encodeCanonicalAad([
+    KEYRING_FORMAT,
+    String(FORMAT_VERSION_V2),
+    scope.app,
+    scope.env,
+    scope.vaultId,
+    scope.generation,
+    name,
+    "PBKDF2-SHA256",
+    String(iterations),
+    salt,
+  ]);
+
+const envelopeAadV2 = (scope: VaultAadScope, context: string, revision: string): Uint8Array<ArrayBuffer> =>
+  encodeCanonicalAad([
+    ENVELOPE_FORMAT,
+    String(FORMAT_VERSION_V2),
+    scope.app,
+    scope.env,
+    scope.vaultId,
+    scope.generation,
+    context,
+    revision,
+  ]);
+
+/** リモート新規合言葉の強度検査（前後空白除去後 15 文字以上・連続空白水増し/弱語句/低多様性を拒否）。 */
+export function isStrongRemotePassphrase(passphrase: string): boolean {
+  const normalized = passphrase.normalize("NFKC");
+  const trimmed = normalized.trim();
+  const collapsed = trimmed.replace(/\s+/gu, " ");
+  const len = countCharacters(collapsed);
+  if (trimmed === "" || len < MIN_REMOTE_PASSPHRASE_LENGTH || countCharacters(normalized) > MAX_PASSPHRASE_LENGTH) {
+    return false;
+  }
+  const compactAlphaNum = trimmed.toLowerCase().replace(/[^a-z0-9]/gu, "");
+  for (const fragment of WEAK_PASSPHRASE_FRAGMENTS) {
+    if (compactAlphaNum.includes(fragment)) {
+      return false;
+    }
+  }
+  const uniqueChars = new Set(Array.from(trimmed.replace(/\s+/gu, ""))).size;
+  return uniqueChars >= 8;
+}
+
+function parseSlotV2Strict(value: unknown): ParsedSlot | undefined {
+  const parsed = parseSlot(value);
+  if (parsed === undefined || parsed.iterations !== PBKDF2_ITERATIONS) {
+    return undefined;
+  }
+  return parsed;
+}
+
+async function sealSlotV2(
+  subtle: SubtleCrypto,
+  scope: VaultAadScope,
+  name: SlotName,
+  secret: Uint8Array<ArrayBuffer>,
+  rawDataKey: Uint8Array<ArrayBuffer>,
+): Promise<KeySlot> {
+  const saltBytes = randomBytes(SALT_BYTES);
+  const ivBytes = randomBytes(IV_BYTES);
+  const salt = toBase64Url(saltBytes);
+  const keyFromSecret = await deriveKeyFromSecret(subtle, secret, saltBytes, PBKDF2_ITERATIONS);
+  const wrapped = await subtle.encrypt(
+    { name: "AES-GCM", iv: ivBytes, additionalData: slotAadV2(scope, name, PBKDF2_ITERATIONS, salt) },
+    keyFromSecret,
+    rawDataKey,
+  );
+  return { kdf: "PBKDF2-SHA256", iterations: PBKDF2_ITERATIONS, salt, iv: toBase64Url(ivBytes), wrappedKey: toBase64Url(new Uint8Array(wrapped)) };
+}
+
+async function openSlotV2(
+  subtle: SubtleCrypto,
+  scope: VaultAadScope,
+  name: SlotName,
+  slot: ParsedSlot,
+  secret: Uint8Array<ArrayBuffer>,
+): Promise<CryptoKey | undefined> {
+  let raw: Uint8Array<ArrayBuffer>;
+  try {
+    const keyFromSecret = await deriveKeyFromSecret(subtle, secret, slot.saltBytes, slot.iterations);
+    raw = new Uint8Array(
+      await subtle.decrypt(
+        { name: "AES-GCM", iv: slot.ivBytes, additionalData: slotAadV2(scope, name, slot.iterations, slot.salt) },
+        keyFromSecret,
+        slot.wrappedBytes,
+      ),
+    );
+  } catch {
+    return undefined;
+  }
+  try {
+    return await importDataKey(subtle, raw);
+  } finally {
+    raw.fill(0);
+  }
+}
+
+export async function createKeyringV2(passphrase: string, scope: VaultAadScope): Promise<Result<CreatedKeyringV2, CryptoFailure>> {
+  const subtle = getSubtle();
+  if (subtle === undefined) {
+    return err("crypto_unavailable");
+  }
+  if (!isValidScope(scope)) {
+    return err("scope_mismatch");
+  }
+  if (!isStrongRemotePassphrase(passphrase)) {
+    return err("weak_passphrase");
+  }
+  const normalized = passphrase.normalize("NFKC");
+  const rawDataKey = randomBytes(DATA_KEY_BYTES);
+  const recoverySecret = randomBytes(RECOVERY_SECRET_BYTES);
+  try {
+    const recoveryKey = formatRecoveryKey(recoverySecret, await recoveryCheck(subtle, recoverySecret));
+    const keyring: KeyringV2 = {
+      format: KEYRING_FORMAT,
+      version: FORMAT_VERSION_V2,
+      app: scope.app,
+      env: scope.env,
+      vaultId: scope.vaultId,
+      generation: scope.generation,
+      passphrase: await sealSlotV2(subtle, scope, "passphrase", encoder.encode(normalized), rawDataKey),
+      recovery: await sealSlotV2(subtle, scope, "recovery", recoverySecret, rawDataKey),
+    };
+    return ok({ keyring, recoveryKey, dataKey: await importDataKey(subtle, rawDataKey) });
+  } catch {
+    return err("encrypt_failed");
+  } finally {
+    rawDataKey.fill(0);
+    recoverySecret.fill(0);
+  }
+}
+
+export async function unlockKeyringV2(
+  keyring: unknown,
+  secret: UnlockSecret,
+  expectedScope: VaultAadScope,
+): Promise<Result<CryptoKey, CryptoFailure>> {
+  const subtle = getSubtle();
+  if (subtle === undefined) {
+    return err("crypto_unavailable");
+  }
+  if (!isValidScope(expectedScope)) {
+    return err("scope_mismatch");
+  }
+  if (!isRecord(keyring) || keyring.format !== KEYRING_FORMAT) {
+    return err("invalid_keyring");
+  }
+  if (keyring.version !== FORMAT_VERSION_V2) {
+    return err(typeof keyring.version === "number" ? "unsupported_version" : "invalid_keyring");
+  }
+  if (
+    keyring.app !== expectedScope.app ||
+    keyring.env !== expectedScope.env ||
+    keyring.vaultId !== expectedScope.vaultId ||
+    keyring.generation !== expectedScope.generation
+  ) {
+    return err("scope_mismatch");
+  }
+  // 異常反復回数・不正スロットは KDF 実行前に即時拒否する
+  const passphraseSlot = parseSlotV2Strict(keyring.passphrase);
+  const recoverySlot = parseSlotV2Strict(keyring.recovery);
+  if (passphraseSlot === undefined || recoverySlot === undefined) {
+    return err("invalid_keyring");
+  }
+  if (secret.kind === "passphrase") {
+    const key = await openSlotV2(subtle, expectedScope, "passphrase", passphraseSlot, encoder.encode(secret.passphrase.normalize("NFKC")));
+    return key === undefined ? err("wrong_secret") : ok(key);
+  }
+  const recoverySecret = await parseRecoveryKey(subtle, secret.recoveryKey);
+  if (recoverySecret === undefined) {
+    return err("invalid_recovery_key");
+  }
+  try {
+    const key = await openSlotV2(subtle, expectedScope, "recovery", recoverySlot, recoverySecret);
+    return key === undefined ? err("wrong_secret") : ok(key);
+  } finally {
+    recoverySecret.fill(0);
+  }
+}
+
+export async function encryptJsonV2(
+  dataKey: CryptoKey,
+  value: unknown,
+  params: { readonly scope: VaultAadScope; readonly context: string; readonly revision: string },
+): Promise<Result<EncryptedEnvelopeV2, CryptoFailure>> {
+  const subtle = getSubtle();
+  if (subtle === undefined) {
+    return err("crypto_unavailable");
+  }
+  if (!isValidScope(params.scope)) {
+    return err("scope_mismatch");
+  }
+  if (!isContextLabel(params.context)) {
+    return err("invalid_context");
+  }
+  if (!isValidV2Revision(params.revision)) {
+    return err("revision_mismatch");
+  }
+  let text: unknown;
+  try {
+    text = JSON.stringify(value);
+  } catch {
+    return err("not_serializable");
+  }
+  if (typeof text !== "string") {
+    return err("not_serializable");
+  }
+  const ivBytes = randomBytes(IV_BYTES);
+  let sealed: ArrayBuffer;
+  try {
+    sealed = await subtle.encrypt(
+      { name: "AES-GCM", iv: ivBytes, additionalData: envelopeAadV2(params.scope, params.context, params.revision) },
+      dataKey,
+      encoder.encode(text),
+    );
+  } catch {
+    return err("encrypt_failed");
+  }
+  return ok({
+    format: ENVELOPE_FORMAT,
+    version: FORMAT_VERSION_V2,
+    app: params.scope.app,
+    env: params.scope.env,
+    vaultId: params.scope.vaultId,
+    generation: params.scope.generation,
+    context: params.context,
+    revision: params.revision,
+    iv: toBase64Url(ivBytes),
+    ciphertext: toBase64Url(new Uint8Array(sealed)),
+  });
+}
+
+export async function decryptJsonV2(
+  dataKey: CryptoKey,
+  envelope: unknown,
+  expected: { readonly scope: VaultAadScope; readonly context: string; readonly revision: string },
+): Promise<Result<unknown, CryptoFailure>> {
+  const subtle = getSubtle();
+  if (subtle === undefined) {
+    return err("crypto_unavailable");
+  }
+  if (!isValidScope(expected.scope)) {
+    return err("scope_mismatch");
+  }
+  if (!isContextLabel(expected.context)) {
+    return err("invalid_context");
+  }
+  if (!isValidV2Revision(expected.revision)) {
+    return err("revision_mismatch");
+  }
+  if (!isRecord(envelope) || envelope.format !== ENVELOPE_FORMAT) {
+    return err("invalid_envelope");
+  }
+  if (envelope.version !== FORMAT_VERSION_V2) {
+    return err(typeof envelope.version === "number" ? "unsupported_version" : "invalid_envelope");
+  }
+  if (
+    envelope.app !== expected.scope.app ||
+    envelope.env !== expected.scope.env ||
+    envelope.vaultId !== expected.scope.vaultId ||
+    envelope.generation !== expected.scope.generation
+  ) {
+    return err("scope_mismatch");
+  }
+  if (envelope.context !== expected.context) {
+    return err("context_mismatch");
+  }
+  if (envelope.revision !== expected.revision) {
+    return err("revision_mismatch");
+  }
+  const { iv, ciphertext } = envelope;
+  if (typeof iv !== "string" || typeof ciphertext !== "string") {
+    return err("invalid_envelope");
+  }
+  const ivBytes = fromBase64Url(iv);
+  const cipherBytes = fromBase64Url(ciphertext);
+  if (ivBytes?.length !== IV_BYTES || cipherBytes === undefined || cipherBytes.length < GCM_TAG_BYTES) {
+    return err("invalid_envelope");
+  }
+  let plain: ArrayBuffer;
+  try {
+    plain = await subtle.decrypt(
+      { name: "AES-GCM", iv: ivBytes, additionalData: envelopeAadV2(expected.scope, expected.context, expected.revision) },
+      dataKey,
+      cipherBytes,
+    );
+  } catch {
+    return err("decrypt_failed");
+  }
+  try {
+    return ok(JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(plain)) as unknown);
+  } catch {
+    return err("decrypt_failed");
+  }
+}
+
+/**
+ * 端末内での v1 → v2 安全移行（復号 → スキーマ検証 → 新 v2 暗号化 → ラウンドトリップ復号検証）。
+ * 元の v1 データやローカル原本は一切削除しない。
+ */
+export async function migrateV1ToV2InDevice<T>(params: {
+  readonly v1Keyring: Keyring;
+  readonly v1Envelope: EncryptedEnvelope;
+  readonly v1Secret: UnlockSecret;
+  readonly v1Context: string;
+  readonly newPassphrase: string;
+  readonly targetScope: VaultAadScope;
+  readonly targetContext: string;
+  readonly parseSnapshot: (raw: unknown) => T | undefined;
+}): Promise<Result<CreatedKeyringV2 & { readonly envelope: EncryptedEnvelopeV2; readonly verifiedSnapshot: T }, CryptoFailure | "corrupt_snapshot">> {
+  const v1Key = await unlockKeyring(params.v1Keyring, params.v1Secret);
+  if (!v1Key.ok) {
+    return v1Key;
+  }
+  const opened = await decryptJson(v1Key.value, params.v1Envelope, params.v1Context);
+  if (!opened.ok) {
+    return opened;
+  }
+  const snapshot = params.parseSnapshot(opened.value);
+  if (snapshot === undefined) {
+    return err("corrupt_snapshot");
+  }
+  const created = await createKeyringV2(params.newPassphrase, params.targetScope);
+  if (!created.ok) {
+    return created;
+  }
+  const sealed = await encryptJsonV2(created.value.dataKey, snapshot, {
+    scope: params.targetScope,
+    context: params.targetContext,
+    revision: "1",
+  });
+  if (!sealed.ok) {
+    return sealed;
+  }
+  const roundtrip = await decryptJsonV2(created.value.dataKey, sealed.value, {
+    scope: params.targetScope,
+    context: params.targetContext,
+    revision: "1",
+  });
+  if (!roundtrip.ok) {
+    return roundtrip;
+  }
+  const verified = params.parseSnapshot(roundtrip.value);
+  if (verified === undefined) {
+    return err("corrupt_snapshot");
+  }
+  return ok({ ...created.value, envelope: sealed.value, verifiedSnapshot: verified });
+}
+
+/** 別 Origin 移行・安全なオフライン退避用の暗号化エクスポート（平文 JSON 書き出しと厳密分離）。 */
+export async function createEncryptedExportBundle(params: {
+  readonly passphrase: string;
+  readonly payload: unknown;
+  readonly exportedAtIso?: string;
+}): Promise<Result<{ readonly bundle: EncryptedExportBundle; readonly recoveryKey: string }, CryptoFailure>> {
+  const scope: VaultAadScope = {
+    app: "resilience-atelier",
+    env: "portable-export",
+    vaultId: crypto.randomUUID(),
+    generation: crypto.randomUUID(),
+  };
+  const created = await createKeyringV2(params.passphrase, scope);
+  if (!created.ok) {
+    return created;
+  }
+  const sealed = await encryptJsonV2(created.value.dataKey, params.payload, {
+    scope,
+    context: ENCRYPTED_EXPORT_CONTEXT,
+    revision: "1",
+  });
+  if (!sealed.ok) {
+    return sealed;
+  }
+  return ok({
+    bundle: {
+      format: ENCRYPTED_EXPORT_FORMAT,
+      version: FORMAT_VERSION_V2,
+      scope,
+      keyring: created.value.keyring,
+      envelope: sealed.value,
+      exportedAt: params.exportedAtIso ?? new Date().toISOString(),
+    },
+    recoveryKey: created.value.recoveryKey,
+  });
+}
+
+export async function openEncryptedExportBundle<T>(params: {
+  readonly rawBundle: unknown;
+  readonly secret: UnlockSecret;
+  readonly parseSnapshot: (raw: unknown) => T | undefined;
+}): Promise<Result<T, CryptoFailure | "corrupt_snapshot">> {
+  const raw = params.rawBundle;
+  if (!isRecord(raw) || raw.format !== ENCRYPTED_EXPORT_FORMAT) {
+    return err("invalid_envelope");
+  }
+  if (raw.version !== FORMAT_VERSION_V2) {
+    return err(typeof raw.version === "number" ? "unsupported_version" : "invalid_envelope");
+  }
+  const scopeRaw = raw.scope;
+  if (
+    !isRecord(scopeRaw) ||
+    scopeRaw.app !== "resilience-atelier" ||
+    scopeRaw.env !== "portable-export" ||
+    typeof scopeRaw.vaultId !== "string" ||
+    typeof scopeRaw.generation !== "string"
+  ) {
+    return err("scope_mismatch");
+  }
+  const scope: VaultAadScope = {
+    app: scopeRaw.app,
+    env: scopeRaw.env,
+    vaultId: scopeRaw.vaultId,
+    generation: scopeRaw.generation,
+  };
+  const unlocked = await unlockKeyringV2(raw.keyring, params.secret, scope);
+  if (!unlocked.ok) {
+    return unlocked;
+  }
+  const opened = await decryptJsonV2(unlocked.value, raw.envelope, {
+    scope,
+    context: ENCRYPTED_EXPORT_CONTEXT,
+    revision: "1",
+  });
+  if (!opened.ok) {
+    return opened;
+  }
+  const parsed = params.parseSnapshot(opened.value);
+  return parsed === undefined ? err("corrupt_snapshot") : ok(parsed);
+}
+

@@ -171,6 +171,14 @@ h3 {
   font-weight: 700;
 }
 
+h4,
+h5 {
+  margin: 0;
+  font-size: var(--text-body);
+  line-height: var(--leading-heading);
+  font-weight: 700;
+}
+
 p,
 li {
   text-wrap: pretty;
@@ -823,6 +831,142 @@ h1[tabindex="-1"]:focus {
   }
 }
 
+/* ---------------------------------------------------------------- 補助バー・テーマ切替・支援先補助 */
+.utility-strip {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: var(--space-3);
+}
+
+.theme-toggle-btn,
+.support-quick-back {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 44px;
+  padding: 0 var(--space-3);
+  border: 1px solid var(--rule-strong);
+  border-radius: var(--radius-pill);
+  background: var(--sheet);
+  color: var(--ink);
+  font-size: var(--text-note);
+  font-weight: 700;
+}
+
+.theme-toggle-btn:hover,
+.support-quick-back:hover {
+  border-color: var(--ai);
+  background: var(--ai-wash);
+}
+
+.lazy-loading {
+  padding: var(--space-6) var(--space-4);
+  color: var(--ink-soft);
+  text-align: center;
+}
+
+.support-top-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.support-entry__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.support-availability {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: 0 var(--space-2);
+  border: 1px solid var(--rule-strong);
+  border-radius: var(--radius-pill);
+  background: var(--paper);
+  color: var(--ink-soft);
+  font-size: var(--text-note);
+  font-weight: 700;
+}
+
+.support-availability.is-open {
+  border-color: var(--koke);
+  color: var(--koke);
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+@media (max-width: 40em) {
+  .app-header {
+    gap: var(--space-1) var(--space-2);
+    padding-block: var(--space-1);
+  }
+
+  .brand {
+    flex: 1 1 8rem;
+  }
+
+  .brand-tag {
+    display: none;
+  }
+
+  .view-switch {
+    padding: 1px;
+  }
+
+  .view-switch button {
+    padding: 0 var(--space-3);
+    font-size: var(--text-note);
+  }
+
+  .support-button {
+    padding: 0 var(--space-3);
+    font-size: var(--text-note);
+  }
+
+  .app-main {
+    padding-block: var(--space-3) var(--space-7);
+  }
+
+  .page {
+    gap: var(--space-3);
+  }
+
+  .page-head {
+    gap: var(--space-2);
+  }
+
+  .lead {
+    font-size: var(--text-body);
+    line-height: 1.55;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  button,
+  a,
+  .patient-pill,
+  .gear-btn,
+  .module-card__btn,
+  .case-card__button {
+    transition: border-color 140ms ease, transform 140ms ease;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
@@ -831,6 +975,10 @@ h1[tabindex="-1"]:focus {
     transition: none !important;
     scroll-behavior: auto !important;
   }
+}
+
+body[data-clinic-sheet-open="true"] {
+  overflow: hidden;
 }
 
 @media print {
@@ -858,6 +1006,8 @@ h1[tabindex="-1"]:focus {
   .skip-link,
   .app-header,
   .domain-sign,
+  .utility-strip,
+  .support-top-bar,
   .support-index,
   .support-actions {
     display: none;
@@ -877,5 +1027,12 @@ h1[tabindex="-1"]:focus {
 
   .care-card--emergency .care-card__head {
     border-width: 0 0 2px;
+  }
+
+  /* 診察で見せる一行の表示中印刷時は、診察室シート以外をすべて非表示にして私的メモの混入を防ぐ */
+  body[data-clinic-sheet-open="true"] .patient-studio > :not(.patient-space),
+  body[data-clinic-sheet-open="true"] .patient-space > :not(.clinic-show--exam-room),
+  body[data-clinic-sheet-open="true"] .dev-note {
+    display: none !important;
   }
 }

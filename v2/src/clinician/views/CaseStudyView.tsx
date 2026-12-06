@@ -2,13 +2,15 @@
  * 1 症例の 5 段階学習フロー（spec/SPEC-clinician-formulation-os.md 第 4.1 節）。
  *   1. 症例ブリーフ（事実 ID 付き・5 区分）
  *   2. 任意セルフチェック（スキップ可・採点なし・最大 2 層選択・保存しない）
- *   3. マルチレンズ見立て（基準軸固定＋5 層タブ＋2 層並列比較＋動的図解）
+ *   3. マルチレンズ見立て（基準軸固定＋5 層俯瞰マップ＋5 層タブ＋2 層並列比較＋動的図解）
  *   4. 多視点カンファレンス（論点選択＋固定ディベート／検証ゲート付き AI）
- *   5. 構造化介入マップ（4 列）
- * 段の切替では見出し（h2）へフォーカスを移し、キーボードだけで全段を行き来できる。
+ *   5. 構造化介入マップ（4 列＋モジュール詳細参照＋印刷）
+ * - Step 間の往復でも選択層・2 層比較・カンファレンス論点と応答を保持し、
+ *   全段から「事実一覧照合（F01〜F14）」（ショートカット F）と 1〜5／[／] のキーボード移動に対応。
  */
-import { useEffect, useId, useRef, useState, type Ref } from "react";
+import { useEffect, useId, useRef, useState, type ReactNode, type Ref } from "react";
 import type { FetchLike } from "../../adapters/conferenceTransport.ts";
+import type { ConferenceResponse } from "../conference/client.ts";
 import {
   FACT_SECTION_LABELS,
   FACT_SECTIONS,
@@ -37,6 +39,9 @@ const MAX_SELF_CHECK_LAYERS = 2;
 export interface CaseStudyViewProps {
   readonly syntheticCase: SyntheticCase;
   readonly headingRef: Ref<HTMLHeadingElement>;
+  readonly themeControl?: ReactNode;
+  readonly initialStep?: StudyStep;
+  readonly onStepChange?: (step: StudyStep) => void;
   readonly onBackToList: () => void;
   readonly conferenceEndpoint?: string | undefined;
   readonly conferenceFetchImpl?: FetchLike;
@@ -45,16 +50,36 @@ export interface CaseStudyViewProps {
 export function CaseStudyView({
   syntheticCase,
   headingRef,
+  themeControl,
+  initialStep = "brief",
+  onStepChange,
   onBackToList,
   conferenceEndpoint,
   conferenceFetchImpl,
 }: CaseStudyViewProps) {
   const titleId = useId();
-  const [step, setStep] = useState<StudyStep>("brief");
+  const [step, setStep] = useState<StudyStep>(initialStep);
   const [selectedRuleOutIds, setSelectedRuleOutIds] = useState<readonly string[]>([]);
   const [selectedLayers, setSelectedLayers] = useState<readonly LensLayer[]>([]);
+
+  // Step 3・4 の作業状態を保持（Step 往復で選択層・比較・AI 応答を失わない）
+  const [activeLayer, setActiveLayer] = useState<LensLayer>(LENS_LAYERS[0] ?? "L1_body_pharma");
+  const [compareLayer, setCompareLayer] = useState<LensLayer | "">("");
+  const [selectedTopicId, setSelectedTopicId] = useState<string>(syntheticCase.conference.topics[0]?.id ?? "");
+  const [conferenceResponses, setConferenceResponses] = useState<Readonly<Record<string, ConferenceResponse>>>({});
+
+  // 全ステップ共通の「事実照合ドロワー（F01〜F14）」
+  const [factDrawerOpen, setFactDrawerOpen] = useState(false);
+  const [highlightedFactId, setHighlightedFactId] = useState<string | undefined>(undefined);
+
   const stepHeadingRef = useRef<HTMLHeadingElement>(null);
   const stepFocusPending = useRef(false);
+
+  useEffect(() => {
+    if (initialStep !== step && onStepChange !== undefined) {
+      setStep(initialStep);
+    }
+  }, [initialStep, step, onStepChange]);
 
   useEffect(() => {
     if (!stepFocusPending.current) {
@@ -70,6 +95,48 @@ export function CaseStudyView({
     }
     stepFocusPending.current = true;
     setStep(next);
+    onStepChange?.(next);
+  };
+
+  // 医療者向けキーボードショートカット（1〜5 でステップ移動、f で事実照合、[ / ] で前後移動）
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent): void => {
+      if (event.metaKey || event.ctrlKey || event.altKey) {
+        return;
+      }
+      const target = event.target as HTMLElement | null;
+      const tag = target?.tagName;
+      if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || target?.isContentEditable) {
+        return;
+      }
+      const idx = STEPS.findIndex((item) => item.id === step);
+      if (event.key >= "1" && event.key <= "5") {
+        const chosen = STEPS[Number(event.key) - 1];
+        if (chosen !== undefined) {
+          goStep(chosen.id);
+        }
+      } else if (event.key === "f" || event.key === "F") {
+        setFactDrawerOpen((prev) => !prev);
+      } else if (event.key === "[" && idx > 0) {
+        const prev = STEPS[idx - 1];
+        if (prev !== undefined) {
+          goStep(prev.id);
+        }
+      } else if (event.key === "]" && idx >= 0 && idx < STEPS.length - 1) {
+        const next = STEPS[idx + 1];
+        if (next !== undefined) {
+          goStep(next.id);
+        }
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => {
+      window.removeEventListener("keydown", onKeyDown);
+    };
+  });
+
+  const handleInspectFact = (factId: string): void => {
+    setHighlightedFactId(factId);
   };
 
   const toggleRuleOut = (id: string): void => {
@@ -101,9 +168,24 @@ export function CaseStudyView({
   return (
     <section className="case-study" aria-labelledby={titleId}>
       <div className="case-study__top">
-        <button type="button" className="back-list-btn" onClick={onBackToList}>
-          症例一覧へ戻る
-        </button>
+        <div className="case-study__top-actions">
+          <button type="button" className="back-list-btn" onClick={onBackToList}>
+            症例一覧へ戻る
+          </button>
+          {step !== "brief" ? (
+            <button
+              type="button"
+              className={factDrawerOpen ? "case-filter-btn is-active" : "case-filter-btn"}
+              aria-expanded={factDrawerOpen}
+              onClick={() => {
+                setFactDrawerOpen((prev) => !prev);
+              }}
+            >
+              {factDrawerOpen ? "事実照合を閉じる" : `事実一覧を照合（全 ${String(syntheticCase.facts.length)} 件・F）`}
+            </button>
+          ) : null}
+          {themeControl}
+        </div>
         <div className="case-study__badges">
           <span className="case-id-badge">{syntheticCase.id}</span>
           <span className="case-level-badge">{syntheticCase.clinicalLevel}</span>
@@ -115,6 +197,36 @@ export function CaseStudyView({
         </h1>
         <p className="lead">基準軸の核心：{syntheticCase.baselineFocus}</p>
       </div>
+
+      {factDrawerOpen && step !== "brief" ? (
+        <section className="fact-drawer" aria-label="症例事実のクイック照合">
+          <div className="fact-drawer__head">
+            <h3>症例事実クイック照合（F01〜F{String(syntheticCase.facts.length).padStart(2, "0")}）</h3>
+            <button
+              type="button"
+              className="matrix-action-btn"
+              onClick={() => {
+                setFactDrawerOpen(false);
+              }}
+            >
+              閉じる
+            </button>
+          </div>
+          <ul className="fact-list fact-list--drawer">
+            {syntheticCase.facts.map((fact) => (
+              <li
+                key={fact.id}
+                className={highlightedFactId === fact.id ? "is-highlighted" : undefined}
+              >
+                <span className="fact-tag">{fact.id}</span>
+                <span>
+                  <strong>[{FACT_SECTION_LABELS[fact.section]}]</strong> {fact.text}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
 
       <nav className="step-nav" aria-label="学習の段階">
         <ol>
@@ -145,6 +257,7 @@ export function CaseStudyView({
               baseline={syntheticCase.baseline}
               facts={syntheticCase.facts}
               safetyFirst={syntheticCase.safetyFirst}
+              onInspectFact={handleInspectFact}
             />
           </aside>
         ) : null}
@@ -157,7 +270,7 @@ export function CaseStudyView({
           {step === "brief" ? (
             <div className="brief-view">
               <p className="brief-view__note">
-                完全な合成症例です。各事実の ID（F01〜）は、後のレンズやカンファレンスでの根拠引用と対応しています。
+                完全な合成症例です。各事実の ID（F01〜）は、後のレンズやカンファレンスでの根拠引用と対応しています（キーボード 1〜5 で段階移動、F で事実照合）。
               </p>
               {FACT_SECTIONS.map((section) => {
                 const sectionFacts = syntheticCase.facts.filter((fact) => fact.section === section);
@@ -278,7 +391,15 @@ export function CaseStudyView({
 
           {step === "lenses" ? (
             <>
-              <LensWorkspace syntheticCase={syntheticCase} reflection={reflection} />
+              <LensWorkspace
+                syntheticCase={syntheticCase}
+                reflection={reflection}
+                controlledActiveLayer={activeLayer}
+                onActiveLayerChange={setActiveLayer}
+                controlledCompareLayer={compareLayer}
+                onCompareLayerChange={setCompareLayer}
+                onInspectFact={handleInspectFact}
+              />
               <div className="step-actions">
                 <button
                   type="button"
@@ -299,6 +420,11 @@ export function CaseStudyView({
                 syntheticCase={syntheticCase}
                 endpoint={conferenceEndpoint}
                 {...(conferenceFetchImpl === undefined ? {} : { fetchImpl: conferenceFetchImpl })}
+                controlledTopicId={selectedTopicId}
+                onTopicIdChange={setSelectedTopicId}
+                controlledResponses={conferenceResponses}
+                onResponsesChange={setConferenceResponses}
+                onInspectFact={handleInspectFact}
               />
               <div className="step-actions">
                 <button

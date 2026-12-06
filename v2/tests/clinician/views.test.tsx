@@ -9,12 +9,14 @@ import { ClinicianWorkspace } from "../../src/clinician/views/ClinicianWorkspace
 
 afterEach(() => {
   cleanup();
+  window.history.replaceState(null, "", "#pocket");
 });
 
-const openClinicianView = (): void => {
+const openClinicianView = async (): Promise<void> => {
   render(<App />);
   const header = screen.getByRole("banner");
   fireEvent.click(within(header).getByRole("button", { name: "医療者・支援者向け" }));
+  await screen.findByRole("button", { name: /C-01/u });
 };
 
 describe("ClinicianWorkspace (V1 10-case catalog & 5-step learning flow)", () => {
@@ -44,8 +46,8 @@ describe("ClinicianWorkspace (V1 10-case catalog & 5-step learning flow)", () =>
     expect(within(caseList).getAllByRole("button")).toHaveLength(10);
   });
 
-  it("keeps the calm clinician domain sign and way back to patient view visible inside a case screen", () => {
-    openClinicianView();
+  it("keeps the calm clinician domain sign and way back to patient view visible inside a case screen", async () => {
+    await openClinicianView();
     fireEvent.click(screen.getByRole("button", { name: /C-01/u }));
     const sign = screen.getByRole("note");
     expect(sign.textContent).toContain("医療者・支援者向けの検討教材です。");

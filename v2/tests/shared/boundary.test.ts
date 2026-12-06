@@ -99,8 +99,8 @@ function resolveImport(from: string, specifier: string, tree: SourceTree): strin
 /** Why an import is not allowed from clinician code (directly or through shared code), or undefined if it is fine. */
 function forbiddenTarget(specifier: string, resolved: string | undefined): string | undefined {
   const segments = [...specifier.split("/"), ...(resolved?.split("/") ?? [])];
-  if (segments.includes("patient")) {
-    return "当事者版のコード";
+  if (segments.includes("patient") || segments.includes("sync-api")) {
+    return "当事者版のコード・同期 API";
   }
   const base = (resolved ?? specifier).split("/").at(-1) ?? "";
   if (base.startsWith("storageAdapter")) {
@@ -109,8 +109,8 @@ function forbiddenTarget(specifier: string, resolved: string | undefined): strin
   if (base.startsWith("cryptoAdapter")) {
     return "当事者用の暗号化同期（cryptoAdapter）";
   }
-  if (base.startsWith("syncAdapter")) {
-    return "当事者用の暗号化同期（syncAdapter）";
+  if (base.startsWith("syncAdapter") || base.startsWith("remoteSyncAdapter")) {
+    return "当事者用の暗号化同期（syncAdapter/remoteSyncAdapter）";
   }
   if (base.startsWith("platformRegistry")) {
     return "当事者用の端末保存・同期レジストリ（platformRegistry）";
@@ -193,6 +193,8 @@ describe("the clinician → patient data boundary (structural test)", () => {
     ["a dynamic import of the storage adapter", 'export const load = () => import("../../adapters/storageAdapter.ts");'],
     ["the crypto adapter", 'import { encryptJson } from "../../adapters/cryptoAdapter.ts";'],
     ["the sync adapter", 'import { createLocalVaultSyncTransport } from "../../adapters/syncAdapter.ts";'],
+    ["the remote sync adapter", 'import { createUnconfiguredRemoteSyncTransport } from "../../adapters/remoteSyncAdapter.ts";'],
+    ["the sync-api directory", 'import { createSyncApiHandler } from "../../../sync-api/handler.ts";'],
     ["the platform registry", 'import { createWebPlatformAdapters } from "../../adapters/platformRegistry.ts";'],
     ["a patient type in a type query", 'export type Pocket = import("../../patient/types.ts").Pocket;'],
     ["require()", 'const pocket = require("../../patient/pocket");'],
@@ -282,9 +284,11 @@ describe("the ESLint rule for clinician code", () => {
       'import { encryptJson } from "../../adapters/cryptoAdapter.ts";',
       'import { createIndexedDbStorage } from "../../adapters/storageAdapter.ts";',
       'import { createLocalVaultSyncTransport } from "../../adapters/syncAdapter.ts";',
+      'import { createUnconfiguredRemoteSyncTransport } from "../../adapters/remoteSyncAdapter.ts";',
+      'import { createSyncApiHandler } from "../../../sync-api/handler.ts";',
       'import { createWebPlatformAdapters } from "../../adapters/platformRegistry.ts";',
       'import type { PersonalResource } from "../../shared/ontology.ts";',
-      "export const used = [pocket, encryptJson, createIndexedDbStorage, createLocalVaultSyncTransport, createWebPlatformAdapters, localStorage, window.indexedDB] as const;",
+      "export const used = [pocket, encryptJson, createIndexedDbStorage, createLocalVaultSyncTransport, createUnconfiguredRemoteSyncTransport, createSyncApiHandler, createWebPlatformAdapters, localStorage, window.indexedDB] as const;",
       "export type Kept = PersonalResource;",
     ].join("\n");
     expect(await restrictedMessages(code, "clinician/model/types.ts")).toEqual([
@@ -294,8 +298,10 @@ describe("the ESLint rule for clinician code", () => {
       "4 no-restricted-imports",
       "5 no-restricted-imports",
       "6 no-restricted-imports",
-      "7 no-restricted-globals",
-      "7 no-restricted-properties",
+      "7 no-restricted-imports",
+      "8 no-restricted-imports",
+      "9 no-restricted-globals",
+      "9 no-restricted-properties",
     ]);
   }, 60_000);
 

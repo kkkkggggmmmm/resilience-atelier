@@ -5,9 +5,9 @@
  * 119・110 は、どんなに狭い画面でも 2 行に分かれない（base.css の .support-number: white-space: nowrap; flex: none）。
  * ほかの長い番号は、狭い画面で文字を大きくしたときだけ、ハイフンの後ろで折り返す（数字の途中では切らない）。
  */
-import { Fragment, useId, useState, type Ref } from "react";
+import { Fragment, useId, useState, type ReactNode, type Ref } from "react";
 import { externalLinkProps, requestPrint, telHref } from "../adapters/externalLinkAdapter.ts";
-import { IconArrowDown, IconExternal, IconPhone } from "./icons.tsx";
+import { IconArrowDown, IconArrowLeft, IconCheck, IconExternal, IconPhone } from "./icons.tsx";
 import { SUPPORT_SECTIONS, SUPPORT_VERIFIED_ON, type SupportEntry, type SupportSection, type SupportSource } from "./supportLines.ts";
 
 const EMERGENCY_LINES = [
@@ -24,6 +24,31 @@ const PRINT_UNAVAILABLE = "この環境では印刷できません。番号を�
 function formatDate(isoDate: string): string {
   const [year = "", month = "", day = ""] = isoDate.split("-");
   return `${year} 年 ${String(Number(month))} 月 ${String(Number(day))} 日`;
+}
+
+/** 端末のローカル時計のみから受付状況の目安を判定する（外部通信・位置情報なし）。 */
+function describeLocalAvailability(entry: SupportEntry, now: Date): { readonly openNow: boolean; readonly label: string } | undefined {
+  if (entry.id === "inochi-sos" || entry.id === "yorisoi" || entry.id === "anata-no-ibasho") {
+    return { openNow: true, label: "いま受付中（24 時間）" };
+  }
+  const hour = now.getHours();
+  if (entry.id === "dv-plus") {
+    const chatOpen = hour >= 12 && hour < 22;
+    return {
+      openNow: true,
+      label: chatOpen ? "電話・チャットともいま受付中" : "電話はいま受付中（24 時間・チャットは 12〜22 時）",
+    };
+  }
+  if (entry.id === "inochi-no-denwa") {
+    const day = now.getDate();
+    const isTenthMarathon = (day === 10 && hour >= 8) || (day === 11 && hour < 8);
+    const open = isTenthMarathon || (hour >= 16 && hour < 21);
+    return {
+      openNow: open,
+      label: open ? "いま受付中（16〜21 時）" : "受付時間外（16〜21 時・上の 24 時間窓口が利用可）",
+    };
+  }
+  return undefined;
 }
 
 /** 番号を、ハイフンの後ろでだけ折り返せる形で表示する。 */
@@ -59,11 +84,20 @@ function TelLink({ number, label, className }: { readonly number: string; readon
   );
 }
 
-function SupportEntryItem({ entry }: { readonly entry: SupportEntry }) {
+function SupportEntryItem({ entry, now }: { readonly entry: SupportEntry; readonly now: Date }) {
   const isShortCode = entry.tel !== undefined && entry.tel.startsWith("#");
+  const availability = describeLocalAvailability(entry, now);
   return (
     <li className="support-entry">
-      <h3>{entry.name}</h3>
+      <div className="support-entry__head">
+        <h3>{entry.name}</h3>
+        {availability !== undefined ? (
+          <span className={availability.openNow ? "support-availability is-open" : "support-availability"}>
+            {availability.openNow ? <IconCheck /> : null}
+            <span>{availability.label}</span>
+          </span>
+        ) : null}
+      </div>
       <div className="support-entry__contact">
         {entry.tel !== undefined ? <TelLink number={entry.tel} label={entry.name} className="support-tel" /> : null}
         {entry.url !== undefined ? (
@@ -100,12 +134,12 @@ function SupportEntryItem({ entry }: { readonly entry: SupportEntry }) {
   );
 }
 
-function SupportSectionBlock({ section }: { readonly section: SupportSection }) {
+function SupportSectionBlock({ section, now }: { readonly section: SupportSection; readonly now: Date }) {
   const titleId = useId();
   const entries = (
     <ul className="support-entries">
       {section.entries.map((entry) => (
-        <SupportEntryItem key={entry.id} entry={entry} />
+        <SupportEntryItem key={entry.id} entry={entry} now={now} />
       ))}
     </ul>
   );
@@ -140,19 +174,28 @@ const UNIQUE_SOURCES: readonly SupportSource[] = (() => {
 
 export interface SupportScreenProps {
   readonly headingRef: Ref<HTMLHeadingElement>;
+  readonly themeControl?: ReactNode;
   readonly onBack: () => void;
 }
 
-export function SupportScreen({ headingRef, onBack }: SupportScreenProps) {
+export function SupportScreen({ headingRef, themeControl, onBack }: SupportScreenProps) {
   const titleId = useId();
   const urgentId = useId();
   const usualId = useId();
   const sourcesId = useId();
   const [printMessage, setPrintMessage] = useState("");
+  const [now] = useState(() => new Date());
 
   return (
     <section className="support" aria-labelledby={titleId}>
       <div className="page-head">
+        <div className="support-top-bar">
+          <button type="button" className="support-quick-back" onClick={onBack}>
+            <IconArrowLeft />
+            <span>前の画面へ戻る</span>
+          </button>
+          {themeControl}
+        </div>
         <h1 id={titleId} ref={headingRef} tabIndex={-1}>
           支援先
         </h1>
@@ -206,7 +249,7 @@ export function SupportScreen({ headingRef, onBack }: SupportScreenProps) {
         </ul>
       </nav>
       {SUPPORT_SECTIONS.map((section) => (
-        <SupportSectionBlock key={section.id} section={section} />
+        <SupportSectionBlock key={section.id} section={section} now={now} />
       ))}
       <section id={USUAL_SECTION_ID} className="support-section" aria-labelledby={usualId}>
         <h2 id={usualId}>いつもの相談</h2>

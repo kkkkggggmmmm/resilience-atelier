@@ -21,7 +21,7 @@ export default defineConfig([
     languageOptions: { globals: globals.browser },
   },
   {
-    files: ["scripts/**/*.ts", "gateway/**/*.ts", "e2e/**/*.ts", "tests/**/*.{ts,tsx}", "vite.config.ts", "playwright.config.ts"],
+    files: ["scripts/**/*.ts", "gateway/**/*.ts", "sync-api/**/*.ts", "e2e/**/*.ts", "tests/**/*.{ts,tsx}", "vite.config.ts", "playwright.config.ts"],
     languageOptions: { globals: { ...globals.node, ...globals.browser } },
   },
   // Clinician code never reaches patient data (spec/SPEC-architecture-and-roadmap.md §3.3):
@@ -38,6 +38,8 @@ export default defineConfig([
             { regex: "(^|/)storageAdapter[^/]*$", message: "医療者版から当事者用の端末内保存へはつなぎません。" },
             { regex: "(^|/)cryptoAdapter[^/]*$", message: "医療者版から当事者用の暗号化同期へはつなぎません。" },
             { regex: "(^|/)syncAdapter[^/]*$", message: "医療者版から当事者用の暗号化同期へはつなぎません。" },
+            { regex: "(^|/)remoteSyncAdapter[^/]*$", message: "医療者版から当事者用のクラウド暗号化同期へはつなぎません。" },
+            { regex: "(^|/)sync-api(/|$)", message: "医療者版から当事者用の同期 API へはつなぎません。" },
             { regex: "(^|/)platformRegistry[^/]*$", message: "医療者版から当事者用の端末保存・同期レジストリへはつなぎません。" },
             {
               regex: "(^|/)shared/ontology(\\.ts)?$",

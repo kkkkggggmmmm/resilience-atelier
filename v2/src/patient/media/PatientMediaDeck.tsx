@@ -1,14 +1,17 @@
 /**
  * 4 メディアスロットの適材適所デッキ（spec/SPEC-patient-skill-studio.md 第 4 節）。
  * - TIER_3 モジュールには一切描画しない（二重防御）。
- * - curated_video：自動再生禁止・一時停止問いかけ・同期字幕・話者付き台本・3 コマ静止画代替。
- * - generated_music：デフォルト無音・任意オン再生＋無音テキスト版＋外の環境へ注意を向ける案を常時併設。
- * - llm_rephrase：手動編集可・明示送信確認必須・危機語検知で即停止＋支援先誘導・未接続時は固定候補へフォールバック。
+ * - curated_video：自動再生禁止・コマ 2 で一時停止してからコマ 3 と台本を開示する 3 コマ絵コンテ・字幕常時表示。
+ * - generated_music：デフォルト無音・任意オン時は端末内 Web Audio 合成音＋視覚ペースリング、
+ *   無音テキスト版と「外の環境へ注意を向ける」1 タップ切替を常時併設。
+ * - llm_rephrase：端末内ワンタップ口調候補＋手動編集＋明示送信確認＋危機語即停止・支援先誘導。
  */
-import { useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
+import { createWebAudioPacer, type AudioPacerController } from "../../adapters/audioPacerAdapter.ts";
 import type { FetchLike } from "../../adapters/conferenceTransport.ts";
-import { planPlayback } from "../../adapters/mediaAdapter.ts";
+import { detectReducedMotion, planPlayback } from "../../adapters/mediaAdapter.ts";
 import type { SharedModule } from "../../shared/ontology.ts";
+import { IconCheck, IconVolume, IconVolumeOff } from "../../shell/icons.tsx";
 import { requestControlledRephrase, type ControlledRephraseOutcome } from "../ai/crisisGuard.ts";
 import type { ModuleMediaProfile, SafetyLockedCopy } from "../model/types.ts";
 import { getPatientAnimation, PATIENT_FORBIDDEN_DICTIONARY, PATIENT_SCENARIOS } from "../patientData.ts";
@@ -27,6 +30,35 @@ export interface PatientMediaDeckProps {
   readonly rephraseFetchImpl?: FetchLike;
 }
 
+/** 3 コマ場面を静かな線画で表現する編集イラスト SVG（外部画像なし・テーマ色追従）。 */
+function StoryboardBeatSvg({ beatIndex }: { readonly beatIndex: number }) {
+  return (
+    <svg className="storyboard-svg" viewBox="0 0 180 76" aria-hidden="true" focusable="false">
+      <rect x="4" y="4" width="172" height="68" rx="8" fill="var(--sheet)" stroke="var(--rule)" strokeWidth="1.25" />
+      {beatIndex === 0 ? (
+        <>
+          <circle cx="54" cy="36" r="14" fill="var(--ai-wash)" stroke="var(--ai)" strokeWidth="1.75" />
+          <rect x="86" y="20" width="70" height="24" rx="6" fill="var(--kohaku-wash)" stroke="var(--kohaku)" strokeWidth="1.5" />
+          <path d="M 96 32 L 146 32" stroke="var(--kohaku)" strokeWidth="2" strokeLinecap="round" />
+          <path d="M 86 38 L 76 42 L 86 44" fill="var(--kohaku-wash)" stroke="var(--kohaku)" strokeWidth="1.25" />
+        </>
+      ) : beatIndex === 1 ? (
+        <>
+          <circle cx="90" cy="38" r="22" fill="var(--ai-wash)" stroke="var(--ai)" strokeWidth="1.75" strokeDasharray="4 3" />
+          <line x1="84" y1="28" x2="84" y2="48" stroke="var(--ai)" strokeWidth="3" strokeLinecap="round" />
+          <line x1="96" y1="28" x2="96" y2="48" stroke="var(--ai)" strokeWidth="3" strokeLinecap="round" />
+        </>
+      ) : (
+        <>
+          <circle cx="52" cy="38" r="14" fill="var(--ai-wash)" stroke="var(--koke)" strokeWidth="1.75" />
+          <rect x="82" y="22" width="76" height="32" rx="8" fill="var(--paper)" stroke="var(--koke)" strokeWidth="1.75" />
+          <path d="M 94 38 L 106 46 L 126 30" fill="none" stroke="var(--koke)" strokeWidth="2.25" strokeLinecap="round" strokeLinejoin="round" />
+        </>
+      )}
+    </svg>
+  );
+}
+
 export function PatientMediaDeck({
   module,
   profile,
@@ -43,10 +75,59 @@ export function PatientMediaDeck({
   const confirmId = useId();
   const [sceneRevealed, setSceneRevealed] = useState(false);
   const [pacingActive, setPacingActive] = useState(false);
+  const [pacingPhase, setPacingPhase] = useState<"inhale" | "exhale">("inhale");
+  const [pacingElapsedSec, setPacingElapsedSec] = useState(0);
+  const [externalGroundingMode, setExternalGroundingMode] = useState(false);
   const [sentence, setSentence] = useState(module.patientCopy.oneLiners[0] ?? "");
   const [explicitConfirmed, setExplicitConfirmed] = useState(false);
   const [rephraseOutcome, setRephraseOutcome] = useState<ControlledRephraseOutcome | undefined>(undefined);
   const [loadingRephrase, setLoadingRephrase] = useState(false);
+  const [savedLocalChip, setSavedLocalChip] = useState<string | undefined>(undefined);
+
+  const pacerRef = useRef<AudioPacerController | undefined>(undefined);
+
+  const reducedMotion = reducedMotionOverride ?? detectReducedMotion();
+  const audioPlan = planPlayback("audio", { reducedMotion, soundEnabled: soundOptIn });
+  const soundKind = profile.soundCue?.kind ?? "breath_4_6";
+
+  // Web Audio 合成ペース音のライフサイクル管理（既定無音・任意オン時のみ再生・離脱時即停止）
+  useEffect(() => {
+    if (!pacingActive || audioPlan.muted || externalGroundingMode) {
+      pacerRef.current?.stop();
+      return undefined;
+    }
+    const controller = pacerRef.current ?? createWebAudioPacer();
+    pacerRef.current = controller;
+    controller.start(soundKind);
+    return () => {
+      controller.stop();
+    };
+  }, [pacingActive, audioPlan.muted, externalGroundingMode, soundKind]);
+
+  // 視覚ペースタイマー（4 秒吸う → 6 秒吐くの 10 秒周期。reducedMotion 時は静止表示）
+  useEffect(() => {
+    if (!pacingActive || reducedMotion || externalGroundingMode) {
+      return undefined;
+    }
+    setPacingElapsedSec(0);
+    setPacingPhase("inhale");
+    const timer = setInterval(() => {
+      setPacingElapsedSec((prev) => {
+        const next = (prev + 1) % 10;
+        setPacingPhase(next < 4 ? "inhale" : "exhale");
+        return next;
+      });
+    }, 1000);
+    return () => {
+      clearInterval(timer);
+    };
+  }, [pacingActive, reducedMotion, externalGroundingMode]);
+
+  useEffect(() => {
+    return () => {
+      pacerRef.current?.stop();
+    };
+  }, []);
 
   // TIER_3 隔離（二重防御）
   if (module.riskTier === "TIER_3_CONSULT_SAFETY_ONLY" || profile.riskTier === "TIER_3_CONSULT_SAFETY_ONLY") {
@@ -54,7 +135,7 @@ export function PatientMediaDeck({
   }
 
   const diagram = profile.animationId === undefined ? undefined : getPatientAnimation(profile.animationId);
-  const audioPlan = planPlayback("audio", { reducedMotion: reducedMotionOverride ?? false, soundEnabled: soundOptIn });
+  const localRephrasePresets = PATIENT_SCENARIOS.fixedRephraseByModule[module.id] ?? [];
 
   return (
     <div className="media-deck">
@@ -81,23 +162,50 @@ export function PatientMediaDeck({
           </div>
           <h4>{profile.curatedScene.title}</h4>
 
+          <div className="scene-stills">
+            <h5>3 コマ静止画代替（動画なしでそのまま使えます）</h5>
+            <ol className="still-frame-grid">
+              {profile.curatedScene.stillFrames.map((frame, index) => {
+                const locked = index === 2 && !sceneRevealed;
+                return (
+                  <li key={frame.label} className={locked ? "still-frame still-frame--locked" : "still-frame"}>
+                    <StoryboardBeatSvg beatIndex={index} />
+                    <p className="still-frame__label">{frame.label}</p>
+                    {locked ? (
+                      <>
+                        <p className="still-frame__visual">コマ 2 の問いかけで一度止めてあります。</p>
+                        <p className="still-frame__caption">自分の案を思い浮かべたあと、下のボタンで返答例を開けます。</p>
+                      </>
+                    ) : (
+                      <>
+                        <p className="still-frame__visual">{frame.visual}</p>
+                        <p className="still-frame__caption">{frame.caption}</p>
+                      </>
+                    )}
+                  </li>
+                );
+              })}
+            </ol>
+          </div>
+
           <div className="scene-pause-box">
             <p className="scene-pause-box__prompt">{profile.curatedScene.pausePrompt}</p>
             <button
               type="button"
               className="patient-btn patient-btn--primary"
+              aria-expanded={sceneRevealed}
               onClick={() => {
                 setSceneRevealed((prev) => !prev);
               }}
             >
-              {sceneRevealed ? "返答例をいったん隠す" : "自分の案を考えたあとで返答例・台本を見る"}
+              {sceneRevealed ? "返答例・コマ 3 をいったん隠す" : "自分の案を考えたあとで返答例・台本を見る"}
             </button>
           </div>
 
           <div className="scene-captions">
             <h5>同期字幕（常時表示）</h5>
             <ol className="patient-steps-list">
-              {profile.curatedScene.captions.map((line) => (
+              {(sceneRevealed ? profile.curatedScene.captions : profile.curatedScene.captions.slice(0, 2)).map((line) => (
                 <li key={line}>{line}</li>
               ))}
             </ol>
@@ -116,19 +224,6 @@ export function PatientMediaDeck({
               </dl>
             </div>
           ) : null}
-
-          <div className="scene-stills">
-            <h5>3 コマ静止画代替（動画なしでそのまま使えます）</h5>
-            <ol className="still-frame-grid">
-              {profile.curatedScene.stillFrames.map((frame) => (
-                <li key={frame.label} className="still-frame">
-                  <p className="still-frame__label">{frame.label}</p>
-                  <p className="still-frame__visual">{frame.visual}</p>
-                  <p className="still-frame__caption">{frame.caption}</p>
-                </li>
-              ))}
-            </ol>
-          </div>
         </section>
       ) : null}
 
@@ -149,7 +244,8 @@ export function PatientMediaDeck({
                 onToggleSound(audioPlan.muted);
               }}
             >
-              {audioPlan.muted ? "音をオンにする（任意）" : "無音に戻す"}
+              {audioPlan.muted ? <IconVolume /> : <IconVolumeOff />}
+              {audioPlan.muted ? "やさしい音をオンにする（任意）" : "無音に戻す"}
             </button>
             <button
               type="button"
@@ -161,14 +257,71 @@ export function PatientMediaDeck({
             >
               {pacingActive ? "ガイドを止める" : "手順ガイドを始める（自動再生なし）"}
             </button>
+            <button
+              type="button"
+              className={externalGroundingMode ? "patient-pill is-active" : "patient-pill"}
+              aria-pressed={externalGroundingMode}
+              onClick={() => {
+                setExternalGroundingMode((prev) => !prev);
+              }}
+            >
+              外の環境へ注意を向ける
+            </button>
           </div>
 
-          {pacingActive ? (
-            <p className="patient-status patient-status--notice" role="status">
-              {audioPlan.muted
-                ? "無音のまま手順ガイドを表示中です。ご自身のペースで進めてください。"
-                : "穏やかなガイド表示中です（生成音源の本番接続は Ask first 前のため、現在は画面ペース案内で動作します）。"}
-            </p>
+          {externalGroundingMode ? (
+            <div className="pacer-stage pacer-stage--grounding" role="status">
+              <p className="pacer-stage__phase">外の環境へ注意を向けるモード（無音）</p>
+              <p>{profile.soundCue.externalAttentionAlternative}</p>
+            </div>
+          ) : pacingActive ? (
+            <div className="pacer-stage" role="status" aria-live="polite">
+              <svg className="pacer-ring" viewBox="0 0 120 120" aria-hidden="true">
+                <circle cx="60" cy="60" r="46" fill="none" stroke="var(--rule)" strokeWidth="6" />
+                <circle
+                  cx="60"
+                  cy="60"
+                  r={
+                    profile.soundCue.kind === "anchor_chime"
+                      ? 38
+                      : reducedMotion
+                        ? 36
+                        : pacingPhase === "inhale"
+                          ? 44
+                          : 30
+                  }
+                  fill="var(--ai-wash)"
+                  stroke="var(--ai)"
+                  strokeWidth="2.5"
+                  className="pacer-ring__core"
+                />
+                <text x="60" y="65" textAnchor="middle" fill="var(--ink)" fontSize="14" fontWeight="700">
+                  {profile.soundCue.kind === "anchor_chime"
+                    ? "合図"
+                    : reducedMotion
+                      ? "ゆっくり"
+                      : pacingPhase === "inhale"
+                        ? "吸う 4 秒"
+                        : "吐く 6 秒"}
+                </text>
+              </svg>
+              <div className="pacer-stage__text">
+                <p className="pacer-stage__phase">
+                  {profile.soundCue.kind === "anchor_chime"
+                    ? "区切りの合図を表示しています（音は短い 1 回のみで静かに消えます）。"
+                    : reducedMotion
+                      ? "動きを減らす設定のため、静止ペースで案内しています。"
+                      : pacingPhase === "inhale"
+                        ? `ゆっくり吸います（${String(Math.min(4, pacingElapsedSec + 1))}/4 秒）`
+                        : `少し長めに吐きます（${String(Math.max(1, pacingElapsedSec - 3))}/6 秒）`}
+                </p>
+                <p className="patient-note">
+                  {audioPlan.muted
+                    ? "無音のまま視覚ガイドを案内しています。つらければいつでも止められます。"
+                    : "端末内で生成する穏やかな和音ガイドを小さく流しています（外部通信なし）。"}
+                </p>
+              </div>
+            </div>
           ) : null}
 
           <ol className="patient-steps-list">
@@ -197,6 +350,27 @@ export function PatientMediaDeck({
             <span className="patient-chip">AI 学習に不使用</span>
           </div>
           <h4>自分の言い方に整える（送信せずにそのまま保存もできます）</h4>
+
+          {localRephrasePresets.length > 0 ? (
+            <div className="rephrase-presets">
+              <p className="patient-note">すぐ使える言い方の候補（端末内・通信なし）：</p>
+              <div className="patient-chip-row">
+                {localRephrasePresets.map((preset) => (
+                  <button
+                    key={preset.styleLabel}
+                    type="button"
+                    className={sentence === preset.sentence ? "patient-pill is-active" : "patient-pill"}
+                    onClick={() => {
+                      setSentence(preset.sentence);
+                      setRephraseOutcome(undefined);
+                    }}
+                  >
+                    {preset.styleLabel}
+                  </button>
+                ))}
+              </div>
+            </div>
+          ) : null}
 
           <div className="patient-field">
             <label htmlFor={sentenceId}>言い換えたい一文（200 字以内・1 行）</label>
@@ -253,10 +427,15 @@ export function PatientMediaDeck({
               onClick={() => {
                 if (sentence.trim() !== "") {
                   onSaveOneLinerToPocket(module.patientCopy.whenUseful, sentence.trim(), module.id);
+                  setSavedLocalChip("direct");
+                  window.setTimeout(() => {
+                    setSavedLocalChip(undefined);
+                  }, 2200);
                 }
               }}
             >
-              送信せずこのままポケットへ保存
+              {savedLocalChip === "direct" ? <IconCheck /> : null}
+              {savedLocalChip === "direct" ? "ポケットへ保存済み" : "送信せずこのままポケットへ保存"}
             </button>
           </div>
 

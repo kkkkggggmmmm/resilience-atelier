@@ -16,4 +16,14 @@ createRoot(container).render(
   </StrictMode>,
 );
 
-void registerOfflineServiceWorker({ enabled: import.meta.env.PROD });
+if (document.readyState === "complete") {
+  void registerOfflineServiceWorker({ enabled: import.meta.env.PROD });
+} else {
+  window.addEventListener(
+    "load",
+    () => {
+      void registerOfflineServiceWorker({ enabled: import.meta.env.PROD });
+    },
+    { once: true },
+  );
+}

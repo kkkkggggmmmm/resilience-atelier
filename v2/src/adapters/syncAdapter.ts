@@ -18,7 +18,8 @@ export interface EncryptedVaultRecord {
 export type SyncTransportError = "not_configured" | "invalid_nickname" | "network_error" | "storage_error";
 
 export interface SyncTransport {
-  readonly mode: "unconfigured" | "local_preview" | "remote";
+  /** ローカル専用契約。クラウド同期は remoteSyncAdapter.ts の RemoteSyncTransport へ分離する。 */
+  readonly mode: "unconfigured" | "local_preview";
   readonly getVault: (nickname: string) => Promise<Result<EncryptedVaultRecord | undefined, SyncTransportError>>;
   readonly putVault: (record: EncryptedVaultRecord) => Promise<Result<undefined, SyncTransportError>>;
   readonly deleteVault: (nickname: string) => Promise<Result<undefined, SyncTransportError>>;
