@@ -1273,17 +1273,28 @@
   background: var(--ai-wash);
 }
 
+/* タグを包む要素は並びから外す（置き場所はどれも折り返す flex の並び）。タグが縮んで本文に重ならず、
+   開いた説明はタグの列を分断せずに、その並びの最後に全幅で出る */
 .fact-tag-wrap {
-  display: inline-flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-1);
+  display: contents;
 }
 
+/* 押せる事実タグは、ほかの操作部品と同じく縦横 44px 以上の押しやすさを確保する */
 .fact-tag--interactive {
-  min-height: 32px;
+  justify-content: center;
+  min-width: 44px;
+  min-height: 44px;
   padding: 0 var(--space-2);
   cursor: pointer;
+}
+
+/* 根拠事実の一覧の行：タグと本文を 1 行目に、開いた説明を 2 行目に置く */
+.grounded-facts li {
+  flex-wrap: wrap;
+}
+
+.grounded-facts li > span:not(.fact-tag-wrap) {
+  flex: 1 1 0;
 }
 
 .fact-tag--interactive:hover,
@@ -1295,6 +1306,7 @@
 
 .fact-popover {
   display: block;
+  order: 1;
   width: 100%;
   margin-top: var(--space-1);
   padding: var(--space-2) var(--space-3);
