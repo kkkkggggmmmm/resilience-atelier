@@ -1,0 +1,5 @@
+# scratch output of tools/ (renders, temporary pages)
+build/
+# installed by `npm install` in tests/
+node_modules/
+__pycache__/

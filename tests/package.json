@@ -1,0 +1,14 @@
+{
+  "name": "resilience-atelier-checks",
+  "private": true,
+  "type": "module",
+  "description": "Browser checks for the public sample. Kept apart from the site so that deploying it still needs no install and no build.",
+  "scripts": {
+    "test": "node --test",
+    "serve": "node serve.mjs"
+  },
+  "devDependencies": {
+    "axe-core": "4.14.1",
+    "playwright": "1.63.0"
+  }
+}
