@@ -1,20 +1,20 @@
-# 本番・招待制β 安全同期・インフラ設計仕様候補（S01 — Neon Serverless Postgres 採用案）
+# 本番・招待制β 安全同期・インフラ設計仕様（S01 — Neon Serverless Postgres 採用方針）
 
-- **状態**: **`DESIGN_ONLY` / `NOT_RUN` / `Ask first`（未承認・未契約・未接続・実クラウド未反映）**
+- **状態**: **`ARCHITECTURE_APPROVED`（2026-12-05 ユーザー承認：推奨組合せ A / A改 / A / A改・Neon ＋ Passkey 優先 ＋ 別 Origin 同期候補を [SPEC-architecture-and-roadmap.md](../../spec/SPEC-architecture-and-roadmap.md) v1.1 へ整合済）／実クラウド作成・契約・接続・公開は引き続き `NOT_RUN` / `Ask first`（磨き込み継続中）**
 - **照合基準 SHA**: `1f51cd1ce422b3d5aafaa3f0a3ac6dc875a5e142`（PR #8 統合 `main`）
-- **推奨組合せ候補（A / A改 / A / A改）**:
+- **採用方針（A / A改 / A / A改）**:
   1. 配信：Cloudflare Pages ＋ Access 候補（preview の全別名・直 URL を拒否、既存 `public/`・`vercel.json`・`README.md` 無傷保全）
   2. 任意同期認証：メール不要 Passkey（WebAuthn・UV 必須）優先（**メール不要 ≠ 個人情報ゼロ**。認証復旧コード／予備認証器と 40 字復号キーは完全分離）
   3. 外部 AI 中継：初期未接続（固定ディベート・固定候補のまま・変動費ゼロ）
   4. 段階展開：医療者版（合成 10 症例・DB 不要）→ 当事者ローカル版 → 任意同期（既定無効）
-  > ※ ホスティング先・RP ID・実契約・リージョン（東京候補）・費用・保持期間・UX 閾値はすべて候補であり、本段階では実設定・実接続を行わない。
+  > ※ 実ホスティング設定・RP ID・実契約・リージョン（東京候補）・費用・保持期間・UX 閾値は本段階では未設定・未接続（`NOT_RUN`）。
 
 ---
 
-## 0. Approved Spec v1.0 との整合差分（正式改訂時の確認対象）
+## 0. Approved Spec v1.1 との整合状況（2026-12-05 改訂済）
 
-- **DB 基盤**: Approved v1.0 [SPEC-architecture-and-roadmap.md](../../spec/SPEC-architecture-and-roadmap.md) には「Supabase 等・RLS」の記載が残る。本候補では **Neon Serverless Postgres ＋ 独立同期 API** を採用候補とし、正式改訂時に正本を整合する。
-- **Origin 分離**: Approved v1.0 には同一アプリ内の 1 タップ切替（当事者／医療者）の記載がある。本候補では、本番の任意同期有効化時に **当事者専用 Origin・医療者専用 Origin・既存公開見本・AI gateway を別 Origin／別配信権限に分離** し、同期 Cookie（`__Host-`）と当事者私的ストアを当事者 Origin のみに隔離する設計とする。
+- **DB 基盤**: 2026-12-05 のユーザー承認に基づき、[SPEC-architecture-and-roadmap.md](../../spec/SPEC-architecture-and-roadmap.md) を v1.1 へ改訂し、**Neon Serverless Postgres（非所有者 `NOBYPASSRLS` ＋全 8 テーブル `FORCE RLS`）＋ 独立同期 API** を正式方針として整合した。
+- **Origin 分離**: 同 v1.1 改訂にて、本番の任意同期有効化時に **当事者専用 Origin・医療者専用 Origin・既存公開見本・AI gateway を別 Origin／別配信権限に分離** し、同期 Cookie（`__Host-`）と当事者私的ストアを当事者 Origin のみに隔離する方針を正本化した。
   - 既存の同一 Origin ローカル版（アカウントレス・1 タップ切替・支援先オフライン）は一切破壊しない。
   - 別 Origin 同期候補はローカル試験用の別ビルド／別ポート／別ホスト名として隔離し、既定では同期機能を無効とする。
   - 異なる Origin へはブラウザ仕様上 IndexedDB を自動移行できないため、**利用者主導の暗号化エクスポート／インポート（既存の平文 JSON 書き出しとは明確に別形式）** ＋端末内復元確認で移行する。
@@ -94,8 +94,8 @@ flowchart TB
 
 ## 3. 採用済み／残る Ask-First 承認事項（すべて未接続・未公開）
 
-- [ ] 本番ホスティング（Cloudflare Pages＋Access 候補／preview 別名遮断）と Origin 分離構成（当事者 Origin / 医療者 Origin / 公開見本 / AI gateway）の正式承認および Approved spec v1.0 改訂
-- [ ] Neon 本番・β・開発の別プロジェクト作成、東京リージョン契約・越境・バックアップ／保持期限（RPO/RTO）確認
-- [ ] Passkey 実認証器（iOS / Android / デスクトップ）＋認証復旧コードの実機受入
-- [ ] 外部 LLM 中継（学習オプトアウト契約・月額上限）の接続時期とベンダー確定
-- [ ] 医療法務・個人情報保護・SaMD 非該当性・独立医学レビュー・形成的読者観察の完了
+- [x] 本番ホスティング候補（Cloudflare Pages＋Access 候補／preview 別名遮断）・Neon Serverless Postgres・Passkey 優先・Origin 分離方針（当事者 Origin / 医療者 Origin / 公開見本 / AI gateway）の設計方針承認および [SPEC-architecture-and-roadmap.md](../../spec/SPEC-architecture-and-roadmap.md) v1.1 改訂（2026-12-05）
+- [ ] Neon 本番・β・開発の別プロジェクト作成、東京リージョン契約・越境・バックアップ／保持期限（RPO/RTO）・実 PITR 試験（`NOT_RUN`・Ask first）
+- [ ] Passkey 実認証器（iOS / Android / デスクトップ・WebAuthn 署名検証）＋認証復旧コードの実機受入（`NOT_RUN`）
+- [ ] 外部 LLM 中継（学習オプトアウト契約・月額上限）の接続時期とベンダー確定（`NOT_RUN`・Ask first）
+- [ ] 医療法務・個人情報保護・SaMD 非該当性・独立医学レビュー・形成的読者観察・実機 QA・姉妹アプリ実リンク開放（`NOT_RUN`）
