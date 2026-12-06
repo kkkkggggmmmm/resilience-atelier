@@ -12,9 +12,11 @@ import { findClinicalGuardHits } from "../../src/clinician/model/clinicalGuard.t
 import { ClinicianWorkspace } from "../../src/clinician/views/ClinicianWorkspace.tsx";
 
 let storageWrites: ReturnType<typeof vi.spyOn>;
+let factTagsOpened = 0;
 
 beforeEach(() => {
   storageWrites = vi.spyOn(Storage.prototype, "setItem");
+  factTagsOpened = 0;
 });
 
 afterEach(() => {
@@ -46,8 +48,21 @@ const backToCatalog = (): void => {
   fireEvent.click(back);
 };
 
-/** Uses every control a step offers (checkboxes, tabs, figures and their sliders, the comparison, topics). */
+/** Opens every closed fact tag (F01…) on screen, each of which shows its fact in place and highlights it in the drawer. */
+const openFactTags = (): void => {
+  for (const tag of document.querySelectorAll("button.fact-tag--interactive[aria-expanded='false']")) {
+    fireEvent.click(tag);
+    factTagsOpened += 1;
+  }
+};
+
+/** Uses every control a step offers (fact drawer and tags, checkboxes, tabs, figures and their sliders, the comparison, topics). */
 const exerciseStep = (step: number): void => {
+  const drawerToggle = screen.queryByRole("button", { name: /^事実一覧を照合/u });
+  if (drawerToggle !== null) {
+    fireEvent.click(drawerToggle);
+  }
+  openFactTags();
   if (step === 2) {
     for (const box of screen.getAllByRole("checkbox").slice(0, 3)) {
       fireEvent.click(box);
@@ -62,6 +77,7 @@ const exerciseStep = (step: number): void => {
       for (const slider of screen.queryAllByRole("slider")) {
         fireEvent.change(slider, { target: { value: slider.getAttribute("max") ?? "0" } });
       }
+      openFactTags();
     }
     const compare = screen.getByRole("combobox", { name: "別の層と並べて比較" });
     const option = compare.querySelector("option:not([value=''])")?.getAttribute("value");
@@ -72,6 +88,7 @@ const exerciseStep = (step: number): void => {
   if (step === 4) {
     for (const topic of within(screen.getByRole("group", { name: "論点を選ぶ" })).getAllByRole("button")) {
       fireEvent.click(topic);
+      openFactTags();
     }
   }
 };
@@ -124,8 +141,9 @@ describe("the whole clinician area (all 10 cases, every step)", () => {
       }
       backToCatalog();
     }
+    expect(factTagsOpened).toBeGreaterThan(CASE_IDS.length);
     expect(storageWrites).not.toHaveBeenCalled();
-  });
+  }, 30_000);
 
   it("shows every lens with its five fields, an evidence badge, and a competing hypothesis for L3 and L4", () => {
     renderWorkspace();

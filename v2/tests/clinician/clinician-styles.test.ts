@@ -15,7 +15,9 @@ const ruleBody = (selector: string): string => {
 describe("clinician.css", () => {
   it("takes every colour from the shared tokens and defines no colour of its own", () => {
     expect(css).not.toMatch(/#[0-9a-f]{3,8}\b|rgba?\(|hsla?\(|oklch\(/iu);
-    expect(css).not.toMatch(/--[a-z0-9-]+:\s*[^;]+;/u);
+    // A custom property is defined only where a declaration starts (after `{` or `;`); a BEM class such as
+    // `.fact-tag--interactive:hover` also contains `--name:` and must not count.
+    expect(css).not.toMatch(/(?:^|[{;])\s*--[a-z0-9-]+\s*:/u);
   });
 
   it("never sets text below 14px (sizes come from the type tokens, or are 14px or more)", () => {
