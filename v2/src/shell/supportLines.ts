@@ -103,13 +103,13 @@ const INOCHI_NO_DENWA: SupportSource = {
 
 const ALWAYS: SupportSchedule = { kind: "always" };
 
-/** 時間外の窓口に添える、24 時間受け付けている電話の窓口（id）。 */
 /** 命や身の安全が危ないときの番号。支援先の画面と、読み込みに失敗したときの受け皿の両方で使う。 */
 export const EMERGENCY_LINES = [
   { number: "119", label: "救急車・火事" },
   { number: "110", label: "警察（事件・事故・暴力）" },
 ] as const;
 
+/** 時間外の窓口に添える、24 時間受け付けている電話の窓口（id）。 */
 export const ALWAYS_OPEN_FALLBACK_ID = "yorisoi";
 
 export const SUPPORT_SECTIONS: readonly SupportSection[] = [
