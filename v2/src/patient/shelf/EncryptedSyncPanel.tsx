@@ -23,6 +23,7 @@ import {
   type SyncSession,
 } from "../store/encryptedSync.ts";
 import { ConfirmCard } from "../ConfirmCard.tsx";
+import { PrototypeNote } from "../PrototypeNote.tsx";
 import { countRecords, describeRecordCounts, hasAnyRecords, ReplaceRecordsConfirm } from "./ReplaceRecordsConfirm.tsx";
 import type { ShelfSessionMemory } from "./sessionMemory.ts";
 
@@ -52,9 +53,9 @@ function errorText(error: EncryptedSyncError): string {
     case "not_configured":
       return "本番のクラウド同期サーバーはまだ接続されていません。アカウントなし・端末内保存のまま安心して使えます。";
     case "crypto_unavailable":
-      return "このブラウザ環境では暗号化機能（Web Crypto）が使えないため、同期を実行できません。";
+      return "このブラウザでは暗号化の仕組みが使えないため、同期を実行できません。";
     default:
-      return `同期処理を完了できませんでした（${error}）。手元の記録は端末内に残っています。`;
+      return "同期を終えられませんでした。手元の記録は、この端末に残っています。";
   }
 }
 
@@ -152,13 +153,16 @@ export function EncryptedSyncPanel({ state, transport, onRestoredState, memory, 
   return (
     <section className="patient-card" aria-labelledby={headingId}>
       <div className="patient-card__head">
-        <h3 id={headingId}>任意アカウント・E2E 暗号化同期</h3>
+        <h3 id={headingId}>{isLocalPreview ? "暗号化した同期（試作）" : "暗号化した同期（任意）"}</h3>
         <span className="patient-chip">
-          {isLocalPreview
-            ? "端末内プレビュー（クラウド未接続・この端末のみ）"
-            : "クラウド同期オフ（端末内保存のみ）"}
+          {isLocalPreview ? "この端末の中だけで試せます" : "クラウド同期オフ（この端末に保存）"}
         </span>
       </div>
+      {isLocalPreview ? (
+        <PrototypeNote>
+          いまは、この端末の中で同期の手順を試せるだけです。記録は端末の外へ出ないので、機種変更や別の端末への引き継ぎには使えません。別の端末へ移すときは、上の「暗号化バックアップ」を使ってください。
+        </PrototypeNote>
+      ) : null}
       <p className="patient-note">
         アカウント作成は任意で、初期状態では同期オフです。同期を使う場合も、端末の中で暗号化してから送るため、運営者やサーバーからは中身を読めません。
       </p>
@@ -175,7 +179,7 @@ export function EncryptedSyncPanel({ state, transport, onRestoredState, memory, 
             <dd>{isLocalPreview ? "未接続（端末内プレビュー）" : "オフ（端末内保存のみ）"}</dd>
           </div>
           <div className="sync-state-cell">
-            <dt>本人確認ログイン（将来の Passkey）</dt>
+            <dt>本人確認のログイン（将来、指紋や顔などで）</dt>
             <dd>未接続（ログイン不要で利用中）</dd>
           </div>
           <div className="sync-state-cell">
@@ -483,7 +487,7 @@ export function EncryptedSyncPanel({ state, transport, onRestoredState, memory, 
                 });
                 setOneTimeRecoveryKey(res.value.recoveryKey);
                 setUnlockSecret("");
-                setStatus("古い同期データを破棄し、この端末の記録から新しい鍵束で作り直しました。");
+                setStatus("古い同期データを破棄し、この端末の記録から新しい鍵で作り直しました。");
               });
             }}
             onCancel={() => {
@@ -567,12 +571,12 @@ export function EncryptedSyncPanel({ state, transport, onRestoredState, memory, 
       </details>
 
       <details className="patient-details">
-        <summary>将来のクラウド同期で守られる安全のしくみ（競合・通信断・鍵紛失・暗号方式）</summary>
+        <summary>将来のクラウド同期で守られる安全のしくみ（ぶつかったとき・通信が切れたとき・鍵をなくしたとき・暗号の方式）</summary>
         <dl className="sync-safety-guide">
           <div>
             <dt>ログインと「中身を開く鍵」は別々</dt>
             <dd>
-              Passkey（本人確認ログイン）と、記録を復号する合言葉・40 字リカバリキーは別々に管理します。ログインしただけでは中身は開かず、端末内で復号します。
+              本人確認のログイン（指紋や顔など）と、記録の暗号を解く合言葉・40 字のリカバリキーは、別々に管理します。ログインしただけでは中身は開かず、暗号を解くのはこの端末の中だけです。
             </dd>
           </div>
           <div>
@@ -590,13 +594,13 @@ export function EncryptedSyncPanel({ state, transport, onRestoredState, memory, 
           <div>
             <dt>鍵や合言葉をなくしたとき</dt>
             <dd>
-              運営者でも復号はできません。手元に記録が残っていれば、再認証のうえで古い同期データを破棄し、新しい鍵束で作り直せます。
+              運営する側でも、暗号を解くことはできません。手元に記録が残っていれば、本人確認をやり直したうえで古い同期データを破棄し、新しい鍵で作り直せます。
             </dd>
           </div>
           <div>
-            <dt>暗号の方式（技術メモ）</dt>
+            <dt>暗号の方式</dt>
             <dd>
-              端末内の標準 Web Crypto API（PBKDF2-SHA256 60 万回 ＋ AES-GCM-256・AAD 拘束）を使用します。
+              ブラウザに備わった標準の暗号の仕組みを、この端末の中で使います。合言葉から鍵を作る計算を何十万回もくり返し、当てずっぽうでは開けにくくしています。
             </dd>
           </div>
         </dl>

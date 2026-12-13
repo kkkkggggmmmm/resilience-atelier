@@ -81,7 +81,11 @@ test.describe("Phase 4 E2E: Patient Skill Studio V1 alpha (3 spaces, TIER_3 isol
     await page.getByRole("button", { name: /棚の一覧へ戻る/u }).click();
     await shelfFilter.getByRole("button", { name: /身体・睡眠・栄養の土台/u }).click();
     await page.getByRole("button", { name: /疲れきる前に、休みを予定に入れる/u }).click();
+    // 図・音は、はじめはたたんである。名前の行を開くと中身が見える（B-4）
+    await expect(page.getByRole("list", { name: /静止ステップ図/u })).toBeHidden();
+    await page.locator("summary", { hasText: "仕組みの図" }).click();
     await expect(page.getByRole("list", { name: /静止ステップ図/u })).toBeVisible();
+    await page.locator("summary", { hasText: "音のガイド（はじめは無音）" }).click();
     await expect(page.getByText(/無音モード/u)).toBeVisible();
     await expect(page.getByText(/無音テキスト版/u)).toBeVisible();
     await expect(page.getByText(/外の環境へ注意を向ける案/u)).toBeVisible();
@@ -91,9 +95,11 @@ test.describe("Phase 4 E2E: Patient Skill Studio V1 alpha (3 spaces, TIER_3 isol
     await shelfFilter.getByRole("button", { name: /対人・境界/u }).click();
     await page.getByRole("button", { name: /してほしいことを、短く伝える/u }).click();
     await expect(page.getByRole("region", { name: /合わない条件・中止してよい条件/u })).toBeVisible();
+    await page.locator("summary", { hasText: "条件ミックス" }).click();
     await page.getByRole("button", { name: /電話・通話の場面/u }).click();
     await expect(page.getByText(/この条件での強み/u)).toBeVisible();
 
+    await page.locator("summary", { hasText: "自分の言い方に整える（試作）" }).click();
     await page.getByLabel(/言い換えたい一文/u).fill("もう死にたい。消えたい。");
     await page.getByRole("checkbox", { name: /この 1 文だけを言い換え確認に使う/u }).check();
     await page.getByRole("button", { name: /言い換え案を見る/u }).click();
@@ -127,10 +133,10 @@ test.describe("Phase 4 E2E: Patient Skill Studio V1 alpha (3 spaces, TIER_3 isol
 
     // Open Space 3 Shelf
     await page.getByRole("button", { name: /3\. アトリエの棚/u }).click();
-    await expect(page.getByText(/現在の通知：オフ（初期設定は完全オフ）/u)).toBeVisible();
+    await expect(page.getByText(/いまのお知らせ：オフ（はじめはオフです）/u)).toBeVisible();
 
     // Setup E2E encrypted sync -> get one-time 40-char recovery key
-    const syncSection = page.getByRole("region", { name: /任意アカウント・E2E 暗号化同期/u });
+    const syncSection = page.getByRole("region", { name: /暗号化した同期（試作）/u });
     await syncSection.getByLabel(/^ニックネーム（/u).fill("atelier-e2e");
     await syncSection.getByLabel(/合言葉（8 文字以上）/u).fill("quiet-paper-indigo-2026");
     await syncSection.getByRole("button", { name: /暗号化して同期を始める/u }).click();

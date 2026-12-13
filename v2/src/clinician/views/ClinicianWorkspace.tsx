@@ -32,6 +32,13 @@ const FILTER_OPTIONS: readonly { readonly id: CaseFilter; readonly label: string
   { id: "safety_first", label: `安全・基準軸最優先（${String(SAFETY_FIRST_COUNT)}）` },
 ];
 
+/** 0 件のときに理由として並べる、絞り込みの短い名前（B-8）。 */
+const FILTER_REASON_LABELS: Readonly<Record<Exclude<CaseFilter, "all">, string>> = {
+  V1a: "V1a",
+  V1b: "V1b",
+  safety_first: "安全・基準軸最優先",
+};
+
 export function ClinicianWorkspace({
   headingRef,
   themeControl,
@@ -50,6 +57,7 @@ export function ClinicianWorkspace({
   const [filter, setFilter] = useState<CaseFilter>("all");
   const [layerFilter, setLayerFilter] = useState<LensLayer | "all">("all");
   const [keyword, setKeyword] = useState("");
+  const searchInputRef = useRef<HTMLInputElement>(null);
   const localHeadingRef = useRef<HTMLHeadingElement>(null);
   const focusReturnPending = useRef(false);
 
@@ -137,6 +145,13 @@ export function ClinicianWorkspace({
     return true;
   });
 
+  const activeConditions: string[] = [];
+  if (filter !== "all") activeConditions.push(FILTER_REASON_LABELS[filter]);
+  if (layerFilter !== "all") activeConditions.push(`主要層「${LAYER_LABELS[layerFilter].short}」`);
+  if (normalizedKw !== "") activeConditions.push(`キーワード「${keyword.trim()}」`);
+  const emptyReason =
+    activeConditions.length > 0 ? `${activeConditions.join("・")}に当てはまる症例はありません。` : "症例はまだありません。";
+
   return (
     <section className="page clinician-catalog" aria-labelledby={titleId}>
       <div className="page-head">
@@ -209,6 +224,7 @@ export function ClinicianWorkspace({
               症例キーワード検索
             </label>
             <input
+              ref={searchInputRef}
               id={searchId}
               type="search"
               value={keyword}
@@ -220,32 +236,70 @@ export function ClinicianWorkspace({
           </div>
         </div>
 
-        <ul className="case-card-list case-card-list--grid">
-          {visibleCases.map((item) => (
-            <li key={item.id} className={item.safetyFirst ? "case-card case-card--safety" : "case-card"}>
+        {/* 件数の読み上げ（画面には出さない）。絞り込み・キーワードを変えるたびに、何件になったかを伝える。
+            0 件の理由は、すぐ下の画面の文で 1 回だけ伝える */}
+        <p className="visually-hidden" role="status">
+          当てはまる症例は {visibleCases.length} 件です。
+        </p>
+
+        {visibleCases.length === 0 ? (
+          <div className="catalog-empty">
+            <p className="catalog-empty__reason">{emptyReason}</p>
+            <div className="catalog-empty__actions">
+              {normalizedKw !== "" ? (
+                <button
+                  type="button"
+                  className="case-filter-btn"
+                  onClick={() => {
+                    setKeyword("");
+                    searchInputRef.current?.focus();
+                  }}
+                >
+                  キーワードを消す
+                </button>
+              ) : null}
               <button
                 type="button"
-                className="case-card__button"
+                className="case-filter-btn"
                 onClick={() => {
-                  openCase(item.id);
+                  setFilter("all");
+                  setLayerFilter("all");
+                  setKeyword("");
+                  searchInputRef.current?.focus();
                 }}
               >
-                <span className="case-card__meta">
-                  <span className="case-id-badge">{item.id}</span>
-                  <span className="case-batch-badge">{item.batch}</span>
-                  <span className="case-level-badge">{item.clinicalLevel}</span>
-                  {item.safetyFirst ? <span className="safety-first-badge">安全・基準軸最優先</span> : null}
-                  <span className="review-chip">医学レビュー未実施</span>
-                </span>
-                <span className="case-card__title">{item.workingTitle}</span>
-                <span className="case-card__focus">基準軸の核心：{item.baselineFocus}</span>
-                <span className="case-card__layers">
-                  主要層：{item.keyLayers.map((layer) => LAYER_LABELS[layer].short).join("・")}
-                </span>
+                絞り込みをすべて外す
               </button>
-            </li>
-          ))}
-        </ul>
+            </div>
+          </div>
+        ) : (
+          <ul className="case-card-list case-card-list--grid">
+            {visibleCases.map((item) => (
+              <li key={item.id} className={item.safetyFirst ? "case-card case-card--safety" : "case-card"}>
+                <button
+                  type="button"
+                  className="case-card__button"
+                  onClick={() => {
+                    openCase(item.id);
+                  }}
+                >
+                  <span className="case-card__meta">
+                    <span className="case-id-badge">{item.id}</span>
+                    <span className="case-batch-badge">{item.batch}</span>
+                    <span className="case-level-badge">{item.clinicalLevel}</span>
+                    {item.safetyFirst ? <span className="safety-first-badge">安全・基準軸最優先</span> : null}
+                    <span className="review-chip">医学レビュー未実施</span>
+                  </span>
+                  <span className="case-card__title">{item.workingTitle}</span>
+                  <span className="case-card__focus">基準軸の核心：{item.baselineFocus}</span>
+                  <span className="case-card__layers">
+                    主要層：{item.keyLayers.map((layer) => LAYER_LABELS[layer].short).join("・")}
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
       </section>
 
       {footer}

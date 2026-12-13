@@ -4,7 +4,7 @@
  * - モジュールを開く／閉じる際にスクロール位置を必ず 0 へ戻し、TIER_2・TIER_3 の冒頭安全案内を確実に先頭表示する。
  * - リカバリーギアでは「今日は休む（回復セッション完了）」を肯定的に記録する（未達成扱いなし）。
  */
-import { useEffect, useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import type { FetchLike } from "../../adapters/conferenceTransport.ts";
 import {
   LEGACY_LIFE_THEMES,
@@ -12,6 +12,7 @@ import {
   PATIENT_SHELVES,
   type LegacyLifeTheme,
   type PatientShelf,
+  type SharedModule,
 } from "../../shared/ontology.ts";
 import type { CopyTone, PatientStateSnapshot, SafetyLockedCopy, StudioGear, ToneVariantCopy } from "../model/types.ts";
 import { LEGACY_THEME_LABELS, PATIENT_MODULES, PATIENT_TONES, PERSONAL_RESOURCE_KIND_LABELS } from "../patientData.ts";
@@ -19,8 +20,9 @@ import {
   recordRecoverySession,
   recordTriedMix,
   saveClinicLine,
+  savePocketItem,
+  swapBackIntoPocket,
   updatePreferences,
-  upsertPocketItem,
 } from "../store/patientStore.ts";
 import { ModuleDetailView } from "./ModuleDetailView.tsx";
 
@@ -30,6 +32,8 @@ export interface StudioSpaceProps {
   readonly safetyCopy: SafetyLockedCopy;
   readonly initialGear?: StudioGear;
   readonly initialShelf?: PatientShelf;
+  /** 開いた時点で、もう休んだ記録を付けてあるときの知らせ（おかえり画面の「今日は休む」から来たとき・B-12） */
+  readonly initialRecoveryNotice?: string;
   readonly controlledModuleId?: string;
   readonly onModuleChange?: (moduleId: string | undefined) => void;
   readonly onStateChange: (next: PatientStateSnapshot) => void;
@@ -38,6 +42,29 @@ export interface StudioSpaceProps {
   readonly rephraseEndpoint?: string | undefined;
   readonly rephraseFetchImpl?: FetchLike;
 }
+
+type ShelfFilter = PatientShelf | "all";
+type ThemeFilter = LegacyLifeTheme | "all";
+
+const matchesFilters = (mod: SharedModule, shelf: ShelfFilter, theme: ThemeFilter): boolean =>
+  (shelf === "all" || mod.patientShelf === shelf) && (theme === "all" || mod.legacyThemes.includes(theme));
+
+const countModules = (shelf: ShelfFilter, theme: ThemeFilter): number =>
+  PATIENT_MODULES.filter((mod) => matchesFilters(mod, shelf, theme)).length;
+
+/** 0 件のときに、なぜ 0 件なのかを 1 行で言う（B-8）。 */
+const describeEmptyResult = (shelf: ShelfFilter, theme: ThemeFilter): string => {
+  if (shelf !== "all" && theme !== "all") {
+    return `「${PATIENT_SHELF_LABELS[shelf]}」の棚には、「${LEGACY_THEME_LABELS[theme]}」の教材がまだありません。`;
+  }
+  if (shelf !== "all") {
+    return `「${PATIENT_SHELF_LABELS[shelf]}」の棚には、まだ教材がありません。`;
+  }
+  if (theme !== "all") {
+    return `「${LEGACY_THEME_LABELS[theme]}」の教材は、まだありません。`;
+  }
+  return "教材はまだありません。";
+};
 
 const GEAR_META: readonly { readonly id: StudioGear; readonly title: string; readonly duration: string }[] = [
   { id: "practice", title: "練習ギア", duration: "2〜5 分" },
@@ -51,6 +78,7 @@ export function StudioSpace({
   safetyCopy,
   initialGear = "practice",
   initialShelf,
+  initialRecoveryNotice,
   controlledModuleId,
   onModuleChange,
   onStateChange,
@@ -64,11 +92,14 @@ export function StudioSpace({
   const recoveryNoteId = useId();
 
   const [gear, setGear] = useState<StudioGear>(initialGear);
-  const [selectedShelf, setSelectedShelf] = useState<PatientShelf | "all">(initialShelf ?? "all");
-  const [selectedTheme, setSelectedTheme] = useState<LegacyLifeTheme | "all">("all");
+  const [selectedShelf, setSelectedShelf] = useState<ShelfFilter>(initialShelf ?? "all");
+  const [selectedTheme, setSelectedTheme] = useState<ThemeFilter>("all");
+  const moduleListRef = useRef<HTMLUListElement>(null);
+  const focusFirstResultPending = useRef(false);
   const [activeModuleId, setActiveModuleId] = useState<string | undefined>(controlledModuleId);
   const [recoveryNote, setRecoveryNote] = useState("");
-  const [recoveryDoneMessage, setRecoveryDoneMessage] = useState("");
+  const [recoveryDoneMessage, setRecoveryDoneMessage] = useState(initialRecoveryNotice ?? "");
+  const recoveryDoneRef = useRef<HTMLParagraphElement>(null);
   const [dismissedNotice, setDismissedNotice] = useState("");
 
   // 外部ハッシュ・ブラウザ戻る操作と同期
@@ -83,6 +114,20 @@ export function StudioSpace({
     const scroller = document.scrollingElement ?? document.documentElement;
     scroller.scrollTop = 0;
   }, [activeModuleId]);
+
+  // 休んだ記録を付けたら、その知らせへフォーカスを移す（押したボタンは消える。おかえり画面から来たときも同じ・B-12）
+  useEffect(() => {
+    if (recoveryDoneMessage !== "") {
+      recoveryDoneRef.current?.focus();
+    }
+  }, [recoveryDoneMessage]);
+
+  // 0 件の案内から絞り込みを外したら、押したボタンは消えるので、出てきた最初の教材へフォーカスを移す（B-8）
+  useEffect(() => {
+    if (!focusFirstResultPending.current) return;
+    focusFirstResultPending.current = false;
+    moduleListRef.current?.querySelector<HTMLButtonElement>("button")?.focus();
+  }, [selectedShelf, selectedTheme]);
 
   const selectModule = (nextId: string | undefined): void => {
     setActiveModuleId(nextId);
@@ -103,16 +148,20 @@ export function StudioSpace({
           onStateChange(updatePreferences(state, { soundOptIn: enabled }));
         }}
         onSaveToPocket={(ifCondition, thenAction, settingTag, sourceModuleId) => {
-          onStateChange(
-            upsertPocketItem(state, {
-              origin: "module_derived",
-              sourceModuleId,
-              ifCondition,
-              thenAction,
-              ...(settingTag === undefined ? {} : { settingTag }),
-              pinnedInPocket: true,
-            }),
-          );
+          const result = savePocketItem(state, {
+            origin: "module_derived",
+            sourceModuleId,
+            ifCondition,
+            thenAction,
+            ...(settingTag === undefined ? {} : { settingTag }),
+            pinnedInPocket: true,
+          });
+          onStateChange(result.next);
+          return result;
+        }}
+        pocketItems={state.pocketItems}
+        onReturnShelvedToPocket={(swap) => {
+          onStateChange(swapBackIntoPocket(state, swap.shelvedId, swap.newId));
         }}
         onSetClinicLine={(line, contextNote) => {
           onStateChange(saveClinicLine(state, line, contextNote));
@@ -136,15 +185,7 @@ export function StudioSpace({
     );
   }
 
-  const filteredModules = PATIENT_MODULES.filter((mod) => {
-    if (selectedShelf !== "all" && mod.patientShelf !== selectedShelf) {
-      return false;
-    }
-    if (selectedTheme !== "all" && !mod.legacyThemes.includes(selectedTheme)) {
-      return false;
-    }
-    return true;
-  });
+  const filteredModules = PATIENT_MODULES.filter((mod) => matchesFilters(mod, selectedShelf, selectedTheme));
 
   return (
     <div className="patient-space">
@@ -186,6 +227,12 @@ export function StudioSpace({
       {gear === "recovery" ? (
         <section className="patient-card recovery-card" aria-label="リカバリーギア（休養セッション）">
           <h3>リカバリーギア（10 秒〜）</h3>
+          {/* 記録したことは、カードの先頭で 1 行で伝える。記録は 1 回で済むので、記録のボタンとメモ欄は下げる（B-12） */}
+          {recoveryDoneMessage !== "" ? (
+            <p ref={recoveryDoneRef} tabIndex={-1} className="patient-status patient-status--notice recovery-done" role="status">
+              {recoveryDoneMessage}
+            </p>
+          ) : null}
           <p>{safetyCopy.recoveryIntro}</p>
 
           <div className="sound-alternatives">
@@ -210,42 +257,40 @@ export function StudioSpace({
             </div>
           ) : null}
 
-          <div className="patient-field">
-            <label htmlFor={recoveryNoteId}>ひとことメモ（任意・空でも構いません）</label>
-            <input
-              id={recoveryNoteId}
-              type="text"
-              maxLength={80}
-              value={recoveryNote}
-              placeholder="例：今日はここで閉じて早めに横になる"
-              onChange={(event) => {
-                setRecoveryNote(event.target.value);
-              }}
-            />
-          </div>
+          {recoveryDoneMessage === "" ? (
+            <div className="patient-field">
+              <label htmlFor={recoveryNoteId}>ひとことメモ（任意・空でも構いません）</label>
+              <input
+                id={recoveryNoteId}
+                type="text"
+                maxLength={80}
+                value={recoveryNote}
+                placeholder="例：今日はここで閉じて早めに横になる"
+                onChange={(event) => {
+                  setRecoveryNote(event.target.value);
+                }}
+              />
+            </div>
+          ) : null}
 
           <div className="patient-btn-row">
-            <button
-              type="button"
-              className="patient-btn patient-btn--primary"
-              onClick={() => {
-                onStateChange(recordRecoverySession(state, recoveryNote));
-                setRecoveryNote("");
-                setRecoveryDoneMessage(safetyCopy.recoveryCompleteMessage);
-              }}
-            >
-              今日は休む（回復セッション完了）
-            </button>
+            {recoveryDoneMessage === "" ? (
+              <button
+                type="button"
+                className="patient-btn patient-btn--primary"
+                onClick={() => {
+                  onStateChange(recordRecoverySession(state, recoveryNote));
+                  setRecoveryNote("");
+                  setRecoveryDoneMessage(safetyCopy.recoveryCompleteMessage);
+                }}
+              >
+                今日は休む（回復セッション完了）
+              </button>
+            ) : null}
             <button type="button" className="patient-btn patient-btn--urgent-outline" onClick={onOpenSupport}>
               つらいときは支援先へ
             </button>
           </div>
-
-          {recoveryDoneMessage !== "" ? (
-            <p className="patient-status patient-status--notice" role="status">
-              {recoveryDoneMessage}
-            </p>
-          ) : null}
         </section>
       ) : null}
 
@@ -255,9 +300,9 @@ export function StudioSpace({
           <p className="patient-note">{toneCopy.tuneGearHint}</p>
 
           <div className="tune-tone-picker">
-            <h4>語り口のトーン（検証用・任意切替）</h4>
+            <h4>語り口（好みで選べます）</h4>
             <p className="patient-note">
-              ※治療相談（TIER_3）・リカバリー・緊急案内は常に静かな安全固定文体（A 基準）のまま変わりません。
+              ※治療の相談・休むための画面・緊急の案内は、いつも同じ落ち着いた言い方のままです。
             </p>
             <div className="patient-chip-row" role="group" aria-label="語り口のトーン">
               {(["friendly", "smart", "calm"] as readonly CopyTone[]).map((toneKey) => {
@@ -314,16 +359,17 @@ export function StudioSpace({
                 setSelectedShelf("all");
               }}
             >
-              すべて（{PATIENT_MODULES.length}）
+              すべて（{countModules("all", selectedTheme)}）
             </button>
             {PATIENT_SHELVES.map((shelf) => {
-              const count = PATIENT_MODULES.filter((m) => m.patientShelf === shelf).length;
+              // 件数は、いま選んでいるテーマと組み合わせたときの数。0 件になる棚は、押す前から薄く見せる（B-8）
+              const count = countModules(shelf, selectedTheme);
               const active = selectedShelf === shelf;
               return (
                 <button
                   key={shelf}
                   type="button"
-                  className={active ? "patient-pill is-active" : "patient-pill"}
+                  className={active ? "patient-pill is-active" : count === 0 ? "patient-pill is-empty" : "patient-pill"}
                   aria-pressed={active}
                   onClick={() => {
                     setSelectedShelf(shelf);
@@ -336,7 +382,11 @@ export function StudioSpace({
           </div>
 
           <details className="patient-details">
-            <summary>8 つの生活テーマ索引で絞り込む（任意）</summary>
+            <summary>
+              {selectedTheme === "all"
+                ? "8 つの生活テーマ索引で絞り込む（任意）"
+                : `8 つの生活テーマ索引で絞り込む（いま：${LEGACY_THEME_LABELS[selectedTheme]}）`}
+            </summary>
             <div className="patient-chip-row" role="group" aria-label="8 生活テーマ索引">
               <button
                 type="button"
@@ -350,58 +400,97 @@ export function StudioSpace({
               </button>
               {LEGACY_LIFE_THEMES.map((theme) => {
                 const active = selectedTheme === theme;
+                const count = countModules(selectedShelf, theme);
                 return (
                   <button
                     key={theme}
                     type="button"
-                    className={active ? "patient-pill is-active" : "patient-pill"}
+                    className={active ? "patient-pill is-active" : count === 0 ? "patient-pill is-empty" : "patient-pill"}
                     aria-pressed={active}
                     onClick={() => {
                       setSelectedTheme(theme);
                     }}
                   >
-                    {LEGACY_THEME_LABELS[theme]}
+                    {LEGACY_THEME_LABELS[theme]}（{count}）
                   </button>
                 );
               })}
             </div>
           </details>
 
-          <ul className="module-grid">
-            {filteredModules.map((mod) => {
-              const isTier3 = mod.riskTier === "TIER_3_CONSULT_SAFETY_ONLY";
-              const isTier2 = mod.riskTier === "TIER_2_CONDITIONAL_SKILL";
-              return (
-                <li key={mod.id} className={isTier3 ? "module-card module-card--tier3" : "module-card"}>
+          {/* 件数の読み上げ（画面には出さない）。絞り込みを押すたびに、何件になったかを伝える。
+              0 件の理由は、すぐ下の画面の文で 1 回だけ伝える（同じ文を二度読ませない） */}
+          <p className="visually-hidden" role="status">
+            当てはまる教材は {filteredModules.length} 件です。
+          </p>
+
+          {filteredModules.length === 0 ? (
+            <div className="filter-empty">
+              <p className="filter-empty__reason">{describeEmptyResult(selectedShelf, selectedTheme)}</p>
+              <div className="patient-btn-row">
+                {selectedTheme !== "all" ? (
                   <button
                     type="button"
-                    className="module-card__btn"
+                    className="patient-btn"
                     onClick={() => {
-                      setDismissedNotice("");
-                      selectModule(mod.id);
+                      focusFirstResultPending.current = true;
+                      setSelectedTheme("all");
                     }}
                   >
-                    <span className="pocket-item__meta">
-                      <span
-                        className={
-                          isTier3
-                            ? "patient-chip patient-chip--tier3"
-                            : isTier2
-                              ? "patient-chip patient-chip--tier2"
-                              : "patient-chip"
-                        }
-                      >
-                        {isTier3 ? "相談・安全のみ" : isTier2 ? "条件付きスキル" : "日常セルフスキル"}
-                      </span>
-                      <span className="patient-chip">{PATIENT_SHELF_LABELS[mod.patientShelf]}</span>
-                    </span>
-                    <span className="module-card__title">{mod.patientCopy.headline}</span>
-                    <span className="module-card__when">{mod.patientCopy.whenUseful}</span>
+                    テーマを外す
                   </button>
-                </li>
-              );
-            })}
-          </ul>
+                ) : null}
+                {selectedShelf !== "all" ? (
+                  <button
+                    type="button"
+                    className="patient-btn"
+                    onClick={() => {
+                      focusFirstResultPending.current = true;
+                      setSelectedShelf("all");
+                    }}
+                  >
+                    ほかの棚も見る
+                  </button>
+                ) : null}
+              </div>
+            </div>
+          ) : (
+            <ul className="module-grid" ref={moduleListRef}>
+              {filteredModules.map((mod) => {
+                const isTier3 = mod.riskTier === "TIER_3_CONSULT_SAFETY_ONLY";
+                const isTier2 = mod.riskTier === "TIER_2_CONDITIONAL_SKILL";
+                return (
+                  <li key={mod.id} className={isTier3 ? "module-card module-card--tier3" : "module-card"}>
+                    <button
+                      type="button"
+                      className="module-card__btn"
+                      onClick={() => {
+                        setDismissedNotice("");
+                        selectModule(mod.id);
+                      }}
+                    >
+                      <span className="pocket-item__meta">
+                        <span
+                          className={
+                            isTier3
+                              ? "patient-chip patient-chip--tier3"
+                              : isTier2
+                                ? "patient-chip patient-chip--tier2"
+                                : "patient-chip"
+                          }
+                        >
+                          {isTier3 ? "相談・安全のみ" : isTier2 ? "条件付きスキル" : "日常セルフスキル"}
+                        </span>
+                        <span className="patient-chip">{PATIENT_SHELF_LABELS[mod.patientShelf]}</span>
+                      </span>
+                      <span className="module-card__title">{mod.patientCopy.headline}</span>
+                      <span className="module-card__when">{mod.patientCopy.whenUseful}</span>
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
         </section>
       ) : null}
     </div>

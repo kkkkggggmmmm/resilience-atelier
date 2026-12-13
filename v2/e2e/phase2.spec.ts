@@ -72,7 +72,8 @@ test.describe("Phase 2 E2E: responsive layout, 200% text, keyboard, reduced-moti
     await page.getByRole("tab", { name: /第2層/u }).click();
     await page.getByRole("tabpanel").getByRole("button", { name: /模式図を開く/u }).click();
     await assertNoHorizontalOverflow(page, "320px 200% diagram");
-    await page.getByRole("button", { name: "支援先", exact: true }).click();
+    // 背の低い画面では、右下にも同じ「支援先」が出る（B-6）。ここではヘッダーの方を押す
+    await page.locator(".app-header").getByRole("button", { name: "支援先", exact: true }).click();
     await assertNoHorizontalOverflow(page, "320px 200% support");
   });
 

@@ -7,7 +7,7 @@ import { App } from "../src/App.tsx";
 
 afterEach(() => {
   cleanup();
-  window.history.replaceState(null, "", "#pocket");
+  window.history.replaceState(null, "", "/#pocket");
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
 });
@@ -161,7 +161,10 @@ describe("支援先 (support)", () => {
     expect(print).toHaveBeenCalledTimes(1);
     vi.stubGlobal("print", undefined);
     fireEvent.click(screen.getByRole("button", { name: "この画面を印刷する" }));
-    expect(screen.getByRole("status").textContent).toContain("紙に書き写して");
+    // 支援先には「自分の連絡先」の知らせ（role="status"）もあるので、印刷の知らせを文で探し、知らせの欄に出ていることを確かめる（B-13）
+    const printNotice = screen.getByText(/この環境では印刷できません/u);
+    expect(printNotice.getAttribute("role")).toBe("status");
+    expect(printNotice.textContent).toContain("紙に書き写して");
   });
 
   it("explains manual dialing for # short-code lines such as #7119 and updates document.title on navigation", () => {
@@ -210,18 +213,25 @@ describe("how 支援先 is laid out", () => {
 });
 
 describe("the ontology placeholder", () => {
-  it.each([[[]], [["医療者・支援者向け"]]])(
-    "shows on each home screen that the shared data loaded with no violation",
-    async (before: string[]) => {
-      render(<App />);
-      for (const name of before) {
-        tap(name);
-      }
-      const status = await screen.findByRole("region", { name: "共通オントロジーの読み込み" });
-      expect(status.textContent).toMatch(/モジュール\s*15\s*件/u);
-      expect(status.textContent).toContain("違反 0 件");
-    },
-  );
+  it("shows on the clinician home screen that the shared data loaded with no violation", async () => {
+    render(<App />);
+    tap("医療者・支援者向け");
+    const status = await screen.findByRole("region", { name: "共通オントロジーの読み込み" });
+    expect(status.textContent).toMatch(/モジュール\s*15\s*件/u);
+    expect(status.textContent).toContain("違反 0 件");
+  });
+
+  it("keeps the developer check off the patient home screen unless the address asks for it with ?dev=1 (B-1)", async () => {
+    render(<App />);
+    expect(screen.queryByRole("region", { name: "共通オントロジーの読み込み" })).toBeNull();
+    cleanup();
+    window.history.replaceState(null, "", "/?dev=1#pocket");
+    render(<App />);
+    const status = await screen.findByRole("region", { name: "共通オントロジーの読み込み" });
+    expect(status.textContent).toMatch(/モジュール\s*15\s*件/u);
+    expect(status.textContent).toContain("違反 0 件");
+    window.history.replaceState(null, "", "/#pocket");
+  });
 
   it("lists the five shelves of the patient view in plain words", () => {
     render(<App />);
@@ -237,9 +247,9 @@ describe("the ontology placeholder", () => {
     expect(text).toContain("治療相談・安全計画相談の準備 4 件");
   });
 
-  it("marks the patient home screen stage with a status chip label, not in the heading's words", () => {
+  it("does not show the development stage (V1 α) to the patient; the heading says only who the page is for (B-1)", () => {
     render(<App />);
-    expect(mainHeading().textContent).toBe("当事者向けV1 α");
-    expect(within(mainHeading()).getByText("V1 α")).toBeDefined();
+    expect(mainHeading().textContent).toBe("当事者向け");
+    expect(document.body.textContent).not.toContain("V1 α");
   });
 });

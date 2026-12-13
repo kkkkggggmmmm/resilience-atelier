@@ -25,7 +25,9 @@ import {
   clearPatientState,
   createEmptyPatientState,
   fingerprintPatientState,
+  PATIENT_STORAGE_NAMESPACE,
   readStoredPatientState,
+  recordRecoverySession,
   savePatientState,
 } from "./store/patientStore.ts";
 import { StudioSpace } from "./studio/StudioSpace.tsx";
@@ -81,7 +83,7 @@ export function PatientWorkspace({
   const shelvesId = useId();
 
   const defaultStorage = useMemo(
-    () => (providedStorage === undefined ? createIndexedDbStorage({ namespace: "patient-studio" }) : providedStorage),
+    () => (providedStorage === undefined ? createIndexedDbStorage({ namespace: PATIENT_STORAGE_NAMESPACE }) : providedStorage),
     [providedStorage],
   );
   const syncVaultStorage = useMemo(
@@ -99,6 +101,8 @@ export function PatientWorkspace({
   const [space, setSpace] = useState<PatientSpace>(routeSpace ?? "pocket");
   const [studioGearSeed, setStudioGearSeed] = useState<StudioGear>("practice");
   const [studioShelfSeed, setStudioShelfSeed] = useState<PatientShelf | undefined>(undefined);
+  // おかえり画面の「今日は休む」で、もう休んだ記録を付けたか（スタジオの先頭で「記録しました」と伝える・B-12）
+  const [studioRestRecordedSeed, setStudioRestRecordedSeed] = useState(false);
   const [studioModuleSeed, setStudioModuleSeed] = useState<string | undefined>(routeModuleId);
   const [studioKey, setStudioKey] = useState(0);
   const [showWelcomeBack, setShowWelcomeBack] = useState(false);
@@ -308,9 +312,10 @@ export function PatientWorkspace({
     scrollToTop();
   };
 
-  const openStudioWith = (gear: StudioGear, shelf?: PatientShelf): void => {
+  const openStudioWith = (gear: StudioGear, shelf?: PatientShelf, restRecorded = false): void => {
     setStudioGearSeed(gear);
     setStudioShelfSeed(shelf);
+    setStudioRestRecordedSeed(restRecorded);
     setStudioModuleSeed(undefined);
     setStudioKey((k) => k + 1);
     setSpace("studio");
@@ -326,7 +331,7 @@ export function PatientWorkspace({
       <div className="page-head">
         <div className="page-head__row">
           <h1 id={titleId} ref={headingRef} tabIndex={-1}>
-            当事者向け<span className="status-chip">V1 α</span>
+            当事者向け
           </h1>
           <div className="patient-btn-row">
             {state.clinicLine !== undefined && space === "pocket" ? (
@@ -344,11 +349,13 @@ export function PatientWorkspace({
             {themeControl}
           </div>
         </div>
-        <p className="lead">{toneCopy.homeLead}</p>
+        {/* ページの説明と「まだ確認前」の断りは、1 行の折りたたみにまとめる（B-4：共通のかたまりは 1 か所に）。
+            閉じていても「医学の確認は、まだ」は見出しの行で読める。 */}
         <details className="patient-review-disclosure">
-          <summary>医学レビュー・読者観察：未実施（NOT_RUN）</summary>
+          <summary>このページについて（医学の確認は、まだです）</summary>
+          <p className="patient-review-note">{toneCopy.homeLead}</p>
           <p className="patient-review-note">
-            すべての教材・仕組み図・場面草案は独立医学レビューおよび状態別読者観察が未実施（NOT_RUN）です。診断や治療の代わりにはなりません。
+            教材・仕組みの図・場面の下書きは、どれもまだ、医学の専門家による確認（医学レビュー）と、実際に読む人での確かめを受けていません。診断や治療の代わりにはなりません。
           </p>
         </details>
       </div>
@@ -387,7 +394,9 @@ export function PatientWorkspace({
           }}
           onRest={() => {
             setShowWelcomeBack(false);
-            openStudioWith("recovery");
+            // 押した 1 回で、休んだ記録を付ける（移った先でもう一度押さなくてよい・B-12）
+            commitState(recordRecoverySession(state, "", nowRef.current()));
+            openStudioWith("recovery", undefined, true);
           }}
         />
       ) : null}
@@ -434,6 +443,7 @@ export function PatientWorkspace({
           safetyCopy={safetyCopy}
           initialGear={studioGearSeed}
           {...(studioShelfSeed === undefined ? {} : { initialShelf: studioShelfSeed })}
+          {...(studioRestRecordedSeed ? { initialRecoveryNotice: safetyCopy.welcomeRestRecorded } : {})}
           {...(studioModuleSeed === undefined ? {} : { controlledModuleId: studioModuleSeed })}
           onModuleChange={(modId) => {
             setStudioModuleSeed(modId);
@@ -462,31 +472,34 @@ export function PatientWorkspace({
         />
       ) : null}
 
-      <section className="patient-shelves-overview" aria-labelledby={shelvesId}>
-        <div className="section-head">
-          <h2 id={shelvesId}>アトリエの 5 つの棚</h2>
-          <p className="patient-note">目的から直接スタジオの棚を開けます（治療相談・安全計画は相談の準備専用）。</p>
-        </div>
-        <ul className="shelf-list shelf-list--compact" aria-labelledby={shelvesId}>
-          {PATIENT_SHELVES.map((shelf) => (
-            <li className="shelf" key={shelf}>
-              <button
-                type="button"
-                className="shelf__button"
-                onClick={() => {
-                  openStudioWith("practice", shelf);
-                }}
-              >
-                <span className="shelf__name">
-                  <IconLeaf className="shelf__mark" />
-                  {PATIENT_SHELF_LABELS[shelf]}
-                </span>
-                <span className="shelf__count">{shelfCountLabel(shelf)}</span>
-              </button>
-            </li>
-          ))}
-        </ul>
-      </section>
+      {/* 「5 つの棚」の一覧は、ポケットの下にだけ出す。スタジオには同じ棚の絞り込みがあり、棚の画面では重複になるため（B-4） */}
+      {space === "pocket" ? (
+        <section className="patient-shelves-overview" aria-labelledby={shelvesId}>
+          <div className="section-head">
+            <h2 id={shelvesId}>アトリエの 5 つの棚</h2>
+            <p className="patient-note">目的から直接スタジオの棚を開けます（治療相談・安全計画は相談の準備専用）。</p>
+          </div>
+          <ul className="shelf-list shelf-list--compact" aria-labelledby={shelvesId}>
+            {PATIENT_SHELVES.map((shelf) => (
+              <li className="shelf" key={shelf}>
+                <button
+                  type="button"
+                  className="shelf__button"
+                  onClick={() => {
+                    openStudioWith("practice", shelf);
+                  }}
+                >
+                  <span className="shelf__name">
+                    <IconLeaf className="shelf__mark" />
+                    {PATIENT_SHELF_LABELS[shelf]}
+                  </span>
+                  <span className="shelf__count">{shelfCountLabel(shelf)}</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
 
       {footer}
     </section>

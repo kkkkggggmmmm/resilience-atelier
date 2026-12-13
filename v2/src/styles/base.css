@@ -305,6 +305,30 @@ h1[tabindex="-1"]:focus {
   color: var(--hi-ink);
 }
 
+/*
+ * ヘッダーの「支援先」が見えなくなったときだけ出す、右下の小さな「支援先」（B-6）。
+ * 全画面の表示（z-index 50）より下に置き、全画面の中には別の「支援先」を置く。
+ */
+.support-button--floating {
+  position: fixed;
+  right: var(--gutter-end);
+  bottom: max(var(--space-4), env(safe-area-inset-bottom, 0px));
+  z-index: 40;
+  /* 影は使わず、紙の色の縁で後ろの文字から切り離す */
+  box-shadow: 0 0 0 4px var(--paper);
+}
+
+/* 右下の「支援先」に、キーボードで選んだ部品が隠れないよう、下にもゆとりを取る（WCAG 2.2 の 2.4.11） */
+@media (max-height: 39.99em) {
+  html {
+    scroll-padding-bottom: 5rem;
+  }
+
+  .app-main {
+    padding-bottom: calc(var(--space-8) + 3rem);
+  }
+}
+
 /* 文字を大きくしたときは、ボタンを 1 つずつの行に送る（1 文字ずつの縦並びにしない） */
 .view-switch {
   display: inline-flex;
@@ -347,6 +371,15 @@ h1[tabindex="-1"]:focus {
 
   html {
     scroll-padding-top: 10rem;
+  }
+
+  /*
+   * 固定したヘッダーは、いつも見えている。ヘッダーの部品（支援先・版の切替）にフォーカスしたとき、
+   * 上のゆとり（10rem）のせいで本文が上へ跳ばないよう、同じ量を打ち消す。
+   * 跳ぶと、支援先から戻ったときの位置もずれる（B-7）。
+   */
+  .app-header * {
+    scroll-margin-top: -10rem;
   }
 }
 
@@ -788,6 +821,100 @@ h1[tabindex="-1"]:focus {
   padding-left: 1.25em;
 }
 
+/*
+ * 自分の連絡先（B-13）。119・110 の欄のすぐ下に、公的な窓口と同じ罫と余白で置く。
+ * 番号は窓口と同じ .support-tel。直す・消すは番号より目立たない小さな枠にして、押し間違えを減らす。
+ */
+.my-contacts {
+  display: grid;
+  gap: var(--space-3);
+  padding-top: var(--space-5);
+  border-top: 1px solid var(--rule);
+}
+
+.my-contacts__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-1) var(--space-3);
+}
+
+.my-contacts__head h2,
+.my-contacts__lead,
+.my-contacts__limit,
+.my-contacts__privacy,
+.my-contacts__form-title {
+  margin: 0;
+}
+
+.my-contacts__list .support-entry:first-child {
+  padding-top: 0;
+}
+
+.my-contacts__privacy {
+  color: var(--ink-soft);
+  font-size: var(--text-note);
+}
+
+.my-contacts__form-title {
+  font-weight: 700;
+}
+
+.my-contacts__item-actions,
+.my-contacts__buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.my-contacts__button {
+  min-height: 44px;
+  padding: 0 var(--space-5);
+  border: 1.5px solid var(--ai);
+  /* 1 行なら端の丸いボタン（44px の半分）、文字を大きくして折り返したら角の丸い四角（楕円にしない） */
+  border-radius: max(22px, 1.375em);
+  background: var(--sheet);
+  color: var(--ai);
+  font-weight: 700;
+}
+
+.my-contacts__button--primary {
+  background: var(--ai);
+  color: var(--ai-ink);
+}
+
+.my-contacts__quiet {
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0 var(--space-3);
+  border: 1px solid var(--rule-strong);
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--ink);
+  font-size: var(--text-note);
+}
+
+.my-contacts__form {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border: 1px dashed var(--rule-strong);
+  border-radius: var(--radius-card);
+  background: var(--paper);
+}
+
+/* 印刷したときだけ出す、手で書き込める空欄 */
+.my-contacts__blanks {
+  display: none;
+}
+
+.support-slot-failure {
+  margin: 0;
+  padding-top: var(--space-5);
+  border-top: 1px solid var(--rule);
+  color: var(--ink-soft);
+}
+
 .support-sources {
   display: grid;
   gap: var(--space-2);
@@ -823,7 +950,8 @@ h1[tabindex="-1"]:focus {
   min-height: 44px;
   padding: 0 var(--space-5);
   border: 1.5px solid var(--ai);
-  border-radius: var(--radius-pill);
+  /* 1 行なら端の丸いボタン（44px の半分）、文字を大きくして折り返したら角の丸い四角（楕円にしない） */
+  border-radius: max(22px, 1.375em);
   background: var(--sheet);
   color: var(--ai);
   font-weight: 700;
@@ -877,7 +1005,8 @@ h1[tabindex="-1"]:focus {
   min-height: 44px;
   padding: 0 var(--space-3);
   border: 1px solid var(--rule-strong);
-  border-radius: var(--radius-pill);
+  /* 1 行なら端の丸いボタン（44px の半分）、文字を大きくして折り返したら角の丸い四角（楕円にしない） */
+  border-radius: max(22px, 1.375em);
   background: var(--sheet);
   color: var(--ink);
   font-size: var(--text-note);
@@ -1095,14 +1224,40 @@ body[data-clinic-sheet-open="true"] {
 
   .skip-link,
   .app-header,
+  .support-button--floating,
   .domain-sign,
   .utility-strip,
   .support-top-bar,
   .support-index,
   .support-actions,
   .support-now,
-  .update-banner {
+  .update-banner,
+  .my-contacts__head .my-contacts__chip,
+  .my-contacts__lead,
+  .my-contacts__item-actions,
+  .my-contacts__form,
+  .my-contacts__controls,
+  .my-contacts .save-notice,
+  .my-contacts__privacy {
     display: none;
+  }
+
+  /* 自分の連絡先：控えた番号に加えて、3 件に満たないぶんは手で書き込める空欄を印刷する（B-13） */
+  .my-contacts__blanks {
+    display: grid;
+    gap: 4mm;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .my-contacts__blanks li {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6mm;
+    padding-top: 8mm;
+    border-bottom: 1px solid #000000;
+    font-size: 9pt;
   }
 
   body {

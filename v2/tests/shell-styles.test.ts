@@ -12,6 +12,23 @@ const ruleBody = (selector: string): string => {
 };
 
 describe("base.css", () => {
+  it("keeps the buttons of 支援先 from turning into ovals when enlarged text wraps them (pill on one line, rounded box on two)", () => {
+    for (const selector of [".support-actions button", ".support-quick-back", ".my-contacts__button"]) {
+      const body = ruleBody(selector);
+      expect(body, selector).toMatch(/border-radius:\s*max\(22px,\s*1\.375em\)/u);
+      expect(body, selector).not.toMatch(/radius-pill/u);
+    }
+  });
+
+  it("prints 自分の連絡先 as names and numbers only: no form, no buttons, no on-screen tag (B-13)", () => {
+    const print = /@media print\s*\{([\s\S]*?)\n\}/u.exec(css)?.[1] ?? "";
+    for (const part of [".my-contacts__head .my-contacts__chip", ".my-contacts__form", ".my-contacts__item-actions", ".my-contacts__controls"]) {
+      expect(print, part).toContain(part);
+    }
+    expect(print).toMatch(/\.my-contacts__blanks\s*\{[^}]*display:\s*grid/u);
+    expect(ruleBody(".my-contacts__blanks")).toMatch(/display:\s*none/u);
+  });
+
   it("never lets 119 or 110 shrink or wrap", () => {
     const number = ruleBody(".support-number");
     expect(number).toMatch(/white-space:\s*nowrap/u);

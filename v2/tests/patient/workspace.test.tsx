@@ -38,7 +38,8 @@ describe("PatientWorkspace (3 spaces + local-first + E2E sync UI)", () => {
     );
 
     expect(screen.getByRole("heading", { level: 1 }).textContent).toContain("当事者向け");
-    expect(screen.getByRole("heading", { level: 1 }).textContent).toContain("V1 α");
+    // 開発の段階を示す札（V1 α）は当事者に見せない（B-1）
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("当事者向け");
 
     // Save a starter line in Space 1
     await waitFor(() => {
@@ -70,11 +71,11 @@ describe("PatientWorkspace (3 spaces + local-first + E2E sync UI)", () => {
     expect(document.body.textContent).not.toContain("ランキング");
 
     // Notification is strictly OFF by default
-    expect(screen.getByText(/現在の通知：オフ（初期設定は完全オフ）/u)).toBeDefined();
+    expect(screen.getByText(/いまのお知らせ：オフ（はじめはオフです）/u)).toBeDefined();
 
     // Local export shows JSON text
     fireEvent.click(screen.getByRole("button", { name: /端末の記録を書き出す/u }));
-    expect(screen.getByLabelText(/書き出した記録（JSON）/u)).toBeDefined();
+    expect(screen.getByLabelText(/書き出した記録（暗号化していない、そのまま読める形）/u)).toBeDefined();
 
     // 2-step delete clears stored items
     fireEvent.click(screen.getByRole("button", { name: /端末の記録をすべて消す/u }));
@@ -104,7 +105,7 @@ describe("PatientWorkspace (3 spaces + local-first + E2E sync UI)", () => {
 
     // 同期を始める（この端末の中に暗号化コピーができる）
     fireEvent.click(screen.getByRole("button", { name: /3\. アトリエの棚/u }));
-    const syncSection = screen.getByRole("region", { name: /任意アカウント・E2E 暗号化同期/u });
+    const syncSection = screen.getByRole("region", { name: /暗号化した同期（試作）/u });
     fireEvent.change(within(syncSection).getByLabelText(/^ニックネーム（/u), { target: { value: "atelier-wipe" } });
     fireEvent.change(within(syncSection).getByLabelText(/合言葉（8 文字以上）/u), { target: { value: "quiet-forest-2026" } });
     fireEvent.click(within(syncSection).getByRole("button", { name: /暗号化して同期を始める/u }));
@@ -129,7 +130,7 @@ describe("PatientWorkspace (3 spaces + local-first + E2E sync UI)", () => {
     // 読み込み直して、同じニックネームと合言葉で引き継ぎを試しても、記録は戻らない
     render(<PatientWorkspace headingRef={{ current: null }} onOpenSupport={vi.fn()} storage={storage} syncTransport={syncTransport} />);
     fireEvent.click(screen.getByRole("button", { name: /3\. アトリエの棚/u }));
-    const syncAgain = screen.getByRole("region", { name: /任意アカウント・E2E 暗号化同期/u });
+    const syncAgain = screen.getByRole("region", { name: /暗号化した同期（試作）/u });
     fireEvent.change(within(syncAgain).getByLabelText("同期ニックネーム"), { target: { value: "atelier-wipe" } });
     fireEvent.change(within(syncAgain).getByLabelText("合言葉"), { target: { value: "quiet-forest-2026" } });
     fireEvent.click(within(syncAgain).getByRole("button", { name: /復号して引き継ぐ/u }));
@@ -233,10 +234,10 @@ describe("PatientWorkspace (3 spaces + local-first + E2E sync UI)", () => {
     });
 
     // 2 文の暗号化バックアップを作る
-    const privacy = screen.getByRole("region", { name: /端末内の記録管理/u });
+    const privacy = screen.getByRole("region", { name: /この端末の記録（書き出す・暗号化して控える・すべて消す）/u });
     fireEvent.change(within(privacy).getByLabelText(/バックアップ用の合言葉/u), { target: { value: "calm-morning-walk-2026" } });
     fireEvent.click(within(privacy).getByRole("button", { name: /暗号化バックアップを作成する/u }));
-    const bundleArea = await within(privacy).findByLabelText<HTMLTextAreaElement>(/暗号化バックアップデータ（JSON）/u, undefined, { timeout: 15_000 });
+    const bundleArea = await within(privacy).findByLabelText<HTMLTextAreaElement>(/暗号化バックアップのデータ$/u, undefined, { timeout: 15_000 });
     const bundleJson = bundleArea.value;
 
     // バックアップのあとで 1 文を消す（いまの記録は 1 文）
@@ -245,7 +246,7 @@ describe("PatientWorkspace (3 spaces + local-first + E2E sync UI)", () => {
 
     // 読み込むと、置き換える前に数を見せて確かめる。「やめる」なら、いまの記録はそのまま
     const restoreWith = async () => {
-      fireEvent.change(within(privacy).getByLabelText(/暗号化バックアップ JSON を貼り付け/u), { target: { value: bundleJson } });
+      fireEvent.change(within(privacy).getByLabelText(/暗号化バックアップのデータを貼り付け/u), { target: { value: bundleJson } });
       fireEvent.change(within(privacy).getByLabelText("合言葉"), { target: { value: "calm-morning-walk-2026" } });
       fireEvent.click(within(privacy).getByRole("button", { name: /端末内で復号して復元する/u }));
       return within(privacy).findByRole("group", { name: "いまの記録を、暗号化バックアップの記録に置き換えますか" }, { timeout: 15_000 });
@@ -285,7 +286,7 @@ describe("PatientWorkspace (3 spaces + local-first + E2E sync UI)", () => {
     await waitFor(() => {
       expect(ifThenCount()).toBe("1 文");
     });
-    const sync = screen.getByRole("region", { name: /任意アカウント・E2E 暗号化同期/u });
+    const sync = screen.getByRole("region", { name: /暗号化した同期（試作）/u });
 
     // 1) 使われているニックネームで始めても、黙って上書きしない
     fireEvent.change(within(sync).getByLabelText(/^ニックネーム（/u), { target: { value: "atelier-keep" } });
@@ -337,7 +338,7 @@ describe("PatientWorkspace (3 spaces + local-first + E2E sync UI)", () => {
     fireEvent.click(rebuildButton);
     await waitFor(
       () => {
-        expect(sync.textContent).toContain("古い同期データを破棄し、この端末の記録から新しい鍵束で作り直しました。");
+        expect(sync.textContent).toContain("古い同期データを破棄し、この端末の記録から新しい鍵で作り直しました。");
       },
       { timeout: 15_000 },
     );
@@ -373,7 +374,7 @@ describe("PatientWorkspace (3 spaces + local-first + E2E sync UI)", () => {
 
     // Open Space 3 -> E2E Encrypted Sync setup
     fireEvent.click(screen.getByRole("button", { name: /3\. アトリエの棚/u }));
-    const syncSection = screen.getByRole("region", { name: /任意アカウント・E2E 暗号化同期/u });
+    const syncSection = screen.getByRole("region", { name: /暗号化した同期（試作）/u });
     fireEvent.change(within(syncSection).getByLabelText(/^ニックネーム（/u), { target: { value: "atelier-demo" } });
     fireEvent.change(within(syncSection).getByLabelText(/合言葉（8 文字以上）/u), { target: { value: "quiet-forest-2026" } });
     fireEvent.click(within(syncSection).getByRole("button", { name: /暗号化して同期を始める/u }));
@@ -402,7 +403,7 @@ describe("PatientWorkspace (3 spaces + local-first + E2E sync UI)", () => {
       fireEvent.click(screen.getByRole("button", { name: /1\. 今すぐポケット/u }));
       expect(screen.queryByTestId("one-time-recovery-key")).toBeNull();
       fireEvent.click(screen.getByRole("button", { name: /3\. アトリエの棚/u }));
-      const syncAgain = screen.getByRole("region", { name: /任意アカウント・E2E 暗号化同期/u });
+      const syncAgain = screen.getByRole("region", { name: /暗号化した同期（試作）/u });
       expect(within(syncAgain).getByTestId("one-time-recovery-key").textContent).toBe(issuedKey);
       expect(syncAgain.textContent).toContain("開いています（atelier-demo・この起動中のみ）");
 

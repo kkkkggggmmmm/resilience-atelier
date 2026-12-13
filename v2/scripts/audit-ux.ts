@@ -189,6 +189,8 @@ async function main(): Promise<void> {
 
       await page.getByRole("button", { name: /棚の一覧へ戻る/u }).click();
       await page.getByRole("button", { name: /疲れきる前に、休みを予定に入れる/u }).click();
+      // 音のガイドは、はじめはたたんである（B-4）。名前の行を開いてから始める
+      await page.locator("summary", { hasText: "音のガイド（はじめは無音）" }).click();
       await page.getByRole("button", { name: /手順ガイドを始める/u }).click();
       await page.screenshot({ path: path.join(SCREENSHOT_DIR, "after_studio_pacer_390.png"), fullPage: false });
 

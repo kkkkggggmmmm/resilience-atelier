@@ -10,6 +10,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { isOffline, watchOnlineStatus } from "./adapters/pwaAdapter.ts";
 import type { StudyStep } from "./clinician/views/CaseStudyView.tsx";
 import type { SyntheticCaseId } from "./clinician/model/types.ts";
+import { MyContactsCard } from "./patient/contacts/MyContactsCard.tsx";
 import type { PatientSpace } from "./patient/model/types.ts";
 import { AppErrorBoundary } from "./shell/AppErrorBoundary.tsx";
 import { ClinicianHome, PatientHome } from "./shell/HomeScreens.tsx";
@@ -26,6 +27,7 @@ import {
 import { SupportScreen } from "./shell/SupportScreen.tsx";
 import { applyThemeChoice, readStoredTheme, resolveEffectiveDark, type ThemeChoice } from "./shell/theme.ts";
 import { subscribeUpdateReady } from "./shell/updateNotice.ts";
+import { useOutOfView } from "./shell/useOutOfView.ts";
 
 function readInitialRoute(): AppRoute {
   if (typeof window === "undefined") {
@@ -34,19 +36,59 @@ function readInitialRoute(): AppRoute {
   return parseRouteHash(window.location.hash) ?? DEFAULT_ROUTE;
 }
 
+/** 支援先を閉じたときに戻る画面。支援先そのものから開いたときは、その版のはじめの画面。 */
+function homeRouteFor(route: AppRoute): AppRoute {
+  return route.page === "home" ? route : { view: route.view, page: "home", space: route.space };
+}
+
+/** 支援先を開いた場所（戻ったときに、同じ位置・同じボタンへ戻すため・B-7） */
+interface ReturnPoint {
+  readonly view: AppView;
+  readonly scrollY: number;
+  readonly opener: HTMLElement | null;
+}
+
+/** 見出しへフォーカスを移し、見出しが画面の下に隠れていれば見えるところまで送る。 */
+function focusHeading(heading: HTMLHeadingElement | null, scroller: Element): void {
+  if (heading === null) {
+    return;
+  }
+  heading.focus({ preventScroll: true });
+  const below = heading.getBoundingClientRect().bottom - window.innerHeight;
+  if (below > 0) {
+    scroller.scrollTop += below + 16;
+  }
+}
+
 /** 受け皿の「もう一度読み込む」。新しい版に切り替わった直後でも、読み込み直せば部品がそろう。 */
 function reloadPage(): void {
   window.location.reload();
 }
 
 export function App() {
-  const [route, setRoute] = useState<AppRoute>(readInitialRoute);
+  const [initialRoute] = useState<AppRoute>(readInitialRoute);
+  const [route, setRoute] = useState<AppRoute>(initialRoute);
+  // 支援先を開く前の画面。支援先を開いているあいだも、その画面は隠したまま残し、
+  // 書きかけの文字・開いた教材や症例・読んでいた位置を消さない（B-7）
+  const [homeRoute, setHomeRoute] = useState<AppRoute>(() => homeRouteFor(initialRoute));
+  if (route.page === "home" && route !== homeRoute) {
+    setHomeRoute(route);
+  }
   const [offline, setOffline] = useState<boolean>(() => isOffline());
   const [themeChoice, setThemeChoice] = useState<ThemeChoice>(() => readStoredTheme());
-  const headingRef = useRef<HTMLHeadingElement>(null);
+  // 2 つの画面（ふだんの画面と支援先）が同時にあるので、見出しも別々に持つ
+  const homeHeadingRef = useRef<HTMLHeadingElement>(null);
+  const supportHeadingRef = useRef<HTMLHeadingElement>(null);
   const focusPending = useRef(false);
+  const returnPointRef = useRef<ReturnPoint | undefined>(undefined);
+  const previousPageRef = useRef<AppPage>(initialRoute.page);
   const routeRef = useRef(route);
   routeRef.current = route;
+  const homeRouteRef = useRef(homeRoute);
+  homeRouteRef.current = homeRoute;
+  // ヘッダーの「支援先」が画面から見えなくなったら、右下に小さな「支援先」を出す（B-6）
+  const headerSupportRef = useRef<HTMLButtonElement>(null);
+  const headerSupportOutOfView = useOutOfView(headerSupportRef);
 
   const effectiveDark = resolveEffectiveDark(themeChoice);
 
@@ -102,22 +144,33 @@ export function App() {
   }, [route]);
 
   // 画面が変わったら、新しい画面を先頭から見せ、見出しへフォーカスを移す（読み上げ環境で、どこに来たか分かるように）。
+  // 支援先から同じ版の画面へ戻ったときだけは、読んでいた位置と、支援先を開いたボタンへ戻す（B-7）。
   useEffect(() => {
+    const previousPage = previousPageRef.current;
+    previousPageRef.current = route.page;
+    const scroller = document.scrollingElement ?? document.documentElement;
+    const point = returnPointRef.current;
+    if (previousPage === "support" && route.page === "home" && point !== undefined && point.view === route.view) {
+      focusPending.current = false;
+      returnPointRef.current = undefined;
+      scroller.scrollTop = point.scrollY;
+      const opener = point.opener;
+      if (opener !== null && opener.isConnected && opener.closest("[hidden]") === null) {
+        opener.focus({ preventScroll: true });
+      } else {
+        homeHeadingRef.current?.focus({ preventScroll: true });
+      }
+      return;
+    }
+    if (route.page === "home") {
+      returnPointRef.current = undefined;
+    }
     if (!focusPending.current) {
       return;
     }
     focusPending.current = false;
-    const scroller = document.scrollingElement ?? document.documentElement;
     scroller.scrollTop = 0;
-    const heading = headingRef.current;
-    if (heading === null) {
-      return;
-    }
-    heading.focus({ preventScroll: true });
-    const below = heading.getBoundingClientRect().bottom - window.innerHeight;
-    if (below > 0) {
-      scroller.scrollTop += below + 16;
-    }
+    focusHeading(route.page === "support" ? supportHeadingRef.current : homeHeadingRef.current, scroller);
   }, [route.view, route.page]);
 
   const navigate = useCallback((next: AppRoute, moveFocus: boolean): void => {
@@ -133,6 +186,18 @@ export function App() {
     if (nextView === current.view && nextPage === current.page && current.moduleId === undefined && current.caseId === undefined) {
       return;
     }
+    if (nextPage === "support" && current.page === "support") {
+      return;
+    }
+    if (nextPage === "support") {
+      // 支援先を開く前の位置と、押したボタンを覚えておく（戻ったときに、同じところへ戻すため）
+      const scroller = document.scrollingElement ?? document.documentElement;
+      returnPointRef.current = {
+        view: current.view,
+        scrollY: scroller.scrollTop,
+        opener: document.activeElement instanceof HTMLElement ? document.activeElement : null,
+      };
+    }
     navigate(
       {
         view: nextView,
@@ -141,6 +206,11 @@ export function App() {
       },
       true,
     );
+  };
+
+  /** 支援先の「もとの画面へ戻る」：開く前の画面（教材・症例・段階まで）へそのまま戻る（B-7） */
+  const backFromSupport = (): void => {
+    navigate(homeRouteRef.current, true);
   };
 
   const handlePatientRouteChange = useCallback(
@@ -175,6 +245,19 @@ export function App() {
 
   const { view, page } = route;
 
+  const themeControl = (
+    <button
+      type="button"
+      className="theme-toggle-btn"
+      aria-pressed={effectiveDark}
+      aria-label={effectiveDark ? "昼の表示（藍の紙）" : "夜の表示（藍の闇）"}
+      onClick={toggleDayNight}
+    >
+      {effectiveDark ? <IconSun /> : <IconMoon />}
+      <span>{effectiveDark ? "藍の紙" : "藍の闇"}</span>
+    </button>
+  );
+
   return (
     <div className="app" data-view={view}>
       <a className="skip-link" href="#main">
@@ -190,6 +273,7 @@ export function App() {
           <span className="brand-tag">開発版</span>
         </p>
         <button
+          ref={headerSupportRef}
           type="button"
           className="support-button"
           aria-current={page === "support" ? "page" : undefined}
@@ -262,64 +346,63 @@ export function App() {
         </div>
       ) : null}
       <main id="main" className="app-main">
-        {/* 部品の読み込みに失敗しても、ヘッダーの「支援先」と番号を残す（A-7）。表示する版や画面を移ると、受け皿は作り直す */}
-        <AppErrorBoundary
-          key={`${view}:${page}`}
-          onRetry={reloadPage}
-          onOpenSupport={() => {
-            go(view, "support");
-          }}
-        >
-          {(() => {
-            const themeControl = (
-              <button
-                type="button"
-                className="theme-toggle-btn"
-                aria-pressed={effectiveDark}
-                aria-label={effectiveDark ? "昼の表示（藍の紙）" : "夜の表示（藍の闇）"}
-                onClick={toggleDayNight}
-              >
-                {effectiveDark ? <IconSun /> : <IconMoon />}
-                <span>{effectiveDark ? "藍の紙" : "藍の闇"}</span>
-              </button>
-            );
-            if (page === "support") {
-              return (
-                <SupportScreen
-                  headingRef={headingRef}
-                  themeControl={themeControl}
-                  onBack={() => {
-                    go(view, "home");
-                  }}
-                />
-              );
-            }
-            if (view === "clinician") {
-              return (
-                <ClinicianHome
-                  headingRef={headingRef}
-                  themeControl={themeControl}
-                  routeCaseId={route.caseId}
-                  routeStep={route.step}
-                  onClinicianRouteChange={handleClinicianRouteChange}
-                />
-              );
-            }
-            return (
+        {/* ふだんの画面は、支援先を開いているあいだも隠して残す（書きかけ・位置を消さない・B-7）。
+            部品の読み込みに失敗しても、ヘッダーの「支援先」と番号を残す（A-7）。表示する版を移ると、受け皿は作り直す */}
+        <div className="app-home" hidden={page === "support"}>
+          <AppErrorBoundary
+            key={`home:${homeRoute.view}`}
+            onRetry={reloadPage}
+            onOpenSupport={() => {
+              go(homeRoute.view, "support");
+            }}
+          >
+            {homeRoute.view === "clinician" ? (
+              <ClinicianHome
+                headingRef={homeHeadingRef}
+                themeControl={themeControl}
+                routeCaseId={homeRoute.caseId}
+                routeStep={homeRoute.step}
+                onClinicianRouteChange={handleClinicianRouteChange}
+              />
+            ) : (
               <PatientHome
-                headingRef={headingRef}
+                headingRef={homeHeadingRef}
                 themeControl={themeControl}
                 onOpenSupport={() => {
                   go("patient", "support");
                 }}
-                routeSpace={route.space}
-                routeModuleId={route.moduleId}
+                routeSpace={homeRoute.space}
+                routeModuleId={homeRoute.moduleId}
                 onPatientRouteChange={handlePatientRouteChange}
               />
-            );
-          })()}
-        </AppErrorBoundary>
+            )}
+          </AppErrorBoundary>
+        </div>
+        {page === "support" ? (
+          <AppErrorBoundary key="support" onRetry={reloadPage}>
+            {/* 自分の連絡先（B-13）は、当事者側から開いたときだけ出す。医療者版から開いた支援先には、当事者の控えを出さない */}
+            <SupportScreen
+              headingRef={supportHeadingRef}
+              themeControl={themeControl}
+              onBack={backFromSupport}
+              {...(view === "clinician" ? {} : { personalContacts: <MyContactsCard /> })}
+            />
+          </AppErrorBoundary>
+        ) : null}
       </main>
+      {/* 背の低い画面などでヘッダーが見えなくなっても、どこからでも 1 手で支援先へ（B-6） */}
+      {headerSupportOutOfView && page !== "support" ? (
+        <button
+          type="button"
+          className="support-button support-button--floating"
+          onClick={() => {
+            go(view, "support");
+          }}
+        >
+          <IconPhone />
+          支援先
+        </button>
+      ) : null}
     </div>
   );
 }

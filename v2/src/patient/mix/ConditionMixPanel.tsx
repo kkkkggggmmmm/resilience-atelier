@@ -88,9 +88,18 @@ export function ConditionMixPanel({ module, introCopy, onRecordTriedMix, onSaveT
               <dd>{outcome.value.alternative}</dd>
             </div>
           </dl>
+          {/* ポケットに残るときと同じ形（もし：／まず：）で見せる。「もし「〜たら」なら」と条件を重ねない（B-11） */}
           <div className="mix-takeaway">
             <p>
-              <strong>持ち帰り案：</strong>もし「{outcome.value.takeawayIf}」なら、まず「{outcome.value.takeawayThen}」
+              <strong>持ち帰り案</strong>
+            </p>
+            <p className="mix-takeaway__line">
+              <strong>もし：</strong>
+              {outcome.value.takeawayIf}
+            </p>
+            <p className="mix-takeaway__line">
+              <strong>まず：</strong>
+              {outcome.value.takeawayThen}
             </p>
             <button
               type="button"

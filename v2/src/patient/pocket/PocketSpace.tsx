@@ -8,7 +8,8 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { PERSONAL_RESOURCE_KINDS, type PersonalResourceKind } from "../../shared/ontology.ts";
 import { copyTextToClipboard } from "../../shell/clipboard.ts";
-import { IconCheck, IconCopy, IconExpand } from "../../shell/icons.tsx";
+import { IconCheck, IconCopy, IconExpand, IconPhone } from "../../shell/icons.tsx";
+import { useModalFocus } from "../../shell/useModalFocus.ts";
 import {
   RECOMMENDED_POCKET_PIN_LIMIT,
   type IfThenPocketItem,
@@ -23,11 +24,43 @@ import {
   removePocketItemWithUndo,
   restorePocketItem,
   saveClinicLine,
+  savePocketItem,
+  swapBackIntoPocket,
   togglePocketPin,
   upsertPocketItem,
   type DeletedPocketItem,
 } from "../store/patientStore.ts";
 import { ClinicLineCard } from "./ClinicLineCard.tsx";
+import {
+  describePocketSave,
+  SaveNotice,
+  shelvedSwapOf,
+  SWAPPED_BACK_MESSAGE,
+  type ShelvedSwap,
+} from "./SaveNotice.tsx";
+
+/** 空のまま保存しようとした欄（B-10：押しても無反応にしない）。 */
+interface MissingFields {
+  readonly ifText: boolean;
+  readonly thenText: boolean;
+}
+
+const NO_MISSING: MissingFields = { ifText: false, thenText: false };
+
+const findMissing = (ifText: string, thenText: string): MissingFields => ({
+  ifText: ifText.trim() === "",
+  thenText: thenText.trim() === "",
+});
+
+const hasMissing = (missing: MissingFields): boolean => missing.ifText || missing.thenText;
+
+/** どの欄が空かを 1 行で言う。 */
+const describeMissing = (missing: MissingFields): string => {
+  if (missing.ifText && missing.thenText) {
+    return "「もし（場面・条件）」と「まず（一手）」が、まだ空です。両方を書くと保存できます。";
+  }
+  return missing.ifText ? "「もし（場面・条件）」が、まだ空です。" : "「まず（一手）」が、まだ空です。";
+};
 
 export interface PocketSpaceProps {
   readonly state: PatientStateSnapshot;
@@ -51,6 +84,7 @@ export function PocketSpace({
   const ifId = useId();
   const thenId = useId();
   const tagId = useId();
+  const addErrorId = useId();
   const resKindId = useId();
   const resTitleId = useId();
   const resWhenId = useId();
@@ -65,6 +99,16 @@ export function PocketSpace({
   const [resAlt, setResAlt] = useState("");
   const [resError, setResError] = useState("");
   const [feedback, setFeedback] = useState("");
+  // 自分の If-Then を足す欄：空の欄の印と、保存の結果（押した場所のすぐ下に出す・B-10）
+  const [addMissing, setAddMissing] = useState<MissingFields>(NO_MISSING);
+  const [addNotice, setAddNotice] = useState<{ readonly message: string; readonly swap: ShelvedSwap | undefined }>({
+    message: "",
+    swap: undefined,
+  });
+  const ifInputRef = useRef<HTMLInputElement>(null);
+  const thenInputRef = useRef<HTMLInputElement>(null);
+  const addSubmitRef = useRef<HTMLButtonElement>(null);
+  const pocketHeadingRef = useRef<HTMLHeadingElement>(null);
 
   // 1 タップコピー・静かな拡大表示・インライン編集・5 秒 Undo
   const [copiedId, setCopiedId] = useState<string | undefined>(undefined);
@@ -73,6 +117,9 @@ export function PocketSpace({
   const [editIf, setEditIf] = useState("");
   const [editThen, setEditThen] = useState("");
   const [editTag, setEditTag] = useState("");
+  const [editMissing, setEditMissing] = useState<MissingFields>(NO_MISSING);
+  const editIfRef = useRef<HTMLInputElement>(null);
+  const editThenRef = useRef<HTMLInputElement>(null);
   // 取り消しは、消した 1 件だけを元の位置へ戻す（ほかの変更は巻き戻さない・A-6）
   const [deletedItem, setDeletedItem] = useState<DeletedPocketItem | undefined>(undefined);
   const undoTimerRef = useRef<number | undefined>(undefined);
@@ -85,20 +132,15 @@ export function PocketSpace({
     };
   }, []);
 
-  useEffect(() => {
-    if (readingItem === undefined) {
-      return undefined;
-    }
-    const onKeyDown = (event: KeyboardEvent): void => {
-      if (event.key === "Escape") {
-        setReadingItem(undefined);
-      }
-    };
-    window.addEventListener("keydown", onKeyDown);
-    return () => {
-      window.removeEventListener("keydown", onKeyDown);
-    };
-  }, [readingItem]);
+  // 「大きく読む」のあいだは、キーボードの位置を中だけで回し、閉じたら開いたボタンへ戻す。Esc でも閉じる（B-5）
+  const readSheetRef = useRef<HTMLElement>(null);
+  const readSheetFocus = useModalFocus({
+    containerRef: readSheetRef,
+    active: readingItem !== undefined,
+    onClose: () => {
+      setReadingItem(undefined);
+    },
+  });
 
   const pinnedItems = state.pocketItems.filter((item) => item.pinnedInPocket);
 
@@ -132,17 +174,6 @@ export function PocketSpace({
 
   return (
     <div className="patient-space">
-      <div className="pocket-quick-strip">
-        {onQuickRest !== undefined ? (
-          <button type="button" className="patient-btn" onClick={onQuickRest}>
-            ひと呼吸おく
-          </button>
-        ) : null}
-        <button type="button" className="patient-btn patient-btn--urgent-outline" onClick={onOpenSupport}>
-          支援先（119・110）
-        </button>
-      </div>
-
       {feedback !== "" ? (
         <div className="patient-status patient-status--notice pocket-toast" role="status">
           <span>{feedback}</span>
@@ -163,7 +194,13 @@ export function PocketSpace({
       ) : null}
 
       {readingItem !== undefined ? (
-        <section className="clinic-show pocket-read-sheet" role="dialog" aria-modal="true" aria-label="手元の一文（拡大表示）">
+        <section
+          ref={readSheetRef}
+          className="clinic-show pocket-read-sheet"
+          role="dialog"
+          aria-modal="true"
+          aria-label="手元の一文（拡大表示）"
+        >
           <div className="clinic-show__inner">
             <p className="clinic-show__eyebrow">いま手元に置く一文</p>
             <p className="clinic-show__note">もし：{readingItem.ifCondition}</p>
@@ -178,17 +215,40 @@ export function PocketSpace({
               >
                 もとの画面へ戻る
               </button>
+              {/* 全画面ではヘッダーが隠れるので、中にも支援先への 1 手を置く（B-5） */}
+              <button
+                type="button"
+                className="patient-btn patient-btn--urgent-outline"
+                onClick={() => {
+                  readSheetFocus.release();
+                  setReadingItem(undefined);
+                  onOpenSupport();
+                }}
+              >
+                <IconPhone />
+                支援先
+              </button>
             </div>
           </div>
         </section>
       ) : null}
 
       <section className="patient-section" aria-labelledby={pocketHeadingId}>
-        <div className="section-head">
-          <h2 id={pocketHeadingId}>If-Then ポケット（手元の 1〜{RECOMMENDED_POCKET_PIN_LIMIT} 文）</h2>
+        {/* 開いてすぐ一文に届くよう、見出しの説明は 1 行にし、「ひと呼吸おく」は見出しの横に置く（B-3） */}
+        <div className="section-head pocket-head">
+          <div className="pocket-head__row">
+            <h2 id={pocketHeadingId} ref={pocketHeadingRef} tabIndex={-1}>
+              If-Then ポケット
+            </h2>
+            {onQuickRest !== undefined ? (
+              <button type="button" className="patient-btn pocket-head__rest" onClick={onQuickRest}>
+                ひと呼吸おく
+              </button>
+            ) : null}
+          </div>
           <p className="patient-note">
             {pinnedItems.length > 0
-              ? `手元に ${String(RECOMMENDED_POCKET_PIN_LIMIT)} 件まで留められます（超えた分は棚へ移動）。`
+              ? `手元に ${String(RECOMMENDED_POCKET_PIN_LIMIT)} 件まで留められます（4 件目からは、古い順に棚へしまいます）。`
               : toneCopy.pocketIntro}
           </p>
         </div>
@@ -209,9 +269,14 @@ export function PocketSpace({
                       className="patient-form"
                       onSubmit={(event) => {
                         event.preventDefault();
-                        if (editIf.trim() === "" || editThen.trim() === "") {
+                        const missing = findMissing(editIf, editThen);
+                        if (hasMissing(missing)) {
+                          // 黙って何もしないのではなく、空の欄を示して、そこへ移る（B-10）
+                          setEditMissing(missing);
+                          (missing.ifText ? editIfRef : editThenRef).current?.focus();
                           return;
                         }
+                        setEditMissing(NO_MISSING);
                         onStateChange(
                           upsertPocketItem(state, {
                             id: item.id,
@@ -230,22 +295,30 @@ export function PocketSpace({
                       <div className="patient-field">
                         <label htmlFor={`edit-if-${item.id}`}>もし（場面・条件）</label>
                         <input
+                          ref={editIfRef}
                           id={`edit-if-${item.id}`}
                           type="text"
                           value={editIf}
+                          aria-invalid={editMissing.ifText ? true : undefined}
+                          aria-describedby={editMissing.ifText ? `edit-error-${item.id}` : undefined}
                           onChange={(event) => {
                             setEditIf(event.target.value);
+                            setEditMissing((prev) => ({ ...prev, ifText: false }));
                           }}
                         />
                       </div>
                       <div className="patient-field">
                         <label htmlFor={`edit-then-${item.id}`}>まず（一手）</label>
                         <input
+                          ref={editThenRef}
                           id={`edit-then-${item.id}`}
                           type="text"
                           value={editThen}
+                          aria-invalid={editMissing.thenText ? true : undefined}
+                          aria-describedby={editMissing.thenText ? `edit-error-${item.id}` : undefined}
                           onChange={(event) => {
                             setEditThen(event.target.value);
+                            setEditMissing((prev) => ({ ...prev, thenText: false }));
                           }}
                         />
                       </div>
@@ -260,6 +333,11 @@ export function PocketSpace({
                           }}
                         />
                       </div>
+                      {hasMissing(editMissing) ? (
+                        <p className="patient-error" id={`edit-error-${item.id}`} role="alert">
+                          {describeMissing(editMissing)}
+                        </p>
+                      ) : null}
                       <div className="patient-btn-row">
                         <button type="submit" className="patient-btn patient-btn--primary">
                           この内容で更新する
@@ -269,6 +347,7 @@ export function PocketSpace({
                           className="patient-btn"
                           onClick={() => {
                             setEditingId(undefined);
+                            setEditMissing(NO_MISSING);
                           }}
                         >
                           キャンセル
@@ -311,6 +390,7 @@ export function PocketSpace({
                           className="patient-btn"
                           onClick={() => {
                             setEditingId(item.id);
+                            setEditMissing(NO_MISSING);
                             setEditIf(item.ifCondition);
                             setEditThen(item.thenAction);
                             setEditTag(item.settingTag ?? "");
@@ -346,13 +426,13 @@ export function PocketSpace({
           </ul>
         ) : (
           <div className="starter-box">
-            <ul className="pocket-list">
+            {/* 「見本」はカードの枠の上に小さく載せ、行を増やさない（B-3：最初のボタンを近くに） */}
+            <ul className="pocket-list pocket-list--starter" aria-label="見本（そのまま使えます）">
               {PATIENT_SCENARIOS.starterPocketLines.map((starter) => (
                 <li key={starter.id} className="pocket-item pocket-item--starter">
-                  <div className="pocket-item__meta">
-                    <span className="patient-chip">見本（即用）</span>
-                    <span className="patient-chip">{starter.settingTag}</span>
-                  </div>
+                  <span className="pocket-item__legend" aria-hidden="true">
+                    見本
+                  </span>
                   <p className="pocket-item__if">
                     <strong>もし：</strong>
                     {starter.ifCondition}
@@ -366,17 +446,18 @@ export function PocketSpace({
                       type="button"
                       className="patient-btn patient-btn--primary"
                       onClick={() => {
-                        onStateChange(
-                          upsertPocketItem(state, {
-                            origin: "module_derived",
-                            sourceModuleId: starter.sourceModuleId,
-                            ifCondition: starter.ifCondition,
-                            thenAction: starter.thenAction,
-                            settingTag: starter.settingTag,
-                            pinnedInPocket: true,
-                          }),
-                        );
-                        setFeedback("ポケットへ残しました。");
+                        const result = savePocketItem(state, {
+                          origin: "module_derived",
+                          sourceModuleId: starter.sourceModuleId,
+                          ifCondition: starter.ifCondition,
+                          thenAction: starter.thenAction,
+                          settingTag: starter.settingTag,
+                          pinnedInPocket: true,
+                        });
+                        onStateChange(result.next);
+                        setFeedback(describePocketSave(result, "ポケットへ残しました。"));
+                        // 押したボタン（見本の一覧）は消えるので、ポケットの見出しへフォーカスを移す
+                        pocketHeadingRef.current?.focus();
                       }}
                     >
                       ポケットへ残す
@@ -404,45 +485,61 @@ export function PocketSpace({
             className="patient-form"
             onSubmit={(event) => {
               event.preventDefault();
-              if (ifText.trim() === "" || thenText.trim() === "") {
+              const missing = findMissing(ifText, thenText);
+              if (hasMissing(missing)) {
+                // 黙って何もしないのではなく、空の欄を示して、そこへ移る（B-10）
+                setAddMissing(missing);
+                setAddNotice({ message: "", swap: undefined });
+                (missing.ifText ? ifInputRef : thenInputRef).current?.focus();
                 return;
               }
-              onStateChange(
-                upsertPocketItem(state, {
-                  origin: "own",
-                  ifCondition: ifText,
-                  thenAction: thenText,
-                  settingTag,
-                  pinnedInPocket: true,
-                }),
-              );
+              setAddMissing(NO_MISSING);
+              const result = savePocketItem(state, {
+                origin: "own",
+                ifCondition: ifText,
+                thenAction: thenText,
+                settingTag,
+                pinnedInPocket: true,
+              });
+              onStateChange(result.next);
               setIfText("");
               setThenText("");
               setSettingTag("");
-              setFeedback("自分の If-Then をポケットへ追加しました。");
+              setAddNotice({
+                message: describePocketSave(result, "自分の If-Then をポケットへ追加しました。"),
+                swap: shelvedSwapOf(result),
+              });
             }}
           >
             <div className="patient-field">
               <label htmlFor={ifId}>もし（場面・条件）</label>
               <input
+                ref={ifInputRef}
                 id={ifId}
                 type="text"
                 value={ifText}
                 placeholder="例：職場で急に日付を聞かれたら"
+                aria-invalid={addMissing.ifText ? true : undefined}
+                aria-describedby={addMissing.ifText ? addErrorId : undefined}
                 onChange={(event) => {
                   setIfText(event.target.value);
+                  setAddMissing((prev) => ({ ...prev, ifText: false }));
                 }}
               />
             </div>
             <div className="patient-field">
               <label htmlFor={thenId}>まず（一手）</label>
               <input
+                ref={thenInputRef}
                 id={thenId}
                 type="text"
                 value={thenText}
                 placeholder="例：確認して、午後にお返事します。と伝える"
+                aria-invalid={addMissing.thenText ? true : undefined}
+                aria-describedby={addMissing.thenText ? addErrorId : undefined}
                 onChange={(event) => {
                   setThenText(event.target.value);
+                  setAddMissing((prev) => ({ ...prev, thenText: false }));
                 }}
               />
             </div>
@@ -458,11 +555,39 @@ export function PocketSpace({
                 }}
               />
             </div>
-            <button type="submit" className="patient-btn patient-btn--primary">
+            {hasMissing(addMissing) ? (
+              <p className="patient-error" id={addErrorId} role="alert">
+                {describeMissing(addMissing)}
+              </p>
+            ) : null}
+            <button ref={addSubmitRef} type="submit" className="patient-btn patient-btn--primary">
               自分の If-Then を保存する
             </button>
+            <SaveNotice
+              message={addNotice.message}
+              {...(addNotice.swap === undefined
+                ? {}
+                : {
+                    actionLabel: "しまった一文を手元に戻す",
+                    onAction: () => {
+                      const swap = addNotice.swap;
+                      if (swap === undefined) return;
+                      onStateChange(swapBackIntoPocket(state, swap.shelvedId, swap.newId));
+                      setAddNotice({ message: SWAPPED_BACK_MESSAGE, swap: undefined });
+                      // 押したボタンは消えるので、すぐ上の保存ボタンへフォーカスを移す
+                      addSubmitRef.current?.focus();
+                    },
+                  })}
+            />
           </form>
         </details>
+
+        <p className="pocket-support-line">
+          <span>つらさが強いときは、ひとりで抱えずに</span>
+          <button type="button" className="patient-btn patient-btn--urgent-outline" onClick={onOpenSupport}>
+            支援先（119・110）
+          </button>
+        </p>
       </section>
 
       <section className="patient-section" aria-labelledby={resourceHeadingId}>
@@ -600,6 +725,7 @@ export function PocketSpace({
           onStateChange(clearClinicLine(state));
           setFeedback("「診察で見せる一行」を消しました。");
         }}
+        onOpenSupport={onOpenSupport}
       />
     </div>
   );

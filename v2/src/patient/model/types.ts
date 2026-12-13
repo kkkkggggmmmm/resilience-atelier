@@ -197,6 +197,8 @@ export interface SafetyLockedCopy {
   readonly welcomeChoicePocket: string;
   readonly welcomeChoiceShort: string;
   readonly welcomeChoiceRest: string;
+  /** おかえり画面の「今日は休む」を押したとき、その 1 回で休んだ記録を付けたことを伝える（B-12） */
+  readonly welcomeRestRecorded: string;
 }
 
 export interface PatientToneDictionary {

@@ -4,8 +4,10 @@
  *   緊急（119・110。深緋の欄）→ 急ぎの相談（#7119。琥珀の欄）→ 通常の相談（囲まずに罫と余白で分ける）。
  * 119・110 は、どんなに狭い画面でも 2 行に分かれない（base.css の .support-number: white-space: nowrap; flex: none）。
  * ほかの長い番号は、狭い画面で文字を大きくしたときだけ、ハイフンの後ろで折り返す（数字の途中では切らない）。
+ * 当事者側で開いたときは、119・110 の欄のすぐ下に「自分の連絡先」を置く（B-13。中身は App が当事者側の部品を渡す。
+ * この画面は当事者のデータを読み込まないので、医療者版で開いても、控えた連絡先は出ない）。
  */
-import { Fragment, useEffect, useId, useState, type ReactNode, type Ref } from "react";
+import { Component, useEffect, useId, useState, type ReactNode, type Ref } from "react";
 import { externalLinkProps, requestPrint, telHref } from "../adapters/externalLinkAdapter.ts";
 import { IconArrowDown, IconArrowLeft, IconCheck, IconExternal, IconPhone } from "./icons.tsx";
 import {
@@ -17,6 +19,7 @@ import {
   type SupportSection,
   type SupportSource,
 } from "./supportLines.ts";
+import { TelLink } from "./TelLink.tsx";
 
 const USUAL_SECTION_ID = "support-usual";
 const sectionAnchor = (section: SupportSection): string => `support-${section.id}`;
@@ -27,39 +30,6 @@ const PRINT_UNAVAILABLE = "この環境では印刷できません。番号を�
 function formatDate(isoDate: string): string {
   const [year = "", month = "", day = ""] = isoDate.split("-");
   return `${year} 年 ${String(Number(month))} 月 ${String(Number(day))} 日`;
-}
-
-/** 番号を、ハイフンの後ろでだけ折り返せる形で表示する。 */
-function PhoneDigits({ value }: { readonly value: string }) {
-  return value.split("-").map((part, index) => (
-    <Fragment key={`${String(index)}:${part}`}>
-      {index > 0 ? (
-        <>
-          -<wbr />
-        </>
-      ) : null}
-      {part}
-    </Fragment>
-  ));
-}
-
-function TelLink({ number, label, className }: { readonly number: string; readonly label: string; readonly className: string }) {
-  const href = telHref(number);
-  if (!href.ok) {
-    return (
-      <span className={className}>
-        <PhoneDigits value={number} />
-      </span>
-    );
-  }
-  return (
-    <a className={className} href={href.value} aria-label={`${number} に電話する（${label}）`}>
-      <IconPhone />
-      <span>
-        <PhoneDigits value={number} />
-      </span>
-    </a>
-  );
 }
 
 const FALLBACK_ENTRY = alwaysOpenFallback();
@@ -152,6 +122,22 @@ function SupportSectionBlock({ section, now }: { readonly section: SupportSectio
   );
 }
 
+/** 「自分の連絡先」の受け皿。その欄に不具合があっても、欄だけを 1 行の案内に替え、窓口と番号はそのまま出す（A-7 と同じ考え）。 */
+class PersonalContactsBoundary extends Component<{ readonly children: ReactNode }, { readonly failed: boolean }> {
+  override state = { failed: false };
+
+  static getDerivedStateFromError(): { failed: boolean } {
+    return { failed: true };
+  }
+
+  override render(): ReactNode {
+    if (!this.state.failed) {
+      return this.props.children;
+    }
+    return <p className="support-slot-failure">自分の連絡先を表示できませんでした。下の窓口と番号は、そのまま使えます。</p>;
+  }
+}
+
 const UNIQUE_SOURCES: readonly SupportSource[] = (() => {
   const seen = new Map<string, SupportSource>();
   for (const entry of SUPPORT_SECTIONS.flatMap((section) => section.entries)) {
@@ -166,9 +152,11 @@ export interface SupportScreenProps {
   readonly headingRef: Ref<HTMLHeadingElement>;
   readonly themeControl?: ReactNode;
   readonly onBack: () => void;
+  /** 当事者側で開いたときだけ渡す「自分の連絡先」（B-13）。医療者版で開いたときは渡さない。 */
+  readonly personalContacts?: ReactNode;
 }
 
-export function SupportScreen({ headingRef, themeControl, onBack }: SupportScreenProps) {
+export function SupportScreen({ headingRef, themeControl, onBack, personalContacts }: SupportScreenProps) {
   const titleId = useId();
   const urgentId = useId();
   const usualId = useId();
@@ -227,6 +215,7 @@ export function SupportScreen({ headingRef, themeControl, onBack }: SupportScree
           </ul>
         </div>
       </section>
+      {personalContacts !== undefined ? <PersonalContactsBoundary>{personalContacts}</PersonalContactsBoundary> : null}
       <nav className="support-index" aria-label="ほかの相談先">
         <p className="support-index__title" aria-hidden="true">
           ほかの相談先

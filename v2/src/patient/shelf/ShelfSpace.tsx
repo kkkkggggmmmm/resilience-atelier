@@ -16,16 +16,18 @@ import {
 import type { SyncTransport } from "../../adapters/syncAdapter.ts";
 import { copyTextToClipboard } from "../../shell/clipboard.ts";
 import { IconCheck, IconCopy } from "../../shell/icons.tsx";
-import type { PatientStateSnapshot, ToneVariantCopy } from "../model/types.ts";
+import { RECOMMENDED_POCKET_PIN_LIMIT, type PatientStateSnapshot, type ToneVariantCopy } from "../model/types.ts";
 import { PATIENT_MODULES, PATIENT_SCENARIOS, PERSONAL_RESOURCE_KIND_LABELS } from "../patientData.ts";
 import {
   exportPatientStateJson,
   parsePatientStateSnapshot,
   removePocketItemWithUndo,
   restorePocketItem,
-  togglePocketPin,
+  togglePocketPinWithReport,
   type DeletedPocketItem,
 } from "../store/patientStore.ts";
+import { PrototypeNote } from "../PrototypeNote.tsx";
+import { SaveNotice, shortenLine } from "../pocket/SaveNotice.tsx";
 import { EncryptedSyncPanel } from "./EncryptedSyncPanel.tsx";
 import { PersistNote, type PersistStatus } from "./PersistNote.tsx";
 import { hasAnyRecords, ReplaceRecordsConfirm } from "./ReplaceRecordsConfirm.tsx";
@@ -191,6 +193,8 @@ export function ShelfSpace({
   const [confirmClearAll, setConfirmClearAll] = useState(false);
   // 棚で消した 1 文は、次に消すまで「元に戻す」で戻せる（1 件だけ戻す・ほかの変更は巻き戻さない・A-6）
   const [shelfDeleted, setShelfDeleted] = useState<DeletedPocketItem | undefined>(undefined);
+  // 「ポケットへ戻す」で上限を超えたとき、いちばん古い一文を棚へしまったことを黙らずに知らせる（B-10）
+  const [pinNotice, setPinNotice] = useState("");
   const [clearFeedback, setClearFeedback] = useState<{ readonly ok: boolean; readonly message: string } | undefined>(undefined);
 
   // 別枠の暗号化バックアップ書き出し／復元（平文 JSON と明確に分離）
@@ -267,7 +271,16 @@ export function ShelfSpace({
                     type="button"
                     className="patient-btn"
                     onClick={() => {
-                      onStateChange(togglePocketPin(state, item.id));
+                      const report = togglePocketPinWithReport(state, item.id);
+                      onStateChange(report.next);
+                      const moved = report.movedToShelf[0];
+                      setPinNotice(
+                        item.pinnedInPocket
+                          ? "棚へしまいました（消えていません）。"
+                          : moved === undefined
+                            ? "ポケットへ戻しました。"
+                            : `ポケットへ戻しました。手元は ${String(RECOMMENDED_POCKET_PIN_LIMIT)} 件までなので、いちばん古い一文「${shortenLine(moved.thenAction)}」を棚へしまいました（消えていません）。`,
+                      );
                     }}
                   >
                     {item.pinnedInPocket ? "棚へしまう" : "ポケットへ戻す"}
@@ -290,6 +303,8 @@ export function ShelfSpace({
         ) : (
           <p className="patient-note">保存された If-Then はまだありません。気に入った一文だけ、いつでも残せます。</p>
         )}
+
+        <SaveNotice message={pinNotice} />
 
         {shelfDeleted !== undefined ? (
           <div className="patient-status patient-status--notice shelf-undo" role="status">
@@ -338,20 +353,19 @@ export function ShelfSpace({
 
       <section className="patient-card" aria-labelledby={notifId}>
         <div className="patient-card__head">
-          <h3 id={notifId}>穏やかな習慣トリガー通知（任意・初期オフ）</h3>
+          <h3 id={notifId}>{notificationsSupported ? "穏やかなお知らせ（任意・はじめはオフ）" : "穏やかなお知らせ（試作）"}</h3>
           <span className="patient-chip">{notifSettings.enabled ? "オン" : "オフ"}</span>
         </div>
+        {!notificationsSupported ? (
+          <PrototypeNote>このブラウザでは、決まった時刻にお知らせを出せません。スマホのアプリ版で使えるようにする予定です。</PrototypeNote>
+        ) : null}
         <p className="patient-note">
           {notifSettings.enabled && notifSettings.reminder !== undefined
-            ? `現在の通知：毎日 ${notifSettings.reminder.time}「${notifSettings.reminder.message}」（追撃通知なし）`
-            : "現在の通知：オフ（初期設定は完全オフ）。希望するときだけ時刻と責めない一文を選べます。"}
+            ? `いまのお知らせ：毎日 ${notifSettings.reminder.time}「${notifSettings.reminder.message}」（見なくても、重ねて送りません）`
+            : "いまのお知らせ：オフ（はじめはオフです）。希望するときだけ、時刻と責めない一文を選べます。"}
         </p>
 
-        {!notificationsSupported ? (
-          <p className="patient-note">
-            現在の Web ブラウザ環境ではローカル定時通知に対応していないため、オフのまま静かに保っています（将来のモバイルアプリ版で対応予定です）。
-          </p>
-        ) : notifSettings.enabled ? (
+        {!notificationsSupported ? null : notifSettings.enabled ? (
           <button
             type="button"
             className="patient-btn"
@@ -371,7 +385,15 @@ export function ShelfSpace({
               event.preventDefault();
               void notificationAdapter.optIn({ time: notifTime, message: notifMessage }).then((res) => {
                 if (!res.ok) {
-                  setNotifStatus(`通知を設定できませんでした（${res.error}）。`);
+                  setNotifStatus(
+                    res.error === "invalid_time"
+                      ? "時刻を「21:30」のように入れてください。"
+                      : res.error === "invalid_message"
+                        ? "責めない一文を、1 行・60 字以内で入れてください。"
+                        : res.error === "permission_denied"
+                          ? "お知らせを設定できませんでした。端末の設定で、お知らせが止められているようです。"
+                          : "お知らせを設定できませんでした。いまの端末では使えないようです。",
+                  );
                   return;
                 }
                 setNotifSettings(res.value);
@@ -417,11 +439,11 @@ export function ShelfSpace({
 
       <section className="patient-card" aria-labelledby={privacyId}>
         <div className="patient-card__head">
-          <h3 id={privacyId}>端末内の記録管理（書き出し・暗号化控え・2 ステップ全削除）</h3>
-          <span className="patient-chip">ローカルファースト</span>
+          <h3 id={privacyId}>この端末の記録（書き出す・暗号化して控える・すべて消す）</h3>
+          <span className="patient-chip">この端末の中だけ</span>
         </div>
         <p className="patient-note">
-          記録はこの端末の中だけに保存され、医療者版や外部 AI の学習には一切使われません。平文書き出しとパスフレーズ保護の暗号化控えは別枠で選べます。
+          記録はこの端末の中だけに保存し、医療者版や外部の AI の学習には使いません。書き出すときは、そのまま読める形と、合言葉で守る暗号化した控えの 2 通りから選べます。
         </p>
         <div className="patient-btn-row">
           <button
@@ -442,17 +464,17 @@ export function ShelfSpace({
               setClearFeedback({
                 ok: true,
                 message: okDl
-                  ? "読みやすいメモファイル（.md・平文）を端末へ保存しました。"
+                  ? "読みやすいメモのファイルを、この端末へ保存しました（暗号化していないので、ファイルを開けばだれでも読めます）。"
                   : "この環境ではファイル保存に対応していないため、「端末の記録を書き出す」から控えをコピーしてください。",
               });
             }}
           >
-            読みやすいメモ（.md）を保存
+            読みやすいメモとして保存
           </button>
           {confirmClearAll ? (
             <>
               <p className="patient-note clear-all-scope">
-                消すもの：この端末の記録（ポケット・棚・私を支えるもの・診察で見せる一行）と、この端末の中にある同期用の暗号化コピー。開いている同期の鍵も閉じます。書き出して保存したファイルは消えません。
+                消すもの：この端末の記録（ポケット・棚・私を支えるもの・診察で見せる一行・支援先に控えた自分の連絡先）と、この端末の中にある同期用の暗号化コピー。開いている同期の鍵も閉じます。書き出して保存したファイルは消えません。
               </p>
               <button
                 type="button"
@@ -494,7 +516,7 @@ export function ShelfSpace({
 
         {exportedText !== undefined ? (
           <div className="patient-field">
-            <label htmlFor={exportAreaId}>書き出した記録（JSON）（平文）</label>
+            <label htmlFor={exportAreaId}>書き出した記録（暗号化していない、そのまま読める形）</label>
             <textarea id={exportAreaId} readOnly rows={6} value={exportedText} />
             <div className="patient-btn-row">
               <button
@@ -504,14 +526,14 @@ export function ShelfSpace({
                   triggerFileDownload("resilience-atelier-backup.json", exportedText, "application/json;charset=utf-8");
                 }}
               >
-                JSON ファイルとして保存
+                ファイルとして保存
               </button>
             </div>
           </div>
         ) : null}
 
         <details className="patient-details" open={encDetailsOpenAtMount.current ? true : undefined}>
-          <summary>暗号化バックアップを書き出す・読み込む（平文とは別・15 文字以上の合言葉）</summary>
+          <summary>暗号化バックアップを書き出す・読み込む（15 文字以上の合言葉で守ります）</summary>
           <p className="patient-note">
             クラウド同期を使わずに別端末へ移すための、端末内暗号化ファイルです。15 文字以上の合言葉と 40 字のリカバリキーで保護します。
           </p>
@@ -528,7 +550,7 @@ export function ShelfSpace({
                   setEncError(
                     res.error === "weak_passphrase"
                       ? "暗号化バックアップの合言葉は、よく使われる語を避けて 15 文字以上にしてください。"
-                      : `暗号化バックアップを作成できませんでした（${res.error}）。`,
+                      : "暗号化バックアップを作れませんでした。このブラウザでは、暗号化の仕組みが使えないことがあります。",
                   );
                   return;
                 }
@@ -601,7 +623,7 @@ export function ShelfSpace({
 
           {encBundleJson !== undefined ? (
             <div className="patient-field">
-              <label htmlFor={encOutId}>暗号化バックアップデータ（JSON）</label>
+              <label htmlFor={encOutId}>暗号化バックアップのデータ</label>
               <textarea id={encOutId} readOnly rows={4} value={encBundleJson} />
               <div className="patient-btn-row">
                 <button
@@ -634,7 +656,7 @@ export function ShelfSpace({
                 parsed = JSON.parse(encImportText) as unknown;
               } catch {
                 setEncBusy(false);
-                setEncError("暗号化バックアップの JSON 形式を読み取れませんでした。");
+                setEncError("暗号化バックアップのデータを読み取れませんでした。書き出したときの文字を、はじめから終わりまで、そのまま貼り付けてください。");
                 return;
               }
               const secret =
@@ -664,7 +686,7 @@ export function ShelfSpace({
           >
             <h4>暗号化バックアップを読み込む</h4>
             <div className="patient-field">
-              <label htmlFor={encInId}>暗号化バックアップ JSON を貼り付け</label>
+              <label htmlFor={encInId}>暗号化バックアップのデータを貼り付け</label>
               <textarea
                 id={encInId}
                 rows={4}

@@ -201,7 +201,9 @@ describe("StudioSpace (Space 2: 今日のスタジオ)", () => {
     expect(screen.getByText(/無音テキスト版/u)).toBeDefined();
     expect(screen.getByText(/外の環境へ注意を向ける案/u)).toBeDefined();
     expect(screen.getByText(/Sleep アトリエ/u)).toBeDefined();
-    expect(screen.getByText(/未稼働・参照ラベルのみ/u)).toBeDefined();
+    // 開く先がまだない独立アプリは、開けるもののように見せない（B-2）
+    expect(screen.getByText("まだ開けません")).toBeDefined();
+    expect(screen.getByText("試作です。まだ使えません。")).toBeDefined();
 
     // Return to Studio list -> switch to Recovery Gear -> complete recovery session
     fireEvent.click(screen.getByRole("button", { name: /棚の一覧へ戻る/u }));
