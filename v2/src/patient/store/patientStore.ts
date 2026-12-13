@@ -113,6 +113,60 @@ export function removePocketItem(state: PatientStateSnapshot, id: string, nowMs:
   };
 }
 
+/** 消した 1 件と、そのときの位置（「元に戻す」で、その 1 件だけを戻すため・A-6）。 */
+export interface DeletedPocketItem {
+  readonly item: IfThenPocketItem;
+  readonly index: number;
+  /** すぐ前にあった項目の id（先頭だったときは undefined） */
+  readonly previousId: string | undefined;
+}
+
+/** 1 件を消し、元に戻すための情報も返す。見つからないときは何もしない。 */
+export function removePocketItemWithUndo(
+  state: PatientStateSnapshot,
+  id: string,
+  nowMs: number = Date.now(),
+): { readonly next: PatientStateSnapshot; readonly deleted: DeletedPocketItem | undefined } {
+  const index = state.pocketItems.findIndex((item) => item.id === id);
+  const item = state.pocketItems[index];
+  if (index < 0 || item === undefined) {
+    return { next: state, deleted: undefined };
+  }
+  return {
+    next: removePocketItem(state, id, nowMs),
+    deleted: { item, index, previousId: index === 0 ? undefined : state.pocketItems[index - 1]?.id },
+  };
+}
+
+/**
+ * 消した 1 件だけを、消したときの位置（すぐ前にあった項目のうしろ）へ戻す。
+ * 「消す直前の全体」に戻すと、そのあいだのほかの変更まで巻き戻るため、1 件だけを差し戻す。
+ * 同じ id がもうあるときは何もしない。
+ */
+export function restorePocketItem(
+  state: PatientStateSnapshot,
+  deleted: DeletedPocketItem,
+  nowMs: number = Date.now(),
+): PatientStateSnapshot {
+  if (state.pocketItems.some((existing) => existing.id === deleted.item.id)) {
+    return state;
+  }
+  const previousAt =
+    deleted.previousId === undefined ? -1 : state.pocketItems.findIndex((existing) => existing.id === deleted.previousId);
+  const at =
+    deleted.previousId === undefined
+      ? 0
+      : previousAt >= 0
+        ? previousAt + 1
+        : Math.min(Math.max(deleted.index, 0), state.pocketItems.length);
+  const merged = [...state.pocketItems.slice(0, at), deleted.item, ...state.pocketItems.slice(at)];
+  return {
+    ...state,
+    pocketItems: enforceSoftPinLimit(merged),
+    updatedAt: nowMs,
+  };
+}
+
 export interface AddPersonalResourceInput {
   readonly id?: string;
   readonly kind: PersonalResourceKind;
@@ -136,9 +190,16 @@ export function addPersonalResource(
     ...(fallback === undefined || fallback === "" ? {} : { fallbackAlternative: fallback }),
     updatedAt: nowMs,
   };
+  // 空の欄は、画面の欄の名前で知らせる（開発用の項目名「title」などを当事者に見せない・B-1）
+  if (candidate.title === "") {
+    return err("「支えの名前」を入れてください（例：好きな曲、駅裏の静かなベンチ）。");
+  }
+  if (candidate.whenUseful === "") {
+    return err("「いつ・どんなときに助かるか」を入れてください。");
+  }
   const issues = validatePersonalResourceBoundary(candidate);
   if (issues.length > 0) {
-    return err(issues[0]?.message ?? "入力内容を確かめてください。");
+    return err("入力内容を確かめてください。");
   }
   const exists = state.personalResources.some((item) => item.id === candidate.id);
   const nextResources = exists
@@ -318,6 +379,55 @@ export async function loadPatientState(storage: StorageAdapter, nowMs: number = 
   }
   const parsed = parsePatientStateSnapshot(res.value, nowMs);
   return ok(parsed ?? createEmptyPatientState(nowMs));
+}
+
+/**
+ * 端末にある記録を、そのまま読む（記録がないとき、または読めない形のときは undefined）。
+ * 保存の前の読み直し（2 つのタブの上書き防止・A-6）に使う。
+ */
+export async function readStoredPatientState(
+  storage: StorageAdapter,
+  nowMs: number = Date.now(),
+): Promise<StorageResult<PatientStateSnapshot | undefined>> {
+  const res = await storage.get(PATIENT_STATE_STORAGE_KEY);
+  if (!res.ok) {
+    return res;
+  }
+  if (res.value === undefined) {
+    return ok(undefined);
+  }
+  return ok(parsePatientStateSnapshot(res.value, nowMs));
+}
+
+/** 端末に記録がないときの目印。 */
+export const NOTHING_STORED_FINGERPRINT = "nothing-stored";
+
+function stableStringify(value: unknown): string {
+  if (value === undefined) {
+    return "null";
+  }
+  if (Array.isArray(value)) {
+    return `[${value.map((entry: unknown) => stableStringify(entry)).join(",")}]`;
+  }
+  if (isRecord(value)) {
+    const keys = Object.keys(value)
+      .filter((key) => value[key] !== undefined)
+      .sort();
+    return `{${keys.map((key) => `${JSON.stringify(key)}:${stableStringify(value[key])}`).join(",")}}`;
+  }
+  return JSON.stringify(value);
+}
+
+/**
+ * 記録の中身の目印（2 つのタブの上書き防止・A-6）。
+ * 開いた時刻（lastVisitAt）と全体の更新時刻（updatedAt）は、中身が同じでも開くたびに変わるので除く。
+ * このタブが最後に読んだ・書いた目印と、保存の直前に読み直した目印が違えば、別のタブが書いたと分かる。
+ */
+export function fingerprintPatientState(state: PatientStateSnapshot | undefined): string {
+  if (state === undefined) {
+    return NOTHING_STORED_FINGERPRINT;
+  }
+  return stableStringify({ ...state, lastVisitAt: undefined, updatedAt: undefined });
 }
 
 export function savePatientState(storage: StorageAdapter, state: PatientStateSnapshot): Promise<StorageResult<undefined>> {

@@ -384,6 +384,37 @@ h1[tabindex="-1"]:focus {
   font-weight: 700;
 }
 
+/* 新しい版の知らせ（A-7）。本人が「更新する」を押したときだけ切り替える */
+.update-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-4);
+  padding-block: var(--space-2);
+  padding-left: var(--gutter);
+  padding-right: var(--gutter-end);
+  border-bottom: 1px solid var(--rule);
+  background: var(--ai-wash);
+  font-size: var(--text-note);
+  overflow-wrap: anywhere;
+}
+
+.update-banner p {
+  flex: 1 1 16rem;
+  margin: 0;
+}
+
+.update-banner button {
+  min-height: 44px;
+  padding: 0 var(--space-4);
+  border: 1.5px solid var(--ai);
+  border-radius: var(--radius-pill);
+  background: var(--sheet);
+  color: var(--ai);
+  font-weight: 700;
+}
+
 /* ---------------------------------------------------------------- 本文の版面 */
 .app-main {
   max-width: calc(var(--measure) + var(--space-8));
@@ -865,6 +896,43 @@ h1[tabindex="-1"]:focus {
   text-align: center;
 }
 
+/* 読み込みに失敗したときの受け皿（A-7）。真っ白にせず、読み込み直す道と番号を出す */
+.load-failure {
+  display: grid;
+  gap: var(--space-4);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* アプリの外枠ごと失敗したとき（本文の版面の外に出るとき）だけ、版面と同じ余白を足す */
+#root > .load-failure {
+  max-width: calc(var(--measure) + var(--space-8));
+  margin: 0 auto;
+  padding: var(--space-6) var(--gutter-end) var(--space-8) var(--gutter);
+}
+
+.load-failure h1,
+.load-failure h2,
+.load-failure p {
+  margin: 0;
+}
+
+.load-failure__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.load-failure__button {
+  min-height: 44px;
+  padding: 0 var(--space-4);
+  border: 1.5px solid var(--ai);
+  border-radius: var(--radius-pill);
+  background: var(--sheet);
+  color: var(--ai);
+  font-weight: 700;
+}
+
 .support-top-bar {
   display: flex;
   flex-wrap: wrap;
@@ -896,6 +964,28 @@ h1[tabindex="-1"]:focus {
 .support-availability.is-open {
   border-color: var(--koke);
   color: var(--koke);
+}
+
+/* 主の番号は時間外だが、別の番号やチャットの一部がいま受付中 */
+.support-availability.is-partly {
+  border-style: dashed;
+  border-color: var(--kohaku);
+  color: var(--kohaku);
+}
+
+/* 時間外の窓口に添える、24 時間の電話窓口への一言（時刻で変わるため印刷には出さない） */
+.support-fallback {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-3);
+  margin: 0;
+  color: var(--ink);
+}
+
+.support-source-date {
+  margin-left: var(--space-2);
+  font-variant-numeric: tabular-nums;
 }
 
 .visually-hidden {
@@ -1009,7 +1099,9 @@ body[data-clinic-sheet-open="true"] {
   .utility-strip,
   .support-top-bar,
   .support-index,
-  .support-actions {
+  .support-actions,
+  .support-now,
+  .update-banner {
     display: none;
   }
 

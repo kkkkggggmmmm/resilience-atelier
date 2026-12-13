@@ -6,7 +6,7 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-li
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { PatientStateSnapshot } from "../../src/patient/model/types.ts";
 import { PATIENT_TONES } from "../../src/patient/patientData.ts";
-import { createEmptyPatientState } from "../../src/patient/store/patientStore.ts";
+import { createEmptyPatientState, saveClinicLine } from "../../src/patient/store/patientStore.ts";
 import { StudioSpace } from "../../src/patient/studio/StudioSpace.tsx";
 
 afterEach(() => {
@@ -52,6 +52,78 @@ describe("StudioSpace (Space 2: 今日のスタジオ)", () => {
     }
     fireEvent.click(firstBtn);
     expect(onStateChange).toHaveBeenCalledTimes(1);
+  });
+
+  it("asks before replacing a clinic line you already kept, showing the current line (A-6)", () => {
+    const state = saveClinicLine(createEmptyPatientState(1_000), "前に控えた、わたしの一行です。", undefined, 1_001);
+    const onStateChange = vi.fn();
+    render(
+      <StudioSpace
+        state={state}
+        toneCopy={PATIENT_TONES.tones.friendly}
+        safetyCopy={PATIENT_TONES.safetyLocked}
+        onStateChange={onStateChange}
+        onOpenSupport={vi.fn()}
+      />,
+    );
+    const shelfGroup = screen.getByRole("group", { name: /5 つの棚で絞り込み/u });
+    fireEvent.click(within(shelfGroup).getByRole("button", { name: /治療相談・安全計画/u }));
+    fireEvent.click(screen.getByRole("button", { name: /薬の迷いは、一文にして主治医へ/u }));
+
+    const setButton = screen.getAllByRole("button", { name: "診察で見せる一行へセット" })[0];
+    if (setButton === undefined) {
+      throw new Error("missing set clinic line button");
+    }
+    fireEvent.click(setButton);
+    // すぐには置き換えない。いまの一行を見せて確かめる
+    expect(onStateChange).not.toHaveBeenCalled();
+    const ask = screen.getByRole("group", { name: "診察で見せる一行を、この一文に置き換えますか" });
+    expect(ask.textContent).toContain("いま控えている一行：「前に控えた、わたしの一行です。」");
+    expect(document.activeElement).toBe(ask);
+    fireEvent.click(within(ask).getByRole("button", { name: "やめる（いまの一行を残す）" }));
+    expect(onStateChange).not.toHaveBeenCalled();
+    expect(screen.getByText("置き換えをやめました。いまの一行はそのままです。")).toBeDefined();
+
+    // 「置き換える」を押したときだけ、新しい一行になる
+    fireEvent.click(setButton);
+    fireEvent.click(within(screen.getByRole("group", { name: "診察で見せる一行を、この一文に置き換えますか" })).getByRole("button", { name: "置き換える" }));
+    expect(onStateChange).toHaveBeenCalledTimes(1);
+    const next = onStateChange.mock.calls[0]?.[0] as PatientStateSnapshot | undefined;
+    expect(next?.clinicLine?.text).not.toBe("前に控えた、わたしの一行です。");
+    expect(next?.clinicLine?.text).toBe(setButton.closest("li")?.querySelector(".oneliner-row__text")?.textContent.replace(/^「|」$/gu, ""));
+  });
+
+  it("opens every TIER_3 red box with what to do in danger (119・110) and keeps each page's purpose outside the box", () => {
+    render(
+      <StudioSpace
+        state={createEmptyPatientState(1_000)}
+        toneCopy={PATIENT_TONES.tones.friendly}
+        safetyCopy={PATIENT_TONES.safetyLocked}
+        onStateChange={vi.fn()}
+        onOpenSupport={vi.fn()}
+      />,
+    );
+    const shelfGroup = screen.getByRole("group", { name: /5 つの棚で絞り込み/u });
+    fireEvent.click(within(shelfGroup).getByRole("button", { name: /治療相談・安全計画/u }));
+
+    const tier3Titles = [
+      "ひとりで抱えない。連絡先を、すぐ出せる所に",
+      "「いつもの落ち込み」と違うときは、早めに診察へ",
+      "だるさが続くときは、体の検査も相談する",
+      "薬の迷いは、一文にして主治医へ",
+    ];
+    for (const title of tier3Titles) {
+      fireEvent.click(screen.getByRole("button", { name: new RegExp(title, "u") }));
+      const box = screen.getByRole("region", { name: PATIENT_TONES.safetyLocked.tier3EmergencyHeading });
+      const firstSentence = box.querySelector("p")?.textContent ?? "";
+      expect(firstSentence, title).toMatch(/^命や身の安全が危ないときは/u);
+      expect(firstSentence, title).toContain("119");
+      expect(firstSentence, title).toContain("110");
+      expect(box.textContent, title).not.toContain("練習用ではありません");
+      // ページの目的の説明は、枠の外の「相談の準備」に残す
+      expect(screen.getByRole("region", { name: PATIENT_TONES.safetyLocked.tier3ConsultHeading }).textContent, title).toContain("このページの使い方");
+      fireEvent.click(screen.getByRole("button", { name: /棚の一覧へ戻る/u }));
+    }
   });
 
   it("shows upfront whenNotToUse/alternatives for TIER_2, runs non-scored Condition Mix, and stops AI rephrase immediately on crisis words", async () => {
@@ -148,5 +220,69 @@ describe("StudioSpace (Space 2: 今日のスタジオ)", () => {
       />,
     );
     expect(screen.getByRole("status").textContent).toContain("回復セッションを記録しました");
+  });
+
+  it("keeps honest wording (no 監修済み), always offers support under rephrase results, and adds support after saving a crisis sentence as-is", async () => {
+    let currentState: PatientStateSnapshot = createEmptyPatientState(1_000);
+    const onStateChange = vi.fn((next: PatientStateSnapshot) => {
+      currentState = next;
+    });
+    const onOpenSupport = vi.fn();
+
+    render(
+      <StudioSpace
+        state={currentState}
+        toneCopy={PATIENT_TONES.tones.friendly}
+        safetyCopy={PATIENT_TONES.safetyLocked}
+        onStateChange={onStateChange}
+        onOpenSupport={onOpenSupport}
+      />,
+    );
+
+    // TIER_1 の教材（短編場面と言い換えの両方を持つ）を開く
+    const shelfGroup = screen.getByRole("group", { name: /5 つの棚で絞り込み/u });
+    fireEvent.click(within(shelfGroup).getByRole("button", { name: /対人・境界/u }));
+    fireEvent.click(screen.getByRole("button", { name: /返事は、確かめてからでいい/u }));
+
+    // 外部の AI につながない既定の状態で、用意した言い換えの例を出す
+    fireEvent.click(screen.getByRole("checkbox", { name: /この 1 文だけを言い換え確認に使う/u }));
+    fireEvent.click(screen.getByRole("button", { name: /言い換え案を見る/u }));
+    await waitFor(() => {
+      expect(screen.getByText(/あらかじめ用意した言い換えの例を出しています/u)).toBeDefined();
+    });
+
+    // 医学レビュー前なので、画面の文にも読み上げ用の名前にも「監修済み」を出さない（A-4）
+    const claimsReviewed = /監修済|医学レビュー済/u;
+    expect(document.body.textContent).not.toMatch(claimsReviewed);
+    for (const element of document.querySelectorAll("[aria-label]")) {
+      expect(element.getAttribute("aria-label") ?? "").not.toMatch(claimsReviewed);
+    }
+    expect(screen.getByRole("region", { name: "短編場面（字幕と 3 コマの静止画つき）" })).toBeDefined();
+
+    // 危機語を拾わなかったときも、結果の下に支援先への 1 行を残す（A-2）
+    const supportLine = screen.getByText(/言い換えより先に支援先へ/u).closest(".rephrase-support");
+    if (!(supportLine instanceof HTMLElement)) {
+      throw new Error("missing support line under rephrase results");
+    }
+    fireEvent.click(within(supportLine).getByRole("button", { name: "支援先を開く" }));
+    expect(onOpenSupport).toHaveBeenCalledTimes(1);
+
+    // 危機語を含む一文も、本人の言葉として保存は止めない。保存のあとに支援先を添える（A-2・D3）
+    fireEvent.change(screen.getByLabelText(/言い換えたい一文/u), { target: { value: "生きるのに疲れた" } });
+    fireEvent.click(screen.getByRole("button", { name: /送信せずこのままポケットへ保存/u }));
+    expect(currentState.pocketItems.some((item) => item.thenAction === "生きるのに疲れた")).toBe(true);
+    const savedNotice = screen.getByText("ポケットへ保存しました").closest('[role="status"]');
+    if (!(savedNotice instanceof HTMLElement)) {
+      throw new Error("missing support notice after saving a crisis sentence");
+    }
+    expect(savedNotice.textContent).toContain("119・110");
+    fireEvent.click(within(savedNotice).getByRole("button", { name: /支援先を開く/u }));
+    expect(onOpenSupport).toHaveBeenCalledTimes(2);
+
+    // 文を書き換えると、添えた案内は閉じる。ふだんの文の保存では出さない
+    fireEvent.change(screen.getByLabelText(/言い換えたい一文/u), { target: { value: "確認して、午後にお返事します。" } });
+    expect(screen.queryByText("ポケットへ保存しました")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: /送信せずこのままポケットへ保存/u }));
+    expect(screen.queryByText("ポケットへ保存しました")).toBeNull();
   });
 });

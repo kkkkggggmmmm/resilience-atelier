@@ -6,7 +6,14 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import capacitorConfig from "../../capacitor.config.json";
 import { App } from "../../src/App.tsx";
 import { createCustomPlatformAdapters, createWebPlatformAdapters } from "../../src/adapters/platformRegistry.ts";
-import { isOffline, registerOfflineServiceWorker, watchOnlineStatus } from "../../src/adapters/pwaAdapter.ts";
+import {
+  isOffline,
+  registerOfflineServiceWorker,
+  SKIP_WAITING_MESSAGE,
+  watchOnlineStatus,
+  type ServiceWorkerLike,
+} from "../../src/adapters/pwaAdapter.ts";
+import { SKIP_WAITING_MESSAGE as SW_SKIP_WAITING_MESSAGE } from "../../scripts/pwaPlugin.ts";
 
 afterEach(() => {
   cleanup();
@@ -34,6 +41,82 @@ describe("pwaAdapter", () => {
     expect(await registerOfflineServiceWorker({ enabled: true, serviceWorker: { register: failing } })).toEqual({
       status: "failed",
     });
+  });
+
+  it("announces a waiting new version only to a page that already has one, and switches only when asked (A-7)", async () => {
+    expect(SKIP_WAITING_MESSAGE).toBe(SW_SKIP_WAITING_MESSAGE);
+
+    // 初めて開いたページ（受け持つ版がまだない）には知らせない
+    const firstVisit = vi.fn();
+    await registerOfflineServiceWorker({
+      enabled: true,
+      serviceWorker: { register: () => Promise.resolve({ scope: "/", waiting: { postMessage: vi.fn() } }), controller: null },
+      onUpdateReady: firstVisit,
+    });
+    expect(firstVisit).not.toHaveBeenCalled();
+
+    // 新しい版が待っているときは知らせる。押すまで切り替えない
+    const postMessage = vi.fn();
+    const controllerListeners: (() => void)[] = [];
+    const reload = vi.fn();
+    let apply: (() => void) | undefined;
+    await registerOfflineServiceWorker({
+      enabled: true,
+      serviceWorker: {
+        register: () => Promise.resolve({ scope: "/", waiting: { postMessage } }),
+        controller: {},
+        addEventListener: (_type, listener) => {
+          controllerListeners.push(listener);
+        },
+      },
+      onUpdateReady: (applyUpdate) => {
+        apply = applyUpdate;
+      },
+      reload,
+    });
+    expect(apply).toBeDefined();
+    expect(postMessage).not.toHaveBeenCalled();
+    apply?.();
+    expect(postMessage).toHaveBeenCalledWith(SKIP_WAITING_MESSAGE);
+    expect(reload).not.toHaveBeenCalled();
+    for (const listener of controllerListeners) {
+      listener();
+      listener();
+    }
+    expect(reload).toHaveBeenCalledTimes(1);
+
+    // 開いている間に届いた新しい版も、取り付けが終わったときに知らせる
+    let onUpdateFound: (() => void) | undefined;
+    let onStateChange: (() => void) | undefined;
+    const installing: { state: string } & ServiceWorkerLike = {
+      state: "installing",
+      postMessage: vi.fn(),
+      addEventListener: (_type, listener) => {
+        onStateChange = listener;
+      },
+    };
+    const later = vi.fn();
+    await registerOfflineServiceWorker({
+      enabled: true,
+      serviceWorker: {
+        register: () =>
+          Promise.resolve({
+            scope: "/",
+            installing,
+            addEventListener: (_type: "updatefound", listener: () => void) => {
+              onUpdateFound = listener;
+            },
+          }),
+        controller: {},
+      },
+      onUpdateReady: later,
+    });
+    onUpdateFound?.();
+    onStateChange?.();
+    expect(later).not.toHaveBeenCalled();
+    installing.state = "installed";
+    onStateChange?.();
+    expect(later).toHaveBeenCalledTimes(1);
   });
 
   it("detects offline state and reacts to online/offline window events", () => {

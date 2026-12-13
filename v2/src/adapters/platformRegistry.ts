@@ -9,6 +9,7 @@ import {
   type NotificationAdapter,
   type NotificationPlatform,
 } from "./notificationAdapter.ts";
+import { createPersistAdapter, type PersistAdapter } from "./persistAdapter.ts";
 import { createIndexedDbStorage, type StorageAdapter } from "./storageAdapter.ts";
 import { createLocalVaultSyncTransport, type SyncTransport } from "./syncAdapter.ts";
 
@@ -19,6 +20,8 @@ export interface PlatformAdapters {
   readonly storage: StorageAdapter;
   readonly notifications: NotificationAdapter;
   readonly sync: SyncTransport;
+  /** 「この端末の記録を消さないで」とブラウザに頼む手続き（A-8） */
+  readonly persistence: PersistAdapter;
 }
 
 export function createWebPlatformAdapters(): PlatformAdapters {
@@ -29,6 +32,7 @@ export function createWebPlatformAdapters(): PlatformAdapters {
     storage,
     notifications: createNotificationAdapter(UNSUPPORTED_NOTIFICATION_PLATFORM),
     sync: createLocalVaultSyncTransport(vaultStorage),
+    persistence: createPersistAdapter(),
   };
 }
 
@@ -37,6 +41,7 @@ export interface CustomPlatformOverrides {
   readonly storage?: StorageAdapter;
   readonly notificationPlatform?: NotificationPlatform;
   readonly sync?: SyncTransport;
+  readonly persistence?: PersistAdapter;
 }
 
 /** 将来の Capacitor ネイティブ実装やテスト用スタブを差し替えるためのファクトリ。 */
@@ -48,5 +53,6 @@ export function createCustomPlatformAdapters(overrides: CustomPlatformOverrides)
     notifications:
       overrides.notificationPlatform === undefined ? base.notifications : createNotificationAdapter(overrides.notificationPlatform),
     sync: overrides.sync ?? base.sync,
+    persistence: overrides.persistence ?? base.persistence,
   };
 }

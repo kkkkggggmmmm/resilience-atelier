@@ -113,10 +113,10 @@ test.describe("Phase 4 E2E: Patient Skill Studio V1 alpha (3 spaces, TIER_3 isol
     await expect(page.getByRole("link", { name: /^119 /u })).toBeVisible();
   });
 
-  test("runs real Web Crypto E2E encrypted sync setup, recovery-key restore after 2-step local clear, and keeps notifications default OFF", async ({
+  test("runs real Web Crypto E2E encrypted sync setup, recovery-key restore that asks before replacing, a 2-step local clear that also removes this device's encrypted copy, and keeps notifications default OFF", async ({
     page,
   }) => {
-    test.setTimeout(45_000);
+    test.setTimeout(60_000);
     await page.setViewportSize({ width: 1280, height: 860 });
     await page.goto("/");
 
@@ -140,22 +140,50 @@ test.describe("Phase 4 E2E: Patient Skill Studio V1 alpha (3 spaces, TIER_3 isol
     const recoveryKey = (await keyEl.textContent())?.trim() ?? "";
     expect(recoveryKey).toMatch(/^[0-9A-Z]{5}(?:-[0-9A-Z]{5}){7}$/u);
 
-    // Close sync session & wipe all local data (2-step)
+    // Close the sync session, then keep a second resource that is NOT in the synced copy
     await syncSection.getByRole("button", { name: /同期セッションを閉じる/u }).click();
-    await page.getByRole("button", { name: /端末の記録をすべて消す/u }).click();
-    await page.getByRole("button", { name: /本当に端末の記録をすべて消す/u }).click();
-    await expect(page.getByText(/端末内の記録をすべて消しました/u)).toBeVisible();
+    await page.getByRole("button", { name: /1\. 今すぐポケット/u }).click();
+    await page.getByLabel(/支えの名前/u).fill("図書館の窓際の席");
+    await page.getByLabel(/いつ・どんなときに助かるか/u).fill("家で落ち着かないとき");
+    await page.getByRole("button", { name: /支えを追加する/u }).click();
+    await page.getByRole("button", { name: /3\. アトリエの棚/u }).click();
 
-    // Restore from encrypted vault using the one-time recovery key
-    await syncSection.locator("summary", { hasText: "別の端末から引き継ぐ" }).click();
+    // Restore with the one-time recovery key: it shows both counts and replaces only after "置き換える" (A-6)
+    const pullSummary = syncSection.locator("summary", { hasText: "別の端末から引き継ぐ" });
+    await pullSummary.click();
     await syncSection.getByLabel("同期ニックネーム").fill("atelier-e2e");
     await syncSection.getByLabel("開き方").selectOption("recoveryKey");
     await syncSection.getByLabel("リカバリキー").fill(recoveryKey);
     await syncSection.getByRole("button", { name: /復号して引き継ぐ/u }).click();
-    await expect(syncSection.getByText(/暗号化記録を端末内で復号して読み込みました/u)).toBeVisible({ timeout: 20_000 });
+    const replaceCard = syncSection.getByRole("group", { name: /いまの記録を、「atelier-e2e」の同期データの記録に置き換えますか/u });
+    await expect(replaceCard).toBeVisible({ timeout: 20_000 });
+    await expect(replaceCard).toContainText("私を支えるもの 2 件");
+    await expect(replaceCard).toContainText("私を支えるもの 1 件");
+    await replaceCard.getByRole("button", { name: "置き換える" }).click();
+    await expect(syncSection.getByText(/暗号化記録を端末内で復号して読み込みました/u)).toBeVisible();
 
-    // Confirm restored PersonalResource back in Space 1 Pocket
+    // The synced resource is back, and the one kept after syncing was replaced
     await page.getByRole("button", { name: /1\. 今すぐポケット/u }).click();
     await expect(page.getByText("駅裏の静かなベンチ")).toBeVisible();
+    await expect(page.getByText("図書館の窓際の席")).toHaveCount(0);
+
+    // The 2-step local clear also removes this device's encrypted copy and closes the key (A-3)
+    await page.getByRole("button", { name: /3\. アトリエの棚/u }).click();
+    await page.getByRole("button", { name: /端末の記録をすべて消す/u }).click();
+    await page.getByRole("button", { name: /本当に端末の記録をすべて消す/u }).click();
+    await expect(
+      page.getByText(/この端末の記録を消しました。この端末の中にあった同期用の暗号化コピー（1 件）も消し、同期の鍵を閉じました。/u),
+    ).toBeVisible();
+
+    // ...so the same recovery key finds nothing on this device any more
+    const nicknameField = syncSection.getByLabel("同期ニックネーム");
+    if (!(await nicknameField.isVisible())) {
+      await pullSummary.click();
+    }
+    await nicknameField.fill("atelier-e2e");
+    await syncSection.getByLabel("開き方").selectOption("recoveryKey");
+    await syncSection.getByLabel("リカバリキー").fill(recoveryKey);
+    await syncSection.getByRole("button", { name: /復号して引き継ぐ/u }).click();
+    await expect(syncSection.getByText("そのニックネームの暗号化データが見つかりませんでした。")).toBeVisible({ timeout: 20_000 });
   });
 });

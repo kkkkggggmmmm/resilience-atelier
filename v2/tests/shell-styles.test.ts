@@ -57,6 +57,8 @@ describe("base.css", () => {
     const print = /@media print\s*\{([\s\S]*?)\n\}/u.exec(css)?.[1] ?? "";
     expect(print).toContain(".app-header");
     expect(print).toContain(".support-actions");
+    // 「いま受付中」の札と時間外の一言は時刻で変わるため、紙には残さない（受付時間の文だけを印刷する）。
+    expect(print).toContain(".support-now");
     expect(print).toMatch(/--paper:\s*#ffffff/u);
     expect(print).toMatch(/--sheet:\s*#ffffff/u);
     expect(print).toMatch(/--ink:\s*#000000/u);

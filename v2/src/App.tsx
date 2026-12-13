@@ -11,6 +11,7 @@ import { isOffline, watchOnlineStatus } from "./adapters/pwaAdapter.ts";
 import type { StudyStep } from "./clinician/views/CaseStudyView.tsx";
 import type { SyntheticCaseId } from "./clinician/model/types.ts";
 import type { PatientSpace } from "./patient/model/types.ts";
+import { AppErrorBoundary } from "./shell/AppErrorBoundary.tsx";
 import { ClinicianHome, PatientHome } from "./shell/HomeScreens.tsx";
 import { IconInfo, IconMoon, IconPhone, IconSun } from "./shell/icons.tsx";
 import {
@@ -24,12 +25,18 @@ import {
 } from "./shell/navigation.ts";
 import { SupportScreen } from "./shell/SupportScreen.tsx";
 import { applyThemeChoice, readStoredTheme, resolveEffectiveDark, type ThemeChoice } from "./shell/theme.ts";
+import { subscribeUpdateReady } from "./shell/updateNotice.ts";
 
 function readInitialRoute(): AppRoute {
   if (typeof window === "undefined") {
     return DEFAULT_ROUTE;
   }
   return parseRouteHash(window.location.hash) ?? DEFAULT_ROUTE;
+}
+
+/** 受け皿の「もう一度読み込む」。新しい版に切り替わった直後でも、読み込み直せば部品がそろう。 */
+function reloadPage(): void {
+  window.location.reload();
 }
 
 export function App() {
@@ -44,6 +51,16 @@ export function App() {
   const effectiveDark = resolveEffectiveDark(themeChoice);
 
   useEffect(() => watchOnlineStatus(setOffline), []);
+
+  // 新しい版が待っているときは知らせ、本人が「更新する」を押したときだけ切り替える（A-7）
+  const [applyUpdate, setApplyUpdate] = useState<(() => void) | undefined>(undefined);
+  useEffect(
+    () =>
+      subscribeUpdateReady((apply) => {
+        setApplyUpdate(() => apply);
+      }),
+    [],
+  );
 
   useEffect(() => {
     applyThemeChoice(themeChoice);
@@ -231,55 +248,77 @@ export function App() {
           </p>
         </div>
       ) : null}
+      {applyUpdate !== undefined ? (
+        <div className="update-banner" role="status">
+          <p>新しい版があります。更新すると、ページを読み込み直します（この端末の記録は、そのまま残ります）。</p>
+          <button
+            type="button"
+            onClick={() => {
+              applyUpdate();
+            }}
+          >
+            更新する
+          </button>
+        </div>
+      ) : null}
       <main id="main" className="app-main">
-        {(() => {
-          const themeControl = (
-            <button
-              type="button"
-              className="theme-toggle-btn"
-              aria-pressed={effectiveDark}
-              aria-label={effectiveDark ? "昼の表示（藍の紙）" : "夜の表示（藍の闇）"}
-              onClick={toggleDayNight}
-            >
-              {effectiveDark ? <IconSun /> : <IconMoon />}
-              <span>{effectiveDark ? "藍の紙" : "藍の闇"}</span>
-            </button>
-          );
-          if (page === "support") {
+        {/* 部品の読み込みに失敗しても、ヘッダーの「支援先」と番号を残す（A-7）。表示する版や画面を移ると、受け皿は作り直す */}
+        <AppErrorBoundary
+          key={`${view}:${page}`}
+          onRetry={reloadPage}
+          onOpenSupport={() => {
+            go(view, "support");
+          }}
+        >
+          {(() => {
+            const themeControl = (
+              <button
+                type="button"
+                className="theme-toggle-btn"
+                aria-pressed={effectiveDark}
+                aria-label={effectiveDark ? "昼の表示（藍の紙）" : "夜の表示（藍の闇）"}
+                onClick={toggleDayNight}
+              >
+                {effectiveDark ? <IconSun /> : <IconMoon />}
+                <span>{effectiveDark ? "藍の紙" : "藍の闇"}</span>
+              </button>
+            );
+            if (page === "support") {
+              return (
+                <SupportScreen
+                  headingRef={headingRef}
+                  themeControl={themeControl}
+                  onBack={() => {
+                    go(view, "home");
+                  }}
+                />
+              );
+            }
+            if (view === "clinician") {
+              return (
+                <ClinicianHome
+                  headingRef={headingRef}
+                  themeControl={themeControl}
+                  routeCaseId={route.caseId}
+                  routeStep={route.step}
+                  onClinicianRouteChange={handleClinicianRouteChange}
+                />
+              );
+            }
             return (
-              <SupportScreen
+              <PatientHome
                 headingRef={headingRef}
                 themeControl={themeControl}
-                onBack={() => {
-                  go(view, "home");
+                onOpenSupport={() => {
+                  go("patient", "support");
                 }}
+                routeSpace={route.space}
+                routeModuleId={route.moduleId}
+                onPatientRouteChange={handlePatientRouteChange}
               />
             );
-          }
-          if (view === "clinician") {
-            return (
-              <ClinicianHome
-                headingRef={headingRef}
-                themeControl={themeControl}
-                routeCaseId={route.caseId}
-                routeStep={route.step}
-                onClinicianRouteChange={handleClinicianRouteChange}
-              />
-            );
-          }
-          return (
-            <PatientHome
-              headingRef={headingRef}
-              themeControl={themeControl}
-              onOpenSupport={() => {
-                go("patient", "support");
-              }}
-              routeSpace={route.space}
-              routeModuleId={route.moduleId}
-              onPatientRouteChange={handlePatientRouteChange}
-            />
-          );
-        })()}
+          })()}
+        </AppErrorBoundary>
       </main>
     </div>
   );

@@ -334,6 +334,28 @@
   font-weight: 700;
 }
 
+.rephrase-results {
+  display: grid;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+/* 言い換えの結果の下に、いつも出す支援先への 1 行（危機語の見分けが外れても道を残す） */
+.rephrase-support {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--rule);
+}
+
+.rephrase-support p {
+  flex: 1 1 16rem;
+  min-width: 0;
+  margin: 0;
+}
+
 .patient-form {
   display: grid;
   gap: var(--space-3);
@@ -575,6 +597,52 @@
 .crisis-stop-card h5,
 .crisis-stop-card p {
   margin: 0;
+}
+
+/* 「消さないで」とブラウザに頼んだ結果（A-8）。保存の約束の文のすぐ下に、文とボタンを左にそろえて置く */
+.shelf-persist {
+  display: grid;
+  gap: var(--space-2);
+  justify-items: start;
+  min-width: 0;
+}
+
+.shelf-persist > .patient-note {
+  margin: 0;
+}
+
+/* 記録が消える・置き換わる前の確かめ（A-6）。枠の線で「ここで止まって読む」ことを示し、地の色は落ち着いたまま */
+.confirm-card {
+  display: grid;
+  gap: var(--space-3);
+  min-width: 0;
+  max-width: 100%;
+  padding: var(--space-4);
+  border: 2px solid var(--hi);
+  border-radius: var(--radius-card);
+  background: var(--sheet);
+  overflow-wrap: anywhere;
+}
+
+.confirm-card__title {
+  margin: 0;
+  font-weight: 700;
+}
+
+.confirm-card__counts {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+}
+
+.confirm-card__counts dt {
+  font-size: var(--text-note);
+  font-weight: 700;
+  color: var(--ink-soft);
+}
+
+.confirm-card__counts dd {
+  margin: var(--space-1) 0 0;
 }
 
 .oneliner-row {
@@ -921,7 +989,9 @@
   gap: var(--space-2);
 }
 
-.pocket-toast {
+.pocket-toast,
+.shelf-undo,
+.stale-notice {
   display: flex;
   flex-wrap: wrap;
   align-items: center;

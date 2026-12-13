@@ -316,6 +316,19 @@ const isContextLabel = (context: string): boolean => context.length <= CONTEXT_M
 
 // ------------------------------------------------------------------ public API
 /**
+ * 合言葉で鍵束を作れるか（前後の空白を除いて 8 文字以上・全体で 1024 文字以下・空白以外に 4 種類以上の文字）。
+ * 鍵束を作る前に確かめたいとき（同期データを消す前など）に使う。createKeyring も同じ決まりで断る。
+ */
+export function isUsablePassphrase(passphrase: string): boolean {
+  const normalized = passphrase.normalize("NFKC");
+  const trimmed = normalized.trim();
+  const trimmedLength = countCharacters(trimmed);
+  const fullLength = countCharacters(normalized);
+  const distinctNonSpace = new Set(Array.from(trimmed.replace(/\s+/gu, ""))).size;
+  return trimmed !== "" && trimmedLength >= MIN_PASSPHRASE_LENGTH && fullLength <= MAX_PASSPHRASE_LENGTH && distinctNonSpace >= 4;
+}
+
+/**
  * 新しい鍵束を作る（同期を始めるとき）。返したリカバリキーは一度だけ見せて控えてもらい、どこにも保存しない。
  */
 export async function createKeyring(passphrase: string): Promise<Result<CreatedKeyring, CryptoFailure>> {
@@ -324,11 +337,7 @@ export async function createKeyring(passphrase: string): Promise<Result<CreatedK
     return err("crypto_unavailable");
   }
   const normalized = passphrase.normalize("NFKC");
-  const trimmed = normalized.trim();
-  const trimmedLength = countCharacters(trimmed);
-  const fullLength = countCharacters(normalized);
-  const distinctNonSpace = new Set(Array.from(trimmed.replace(/\s+/gu, ""))).size;
-  if (trimmed === "" || trimmedLength < MIN_PASSPHRASE_LENGTH || fullLength > MAX_PASSPHRASE_LENGTH || distinctNonSpace < 4) {
+  if (!isUsablePassphrase(passphrase)) {
     return err("weak_passphrase");
   }
   const rawDataKey = randomBytes(DATA_KEY_BYTES);

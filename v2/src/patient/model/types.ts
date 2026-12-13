@@ -185,6 +185,8 @@ export interface ToneVariantCopy {
 export interface SafetyLockedCopy {
   readonly tier3Notice: string;
   readonly tier3EmergencyHeading: string;
+  /** 赤い枠の 1 行目。危ないときにすること（全 TIER_3 ページ共通・固定文） */
+  readonly tier3EmergencyAction: string;
   readonly tier3ConsultHeading: string;
   readonly recoveryIntro: string;
   readonly recoveryCompleteMessage: string;

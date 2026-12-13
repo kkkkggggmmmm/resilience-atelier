@@ -6,7 +6,7 @@
  * - プライバシー管理：平文書き出し（JSON／読みやすいメモ .md ダウンロード）と、
  *   パスフレーズ保護の「暗号化バックアップ書き出し／読み込み」を明確に分けて提供する。
  */
-import { useId, useMemo, useState } from "react";
+import { useId, useMemo, useRef, useState, type Dispatch, type SetStateAction } from "react";
 import { createEncryptedExportBundle, openEncryptedExportBundle } from "../../adapters/cryptoAdapter.ts";
 import {
   createNotificationAdapter,
@@ -14,16 +14,55 @@ import {
   type NotificationPlatform,
 } from "../../adapters/notificationAdapter.ts";
 import type { SyncTransport } from "../../adapters/syncAdapter.ts";
+import { copyTextToClipboard } from "../../shell/clipboard.ts";
 import { IconCheck, IconCopy } from "../../shell/icons.tsx";
 import type { PatientStateSnapshot, ToneVariantCopy } from "../model/types.ts";
 import { PATIENT_MODULES, PATIENT_SCENARIOS, PERSONAL_RESOURCE_KIND_LABELS } from "../patientData.ts";
 import {
   exportPatientStateJson,
   parsePatientStateSnapshot,
-  removePocketItem,
+  removePocketItemWithUndo,
+  restorePocketItem,
   togglePocketPin,
+  type DeletedPocketItem,
 } from "../store/patientStore.ts";
 import { EncryptedSyncPanel } from "./EncryptedSyncPanel.tsx";
+import { PersistNote, type PersistStatus } from "./PersistNote.tsx";
+import { hasAnyRecords, ReplaceRecordsConfirm } from "./ReplaceRecordsConfirm.tsx";
+import type { ShelfSessionMemory } from "./sessionMemory.ts";
+
+/** 「端末の記録をすべて消す」で、実際に消えたもの（画面には、消えたものだけを書く・A-3）。 */
+export interface ClearAllOutcome {
+  /** ポケット・棚・支え・診察の一行などの記録 */
+  readonly recordsCleared: boolean;
+  /** この端末の中にある同期用の暗号化コピー（消せた件数。消せなかったときは undefined） */
+  readonly syncCopiesRemoved: number | undefined;
+}
+
+/** すべて消したあとに出す文。実際に消えたものだけを書き、消せなかったものは消せなかったと書く。 */
+export function describeClearAllOutcome(outcome: ClearAllOutcome): { readonly ok: boolean; readonly message: string } {
+  if (!outcome.recordsCleared) {
+    return {
+      ok: false,
+      message:
+        "消せませんでした。記録はこの端末に残っています。もう一度試すか、ブラウザの設定から、このサイトのデータを消してください。",
+    };
+  }
+  if (outcome.syncCopiesRemoved === undefined) {
+    return {
+      ok: false,
+      message:
+        "この端末の記録は消しました。ただ、同期用の暗号化コピーを消せませんでした。下の「同期データの削除」から消してください。同期の鍵は閉じました。",
+    };
+  }
+  if (outcome.syncCopiesRemoved > 0) {
+    return {
+      ok: true,
+      message: `この端末の記録を消しました。この端末の中にあった同期用の暗号化コピー（${String(outcome.syncCopiesRemoved)} 件）も消し、同期の鍵を閉じました。`,
+    };
+  }
+  return { ok: true, message: "この端末の記録を消しました。" };
+}
 
 export interface ShelfSpaceProps {
   readonly state: PatientStateSnapshot;
@@ -31,7 +70,13 @@ export interface ShelfSpaceProps {
   readonly syncTransport: SyncTransport;
   readonly notificationPlatform?: NotificationPlatform;
   readonly onStateChange: (next: PatientStateSnapshot) => void;
-  readonly onClearAllLocal: () => Promise<void>;
+  readonly onClearAllLocal: () => Promise<ClearAllOutcome>;
+  /** この起動中だけのメモリ（一度だけのリカバリキー・暗号化バックアップ・開いた同期）。ワークスペースが持つ。 */
+  readonly sessionMemory: ShelfSessionMemory;
+  readonly onSessionMemoryChange: Dispatch<SetStateAction<ShelfSessionMemory>>;
+  /** 「この端末の記録を消さないで」とブラウザに頼んだ結果（A-8）。ワークスペースが持つ。 */
+  readonly persistStatus: PersistStatus;
+  readonly onRequestPersist: () => void;
 }
 
 const MODULE_TITLE_BY_ID = new Map(PATIENT_MODULES.map((mod) => [mod.id, mod.patientCopy.headline]));
@@ -118,6 +163,10 @@ export function ShelfSpace({
   notificationPlatform = UNSUPPORTED_NOTIFICATION_PLATFORM,
   onStateChange,
   onClearAllLocal,
+  sessionMemory,
+  onSessionMemoryChange,
+  persistStatus,
+  onRequestPersist,
 }: ShelfSpaceProps) {
   const accumulationId = useId();
   const notifId = useId();
@@ -140,26 +189,42 @@ export function ShelfSpace({
 
   const [exportedText, setExportedText] = useState<string | undefined>(undefined);
   const [confirmClearAll, setConfirmClearAll] = useState(false);
-  const [clearFeedback, setClearFeedback] = useState("");
+  // 棚で消した 1 文は、次に消すまで「元に戻す」で戻せる（1 件だけ戻す・ほかの変更は巻き戻さない・A-6）
+  const [shelfDeleted, setShelfDeleted] = useState<DeletedPocketItem | undefined>(undefined);
+  const [clearFeedback, setClearFeedback] = useState<{ readonly ok: boolean; readonly message: string } | undefined>(undefined);
 
   // 別枠の暗号化バックアップ書き出し／復元（平文 JSON と明確に分離）
   const [encPassphrase, setEncPassphrase] = useState("");
-  const [encBundleJson, setEncBundleJson] = useState<string | undefined>(undefined);
-  const [encRecoveryKey, setEncRecoveryKey] = useState<string | undefined>(undefined);
+  // 暗号化バックアップの中身とキーは、空間を移っても消えないようワークスペースのメモリに置く（B-9）
+  const encBundleJson = sessionMemory.backupBundleJson;
+  const encRecoveryKey = sessionMemory.backupRecoveryKey;
+  const setEncBackup = (bundleJson: string | undefined, recoveryKey: string | undefined): void => {
+    onSessionMemoryChange((prev) => ({ ...prev, backupBundleJson: bundleJson, backupRecoveryKey: recoveryKey }));
+  };
+  // 控えていないキーが残っているときは、戻ってきたときに暗号化バックアップの欄を開いておく
+  const encDetailsOpenAtMount = useRef(encRecoveryKey !== undefined);
   const [encImportText, setEncImportText] = useState("");
   const [encUnlockMode, setEncUnlockMode] = useState<"passphrase" | "recoveryKey">("passphrase");
   const [encUnlockSecret, setEncUnlockSecret] = useState("");
   const [encBusy, setEncBusy] = useState(false);
   const [encStatus, setEncStatus] = useState("");
   const [encError, setEncError] = useState("");
-  const [encKeyCopied, setEncKeyCopied] = useState(false);
+  const [encKeyCopy, setEncKeyCopy] = useState<"idle" | "copied" | "failed">("idle");
+  // 復号できたバックアップ。いまの記録があるときは、数を見せて確かめてから置き換える（A-6）
+  const [pendingBackup, setPendingBackup] = useState<PatientStateSnapshot | undefined>(undefined);
 
   return (
     <div className="patient-space">
       <section className="patient-section" aria-labelledby={accumulationId}>
         <div className="section-head">
-          <h2 id={accumulationId}>壊れない蓄積（お休みしても消えません）</h2>
+          <h2 id={accumulationId}>これまでの記録</h2>
           <p className="patient-note">{toneCopy.shelfIntro}</p>
+          {/* 保存の約束は事実の範囲で（ブラウザは、長く開かないサイトの保存を消すことがある） */}
+          <p className="patient-note shelf-storage-note">
+            記録は、この端末のブラウザの中だけに保存しています。長いあいだ開かないと、ブラウザが消すことがあります（iPhone の Safari
+            では、7 日ほど開かないと消えることがあります）。ホーム画面に追加して使うか、下の「暗号化バックアップ」で控えを残しておくと安心です。
+          </p>
+          <PersistNote status={persistStatus} onRequest={onRequestPersist} />
         </div>
 
         <dl className="shelf-stats">
@@ -211,7 +276,9 @@ export function ShelfSpace({
                     type="button"
                     className="patient-btn"
                     onClick={() => {
-                      onStateChange(removePocketItem(state, item.id));
+                      const removed = removePocketItemWithUndo(state, item.id);
+                      onStateChange(removed.next);
+                      setShelfDeleted(removed.deleted);
                     }}
                   >
                     消す
@@ -223,6 +290,22 @@ export function ShelfSpace({
         ) : (
           <p className="patient-note">保存された If-Then はまだありません。気に入った一文だけ、いつでも残せます。</p>
         )}
+
+        {shelfDeleted !== undefined ? (
+          <div className="patient-status patient-status--notice shelf-undo" role="status">
+            <span>一文を消しました。</span>
+            <button
+              type="button"
+              className="patient-btn"
+              onClick={() => {
+                onStateChange(restorePocketItem(state, shelfDeleted));
+                setShelfDeleted(undefined);
+              }}
+            >
+              元に戻す
+            </button>
+          </div>
+        ) : null}
 
         {state.recoveryRecords.length > 0 ? (
           <div className="shelf-history-block">
@@ -356,25 +439,31 @@ export function ShelfSpace({
             onClick={() => {
               const md = buildReadableMarkdownExport(state);
               const okDl = triggerFileDownload("resilience-atelier-memo.md", md, "text/markdown;charset=utf-8");
-              setClearFeedback(
-                okDl
+              setClearFeedback({
+                ok: true,
+                message: okDl
                   ? "読みやすいメモファイル（.md・平文）を端末へ保存しました。"
                   : "この環境ではファイル保存に対応していないため、「端末の記録を書き出す」から控えをコピーしてください。",
-              );
+              });
             }}
           >
             読みやすいメモ（.md）を保存
           </button>
           {confirmClearAll ? (
             <>
+              <p className="patient-note clear-all-scope">
+                消すもの：この端末の記録（ポケット・棚・私を支えるもの・診察で見せる一行）と、この端末の中にある同期用の暗号化コピー。開いている同期の鍵も閉じます。書き出して保存したファイルは消えません。
+              </p>
               <button
                 type="button"
                 className="patient-btn patient-btn--danger"
                 onClick={() => {
-                  void onClearAllLocal().then(() => {
+                  void onClearAllLocal().then((outcome) => {
                     setConfirmClearAll(false);
-                    setExportedText(undefined);
-                    setClearFeedback("端末内の記録をすべて消しました。");
+                    if (outcome.recordsCleared) {
+                      setExportedText(undefined);
+                    }
+                    setClearFeedback(describeClearAllOutcome(outcome));
                   });
                 }}
               >
@@ -421,7 +510,7 @@ export function ShelfSpace({
           </div>
         ) : null}
 
-        <details className="patient-details">
+        <details className="patient-details" open={encDetailsOpenAtMount.current ? true : undefined}>
           <summary>暗号化バックアップを書き出す・読み込む（平文とは別・15 文字以上の合言葉）</summary>
           <p className="patient-note">
             クラウド同期を使わずに別端末へ移すための、端末内暗号化ファイルです。15 文字以上の合言葉と 40 字のリカバリキーで保護します。
@@ -444,8 +533,8 @@ export function ShelfSpace({
                   return;
                 }
                 const serialized = JSON.stringify(res.value.bundle, null, 2);
-                setEncBundleJson(serialized);
-                setEncRecoveryKey(res.value.recoveryKey);
+                setEncBackup(serialized, res.value.recoveryKey);
+                setEncKeyCopy("idle");
                 setEncPassphrase("");
                 setEncStatus("暗号化バックアップを作成しました（中身は合言葉または下の 40 字キーがないと読めません）。");
               });
@@ -478,30 +567,35 @@ export function ShelfSpace({
                   type="button"
                   className="patient-btn"
                   onClick={() => {
-                    try {
-                      void (navigator.clipboard as Clipboard | undefined)?.writeText(encRecoveryKey);
-                    } catch {
-                      // ignore
-                    }
-                    setEncKeyCopied(true);
-                    window.setTimeout(() => {
-                      setEncKeyCopied(false);
-                    }, 2200);
+                    void copyTextToClipboard(encRecoveryKey).then((copied) => {
+                      setEncKeyCopy(copied ? "copied" : "failed");
+                      if (copied) {
+                        window.setTimeout(() => {
+                          setEncKeyCopy((cur) => (cur === "copied" ? "idle" : cur));
+                        }, 2200);
+                      }
+                    });
                   }}
                 >
-                  {encKeyCopied ? <IconCheck /> : <IconCopy />}
-                  {encKeyCopied ? "コピー済み" : "キーをコピー"}
+                  {encKeyCopy === "copied" ? <IconCheck /> : <IconCopy />}
+                  {encKeyCopy === "copied" ? "コピー済み" : "キーをコピー"}
                 </button>
                 <button
                   type="button"
                   className="patient-btn"
                   onClick={() => {
-                    setEncRecoveryKey(undefined);
+                    setEncBackup(encBundleJson, undefined);
+                    setEncKeyCopy("idle");
                   }}
                 >
                   控えたので閉じる
                 </button>
               </div>
+              {encKeyCopy === "failed" ? (
+                <p className="patient-error" role="alert">
+                  コピーできませんでした。上の 40 字のキーを、紙などにそのまま書き写してください。
+                </p>
+              ) : null}
             </div>
           ) : null}
 
@@ -534,6 +628,7 @@ export function ShelfSpace({
               setEncBusy(true);
               setEncError("");
               setEncStatus("");
+              setPendingBackup(undefined);
               let parsed: unknown;
               try {
                 parsed = JSON.parse(encImportText) as unknown;
@@ -557,6 +652,11 @@ export function ShelfSpace({
                   return;
                 }
                 setEncUnlockSecret("");
+                // いまの記録があるときは、黙って置き換えない
+                if (hasAnyRecords(state)) {
+                  setPendingBackup(res.value);
+                  return;
+                }
                 onStateChange(res.value);
                 setEncStatus("暗号化バックアップを端末内で復号し、記録を読み込みました。");
               });
@@ -598,10 +698,27 @@ export function ShelfSpace({
                 }}
               />
             </div>
-            <button type="submit" className="patient-btn" disabled={encBusy || encImportText.trim() === ""}>
+            <button type="submit" className="patient-btn" disabled={encBusy || encImportText.trim() === "" || pendingBackup !== undefined}>
               端末内で復号して復元する
             </button>
           </form>
+
+          {pendingBackup !== undefined ? (
+            <ReplaceRecordsConfirm
+              current={state}
+              incoming={pendingBackup}
+              sourceLabel="暗号化バックアップ"
+              onConfirm={() => {
+                onStateChange(pendingBackup);
+                setPendingBackup(undefined);
+                setEncStatus("暗号化バックアップを端末内で復号し、記録を置き換えました。");
+              }}
+              onCancel={() => {
+                setPendingBackup(undefined);
+                setEncStatus("読み込みをやめました。いまの記録はそのままです。");
+              }}
+            />
+          ) : null}
 
           {encStatus !== "" ? (
             <p className="patient-status patient-status--notice" role="status">
@@ -615,14 +732,26 @@ export function ShelfSpace({
           ) : null}
         </details>
 
-        {clearFeedback !== "" ? (
-          <p className="patient-status patient-status--notice" role="status">
-            {clearFeedback}
-          </p>
+        {clearFeedback !== undefined ? (
+          clearFeedback.ok ? (
+            <p className="patient-status patient-status--notice" role="status">
+              {clearFeedback.message}
+            </p>
+          ) : (
+            <p className="patient-error" role="alert">
+              {clearFeedback.message}
+            </p>
+          )
         ) : null}
       </section>
 
-      <EncryptedSyncPanel state={state} transport={syncTransport} onRestoredState={onStateChange} />
+      <EncryptedSyncPanel
+        state={state}
+        transport={syncTransport}
+        onRestoredState={onStateChange}
+        memory={sessionMemory}
+        onMemoryChange={onSessionMemoryChange}
+      />
     </div>
   );
 }

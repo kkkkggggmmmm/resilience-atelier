@@ -5,15 +5,18 @@
  * 119・110 は、どんなに狭い画面でも 2 行に分かれない（base.css の .support-number: white-space: nowrap; flex: none）。
  * ほかの長い番号は、狭い画面で文字を大きくしたときだけ、ハイフンの後ろで折り返す（数字の途中では切らない）。
  */
-import { Fragment, useId, useState, type ReactNode, type Ref } from "react";
+import { Fragment, useEffect, useId, useState, type ReactNode, type Ref } from "react";
 import { externalLinkProps, requestPrint, telHref } from "../adapters/externalLinkAdapter.ts";
 import { IconArrowDown, IconArrowLeft, IconCheck, IconExternal, IconPhone } from "./icons.tsx";
-import { SUPPORT_SECTIONS, SUPPORT_VERIFIED_ON, type SupportEntry, type SupportSection, type SupportSource } from "./supportLines.ts";
-
-const EMERGENCY_LINES = [
-  { number: "119", label: "救急車・火事" },
-  { number: "110", label: "警察（事件・事故・暴力）" },
-] as const;
+import {
+  alwaysOpenFallback,
+  describeAvailability,
+  EMERGENCY_LINES,
+  SUPPORT_SECTIONS,
+  type SupportEntry,
+  type SupportSection,
+  type SupportSource,
+} from "./supportLines.ts";
 
 const USUAL_SECTION_ID = "support-usual";
 const sectionAnchor = (section: SupportSection): string => `support-${section.id}`;
@@ -24,31 +27,6 @@ const PRINT_UNAVAILABLE = "この環境では印刷できません。番号を�
 function formatDate(isoDate: string): string {
   const [year = "", month = "", day = ""] = isoDate.split("-");
   return `${year} 年 ${String(Number(month))} 月 ${String(Number(day))} 日`;
-}
-
-/** 端末のローカル時計のみから受付状況の目安を判定する（外部通信・位置情報なし）。 */
-function describeLocalAvailability(entry: SupportEntry, now: Date): { readonly openNow: boolean; readonly label: string } | undefined {
-  if (entry.id === "inochi-sos" || entry.id === "yorisoi" || entry.id === "anata-no-ibasho") {
-    return { openNow: true, label: "いま受付中（24 時間）" };
-  }
-  const hour = now.getHours();
-  if (entry.id === "dv-plus") {
-    const chatOpen = hour >= 12 && hour < 22;
-    return {
-      openNow: true,
-      label: chatOpen ? "電話・チャットともいま受付中" : "電話はいま受付中（24 時間・チャットは 12〜22 時）",
-    };
-  }
-  if (entry.id === "inochi-no-denwa") {
-    const day = now.getDate();
-    const isTenthMarathon = (day === 10 && hour >= 8) || (day === 11 && hour < 8);
-    const open = isTenthMarathon || (hour >= 16 && hour < 21);
-    return {
-      openNow: open,
-      label: open ? "いま受付中（16〜21 時）" : "受付時間外（16〜21 時・上の 24 時間窓口が利用可）",
-    };
-  }
-  return undefined;
 }
 
 /** 番号を、ハイフンの後ろでだけ折り返せる形で表示する。 */
@@ -84,20 +62,32 @@ function TelLink({ number, label, className }: { readonly number: string; readon
   );
 }
 
+const FALLBACK_ENTRY = alwaysOpenFallback();
+
 function SupportEntryItem({ entry, now }: { readonly entry: SupportEntry; readonly now: Date }) {
   const isShortCode = entry.tel !== undefined && entry.tel.startsWith("#");
-  const availability = describeLocalAvailability(entry, now);
+  const availability = describeAvailability(entry, now);
+  const showFallback =
+    availability?.state === "closed" && FALLBACK_ENTRY?.tel !== undefined && FALLBACK_ENTRY.id !== entry.id;
   return (
     <li className="support-entry">
       <div className="support-entry__head">
         <h3>{entry.name}</h3>
         {availability !== undefined ? (
-          <span className={availability.openNow ? "support-availability is-open" : "support-availability"}>
-            {availability.openNow ? <IconCheck /> : null}
+          <span
+            className={`support-availability support-now${availability.state === "closed" ? "" : availability.state === "open" ? " is-open" : " is-partly"}`}
+          >
+            {availability.state === "open" ? <IconCheck /> : null}
             <span>{availability.label}</span>
           </span>
         ) : null}
       </div>
+      {showFallback ? (
+        <p className="support-fallback support-now">
+          <span>いまは時間外です。24 時間受け付けている{FALLBACK_ENTRY.name}につながります。</span>
+          <TelLink number={FALLBACK_ENTRY.tel} label={FALLBACK_ENTRY.name} className="support-tel support-tel--small" />
+        </p>
+      ) : null}
       <div className="support-entry__contact">
         {entry.tel !== undefined ? <TelLink number={entry.tel} label={entry.name} className="support-tel" /> : null}
         {entry.url !== undefined ? (
@@ -184,7 +174,17 @@ export function SupportScreen({ headingRef, themeControl, onBack }: SupportScree
   const usualId = useId();
   const sourcesId = useId();
   const [printMessage, setPrintMessage] = useState("");
-  const [now] = useState(() => new Date());
+  const [now, setNow] = useState(() => new Date());
+
+  // 開いたままでも札が古くならないよう、1 分ごとに時計を読み直す（外部通信なし）。
+  useEffect(() => {
+    const timer = window.setInterval(() => {
+      setNow(new Date());
+    }, 60_000);
+    return () => {
+      window.clearInterval(timer);
+    };
+  }, []);
 
   return (
     <section className="support" aria-labelledby={titleId}>
@@ -261,13 +261,14 @@ export function SupportScreen({ headingRef, themeControl, onBack }: SupportScree
       <section className="support-sources" aria-labelledby={sourcesId}>
         <h2 id={sourcesId}>出典と確認日</h2>
         <p>
-          番号と受付時間は {formatDate(SUPPORT_VERIFIED_ON)}{" "}
-          に、各窓口の公式ページで確認しました。変わることがあるため、つながらないときは出典のページで確かめてください。
+          番号と受付時間は、各窓口の公式ページで確認しました（確認した日は出典ごとに書いています）。変わることがあるため、つながらないときは出典のページで確かめてください。
         </p>
+        <p>「いま受付中」の札は、この端末の時計から出した目安です。祝日や臨時のお休みは反映していません。</p>
         <ul className="support-source-list">
           {UNIQUE_SOURCES.map((source) => (
             <li key={source.url}>
               <a {...externalLinkProps(source.url)}>{source.title}（外部サイト）</a>
+              <span className="support-source-date">{formatDate(source.checkedOn)} 確認</span>
             </li>
           ))}
         </ul>

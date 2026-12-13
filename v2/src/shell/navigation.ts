@@ -51,7 +51,13 @@ export function parseRouteHash(hash: string, currentView: AppView = "patient"): 
     return { view: "patient", page: "home", space: "studio" };
   }
   if (cleaned.startsWith("studio/")) {
-    const modId = decodeURIComponent(cleaned.slice("studio/".length)).trim();
+    let modId: string;
+    try {
+      modId = decodeURIComponent(cleaned.slice("studio/".length)).trim();
+    } catch {
+      // 壊れたアドレス（例：#studio/%）は、スタジオの一覧へ戻す（例外で画面を真っ白にしない・A-7）
+      modId = "";
+    }
     return {
       view: "patient",
       page: "home",

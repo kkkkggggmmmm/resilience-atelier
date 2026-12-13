@@ -10,6 +10,7 @@ import {
   encryptJson,
   unlockKeyring,
   type CryptoFailure,
+  type EncryptedEnvelope,
   type Keyring,
   type UnlockSecret,
 } from "../../adapters/cryptoAdapter.ts";
@@ -20,7 +21,8 @@ import { parsePatientStateSnapshot } from "./patientStore.ts";
 
 export const SYNC_ENVELOPE_CONTEXT = "patient/studio-snapshot";
 
-export type EncryptedSyncError = CryptoFailure | SyncTransportError | "vault_not_found" | "corrupt_snapshot";
+/** vault_exists：同じニックネームの同期データがすでにある（黙って上書きしない・A-6）。 */
+export type EncryptedSyncError = CryptoFailure | SyncTransportError | "vault_not_found" | "corrupt_snapshot" | "vault_exists";
 
 export interface SyncSession {
   readonly nickname: string;
@@ -34,42 +36,74 @@ export interface SetupSyncSuccess extends SyncSession {
   readonly recoveryKey: string;
 }
 
+interface SealedNewVault {
+  readonly keyring: Keyring;
+  readonly dataKey: CryptoKey;
+  readonly recoveryKey: string;
+  readonly envelope: EncryptedEnvelope;
+}
+
+/** 新しい鍵束を作り、記録を暗号化する。送りも消しもしない（合言葉が弱ければ、ここで止まる）。 */
+async function sealNewVault(passphrase: string, snapshot: PatientStateSnapshot): Promise<Result<SealedNewVault, EncryptedSyncError>> {
+  const created = await createKeyring(passphrase);
+  if (!created.ok) {
+    return created;
+  }
+  const sealed = await encryptJson(created.value.dataKey, snapshot, SYNC_ENVELOPE_CONTEXT);
+  if (!sealed.ok) {
+    return sealed;
+  }
+  return ok({
+    keyring: created.value.keyring,
+    dataKey: created.value.dataKey,
+    recoveryKey: created.value.recoveryKey,
+    envelope: sealed.value,
+  });
+}
+
+async function putSealedVault(
+  nickname: string,
+  sealed: SealedNewVault,
+  transport: SyncTransport,
+  nowMs: number,
+): Promise<Result<SetupSyncSuccess, EncryptedSyncError>> {
+  const put = await transport.putVault({ nickname, keyring: sealed.keyring, envelope: sealed.envelope, updatedAt: nowMs });
+  if (!put.ok) {
+    return put;
+  }
+  return ok({ nickname, keyring: sealed.keyring, dataKey: sealed.dataKey, recoveryKey: sealed.recoveryKey, lastSyncedAt: nowMs });
+}
+
+/**
+ * 同期を始める。同じニックネームの同期データがすでにあれば、上書きせずに vault_exists を返す（A-6）。
+ * 前のデータを消して始め直すと本人が選んだときだけ、replaceExisting: true で呼ぶ。
+ */
 export async function setupEncryptedSync(params: {
   readonly nickname: string;
   readonly passphrase: string;
   readonly snapshot: PatientStateSnapshot;
   readonly transport: SyncTransport;
   readonly nowMs?: number;
+  readonly replaceExisting?: boolean;
 }): Promise<Result<SetupSyncSuccess, EncryptedSyncError>> {
   const nickname = params.nickname.trim();
   if (!isValidSyncNickname(nickname)) {
     return err("invalid_nickname");
   }
-  const created = await createKeyring(params.passphrase);
-  if (!created.ok) {
-    return created;
-  }
-  const sealed = await encryptJson(created.value.dataKey, params.snapshot, SYNC_ENVELOPE_CONTEXT);
+  const sealed = await sealNewVault(params.passphrase, params.snapshot);
   if (!sealed.ok) {
     return sealed;
   }
-  const nowMs = params.nowMs ?? Date.now();
-  const put = await params.transport.putVault({
-    nickname,
-    keyring: created.value.keyring,
-    envelope: sealed.value,
-    updatedAt: nowMs,
-  });
-  if (!put.ok) {
-    return put;
+  if (params.replaceExisting !== true) {
+    const existing = await params.transport.getVault(nickname);
+    if (!existing.ok) {
+      return existing;
+    }
+    if (existing.value !== undefined) {
+      return err("vault_exists");
+    }
   }
-  return ok({
-    nickname,
-    keyring: created.value.keyring,
-    dataKey: created.value.dataKey,
-    recoveryKey: created.value.recoveryKey,
-    lastSyncedAt: nowMs,
-  });
+  return putSealedVault(nickname, sealed.value, params.transport, params.nowMs ?? Date.now());
 }
 
 export async function pushEncryptedSnapshot(params: {
@@ -136,7 +170,10 @@ export async function pullAndDecryptSnapshot(params: {
   });
 }
 
-/** 鍵紛失時：クラウド側ボールトを破棄し、端末ローカルの元データから新しい合言葉・鍵束で再初期化する。 */
+/**
+ * 鍵紛失時：クラウド側ボールトを破棄し、端末ローカルの元データから新しい合言葉・鍵束で再初期化する。
+ * 先に新しい鍵束と暗号文を作り、作れたときだけ古いデータを消す（合言葉が空・弱いときは、何も消さない・A-6）。
+ */
 export async function resetCloudVaultAndReinit(params: {
   readonly nickname: string;
   readonly newPassphrase: string;
@@ -148,17 +185,15 @@ export async function resetCloudVaultAndReinit(params: {
   if (!isValidSyncNickname(nickname)) {
     return err("invalid_nickname");
   }
+  const sealed = await sealNewVault(params.newPassphrase, params.localSnapshot);
+  if (!sealed.ok) {
+    return sealed;
+  }
   const deleted = await params.transport.deleteVault(nickname);
   if (!deleted.ok) {
     return deleted;
   }
-  return setupEncryptedSync({
-    nickname,
-    passphrase: params.newPassphrase,
-    snapshot: params.localSnapshot,
-    transport: params.transport,
-    ...(params.nowMs === undefined ? {} : { nowMs: params.nowMs }),
-  });
+  return putSealedVault(nickname, sealed.value, params.transport, params.nowMs ?? Date.now());
 }
 
 export function deleteCloudVault(nickname: string, transport: SyncTransport): Promise<Result<undefined, SyncTransportError>> {

@@ -8,6 +8,7 @@
 import { useEffect, useId, useMemo, useRef, useState, type ReactNode, type Ref } from "react";
 import type { FetchLike } from "../adapters/conferenceTransport.ts";
 import type { NotificationPlatform } from "../adapters/notificationAdapter.ts";
+import { createPersistAdapter, type PersistAdapter } from "../adapters/persistAdapter.ts";
 import { createIndexedDbStorage, type StorageAdapter } from "../adapters/storageAdapter.ts";
 import { createLocalVaultSyncTransport, type SyncTransport } from "../adapters/syncAdapter.ts";
 import { PATIENT_SHELF_LABELS, PATIENT_SHELVES, type PatientShelf } from "../shared/ontology.ts";
@@ -16,8 +17,17 @@ import { SHELF_COUNTS } from "../shell/ontologyData.ts";
 import type { PatientSpace, PatientStateSnapshot, StudioGear } from "./model/types.ts";
 import { PATIENT_TONES } from "./patientData.ts";
 import { PocketSpace } from "./pocket/PocketSpace.tsx";
-import { ShelfSpace } from "./shelf/ShelfSpace.tsx";
-import { clearPatientState, createEmptyPatientState, loadPatientState, savePatientState } from "./store/patientStore.ts";
+import { INITIAL_PERSIST_STATUS, type PersistStatus } from "./shelf/PersistNote.tsx";
+import { totalRecords } from "./shelf/ReplaceRecordsConfirm.tsx";
+import { EMPTY_SHELF_SESSION_MEMORY, type ShelfSessionMemory } from "./shelf/sessionMemory.ts";
+import { ShelfSpace, type ClearAllOutcome } from "./shelf/ShelfSpace.tsx";
+import {
+  clearPatientState,
+  createEmptyPatientState,
+  fingerprintPatientState,
+  readStoredPatientState,
+  savePatientState,
+} from "./store/patientStore.ts";
 import { StudioSpace } from "./studio/StudioSpace.tsx";
 import { evaluateWelcomeBack } from "./studio/welcomeBack.ts";
 import { WelcomeBackBanner } from "./studio/WelcomeBackBanner.tsx";
@@ -31,6 +41,8 @@ export interface PatientWorkspaceProps {
   readonly onRouteChange?: (space: PatientSpace, moduleId?: string) => void;
   readonly storage?: StorageAdapter;
   readonly syncTransport?: SyncTransport;
+  /** 「この端末の記録を消さないで」とブラウザに頼む手続き。省略時はブラウザのもの（A-8）。 */
+  readonly persistence?: PersistAdapter;
   readonly notificationPlatform?: NotificationPlatform;
   readonly now?: () => number;
   readonly reducedMotionOverride?: boolean;
@@ -57,6 +69,7 @@ export function PatientWorkspace({
   onRouteChange,
   storage: providedStorage,
   syncTransport: providedSync,
+  persistence: providedPersistence,
   notificationPlatform,
   now = () => Date.now(),
   reducedMotionOverride,
@@ -79,6 +92,7 @@ export function PatientWorkspace({
     () => providedSync ?? createLocalVaultSyncTransport(syncVaultStorage ?? defaultStorage),
     [providedSync, syncVaultStorage, defaultStorage],
   );
+  const persistence = useMemo(() => providedPersistence ?? createPersistAdapter(), [providedPersistence]);
 
   const [state, setState] = useState<PatientStateSnapshot>(() => createEmptyPatientState(now()));
   const [storageWarning, setStorageWarning] = useState("");
@@ -89,9 +103,26 @@ export function PatientWorkspace({
   const [studioKey, setStudioKey] = useState(0);
   const [showWelcomeBack, setShowWelcomeBack] = useState(false);
   const [clinicOpenRequestCount, setClinicOpenRequestCount] = useState(0);
+  // 一度だけ出すリカバリキー・暗号化バックアップ・開いた同期は、この起動中だけメモリに置く（保存しない）。
+  // 空間を移っても消えないよう、ここで持つ（B-9）。
+  const [shelfMemory, setShelfMemory] = useState<ShelfSessionMemory>(EMPTY_SHELF_SESSION_MEMORY);
 
   const nowRef = useRef(now);
   nowRef.current = now;
+
+  // 2 つのタブで同じ記録を開いたとき、古いタブの保存が新しい記録を黙って上書きしないようにする（A-6）。
+  // - knownStoredRef：このタブが最後に端末から読んだ、または書いた記録の目印
+  // - saveChainRef：読み直しと保存を 1 本の列に並べ、途中で混ざらないようにする
+  // - baseGenerationRef：画面の記録を端末の最新に入れ替えたら 1 つ進め、入れ替える前の記録から作った保存は書かない
+  const knownStoredRef = useRef<string | undefined>(undefined);
+  const saveChainRef = useRef<Promise<void>>(Promise.resolve());
+  const baseGenerationRef = useRef(0);
+  const [staleNotice, setStaleNotice] = useState("");
+
+  // 「この端末の記録を消さないで」とブラウザに頼んだ結果（A-8）。棚に出す。
+  // persistAskedRef は、同じ起動中に自動で二度頼まないための印（state の更新を待たずに立てる）。
+  const [persistStatus, setPersistStatus] = useState<PersistStatus>(INITIAL_PERSIST_STATUS);
+  const persistAskedRef = useRef(false);
 
   // 外部ハッシュ・ブラウザ戻る操作と同期
   useEffect(() => {
@@ -108,7 +139,8 @@ export function PatientWorkspace({
 
   useEffect(() => {
     let active = true;
-    void loadPatientState(defaultStorage, nowRef.current()).then((res) => {
+    const loadJob = async (): Promise<void> => {
+      const res = await readStoredPatientState(defaultStorage, nowRef.current());
       if (!active) {
         return;
       }
@@ -116,43 +148,150 @@ export function PatientWorkspace({
         setStorageWarning("この環境では端末への自動保存ができません。ページを閉じると入力が消えるため、必要な一文は紙やメモへ控えてください。");
         return;
       }
-      const loaded = res.value;
+      const loaded = res.value ?? createEmptyPatientState(nowRef.current());
       const welcome = evaluateWelcomeBack(loaded.lastVisitAt, nowRef.current());
       if (welcome.shouldShow) {
         setShowWelcomeBack(true);
       }
       const stamped: PatientStateSnapshot = { ...loaded, lastVisitAt: nowRef.current() };
+      // 読み込む前の画面から作った保存は書かない（端末の記録を、空の画面で上書きしない）
+      baseGenerationRef.current += 1;
+      knownStoredRef.current = fingerprintPatientState(res.value);
       setState(stamped);
-      void savePatientState(defaultStorage, stamped);
-    });
+      const saved = await savePatientState(defaultStorage, stamped);
+      if (saved.ok) {
+        knownStoredRef.current = fingerprintPatientState(stamped);
+      }
+    };
+    saveChainRef.current = saveChainRef.current.then(loadJob).catch(() => undefined);
     return () => {
       active = false;
     };
   }, [defaultStorage]);
 
+  // いまの扱いを確かめる（たずねる画面は出ない）
+  useEffect(() => {
+    let active = true;
+    void persistence.check().then((result) => {
+      if (active) {
+        setPersistStatus((prev) => ({ ...prev, state: result }));
+      }
+    });
+    return () => {
+      active = false;
+    };
+  }, [persistence]);
+
+  // ほかのタブから戻ってきたら、端末の最新を読み直す（先に気づけば、上書きの食い違い自体が起きにくい）
+  useEffect(() => {
+    const refreshJob = async (): Promise<void> => {
+      if (knownStoredRef.current === undefined) {
+        return;
+      }
+      const latest = await readStoredPatientState(defaultStorage, nowRef.current());
+      if (!latest.ok) {
+        return;
+      }
+      const latestFingerprint = fingerprintPatientState(latest.value);
+      if (latestFingerprint === knownStoredRef.current) {
+        return;
+      }
+      knownStoredRef.current = latestFingerprint;
+      baseGenerationRef.current += 1;
+      setState(latest.value ?? createEmptyPatientState(nowRef.current()));
+      setStaleNotice("別のタブ（または別のウィンドウ）で更新された記録を読み込みました。");
+    };
+    const onReturn = (): void => {
+      if (document.visibilityState === "hidden") {
+        return;
+      }
+      saveChainRef.current = saveChainRef.current.then(refreshJob).catch(() => undefined);
+    };
+    document.addEventListener("visibilitychange", onReturn);
+    window.addEventListener("focus", onReturn);
+    return () => {
+      document.removeEventListener("visibilitychange", onReturn);
+      window.removeEventListener("focus", onReturn);
+    };
+  }, [defaultStorage]);
+
+  const enqueueStorageJob = (job: () => Promise<void>): void => {
+    saveChainRef.current = saveChainRef.current.then(job).catch(() => undefined);
+  };
+
+  // 消さないよう頼む。押した操作の中から呼ぶ（Firefox は、許可をたずねる画面を出すことがある）。
+  const requestPersistence = (): void => {
+    persistAskedRef.current = true;
+    setPersistStatus((prev) => ({ ...prev, asking: true }));
+    void persistence.request().then((result) => {
+      setPersistStatus({ state: result, asked: true, asking: false });
+    });
+  };
+
   const commitState = (next: PatientStateSnapshot): void => {
     const stamped: PatientStateSnapshot = { ...next, lastVisitAt: nowRef.current() };
+    const generation = baseGenerationRef.current;
+    // 記録を新しく残したとき（この起動中に一度だけ）、消さないようブラウザに頼む（A-8）。
+    // 公式の勧め（web.dev）どおり、大事なものを残した操作の中で頼み、ページを開いただけでは頼まない。断られたら、この起動中は自動では頼み直さない。
+    if (!persistAskedRef.current && persistStatus.state === "not_persisted" && totalRecords(stamped) > totalRecords(state)) {
+      requestPersistence();
+    }
     setState(stamped);
-    void savePatientState(defaultStorage, stamped).then((res) => {
+    enqueueStorageJob(async () => {
+      if (generation !== baseGenerationRef.current) {
+        // 画面を端末の最新に入れ替える前の記録から作った保存なので、書かない
+        return;
+      }
+      // 保存の直前に読み直す。別のタブが先に書いていたら、上書きせずに最新を読み込み、そう伝える
+      const latest = await readStoredPatientState(defaultStorage, nowRef.current());
+      if (latest.ok && knownStoredRef.current !== undefined) {
+        const latestFingerprint = fingerprintPatientState(latest.value);
+        if (latestFingerprint !== knownStoredRef.current) {
+          knownStoredRef.current = latestFingerprint;
+          baseGenerationRef.current += 1;
+          setState(latest.value ?? createEmptyPatientState(nowRef.current()));
+          setStaleNotice(
+            "別のタブ（または別のウィンドウ）で記録が更新されていました。上書きせずに、最新の記録を読み込みました。いまの操作は保存していないので、もう一度お願いします。",
+          );
+          return;
+        }
+      }
+      const res = await savePatientState(defaultStorage, stamped);
       if (!res.ok) {
         setStorageWarning(
           res.error === "quota_exceeded"
             ? "端末の保存容量がいっぱいのため保存できませんでした。不要な記録を整理するか書き出してください。"
             : "この環境では端末内へ保存できませんでした。必要な一文は紙やメモへ控えてください。",
         );
-      } else {
-        setStorageWarning("");
+        return;
       }
+      knownStoredRef.current = fingerprintPatientState(stamped);
+      setStorageWarning("");
+      setStaleNotice("");
     });
   };
 
-  const handleClearAllLocal = async (): Promise<void> => {
-    const res = await clearPatientState(defaultStorage);
-    const fresh = createEmptyPatientState(nowRef.current());
-    setState(fresh);
-    if (!res.ok) {
-      setStorageWarning("端末保存領域の初期化に失敗しました。ブラウザの設定からサイトデータ削除もお試しください。");
-    }
+  // 「端末の記録をすべて消す」：記録に加えて、この端末の中の同期用暗号化コピーも消し、開いた同期と一度だけのキーを閉じる（A-3）。
+  // 消せたものだけを返し、画面はそれだけを書く。保存の列に並べ、消す前の記録から作った保存が後から書き戻さないようにする。
+  const handleClearAllLocal = (): Promise<ClearAllOutcome> => {
+    setShelfMemory(EMPTY_SHELF_SESSION_MEMORY);
+    baseGenerationRef.current += 1;
+    return new Promise<ClearAllOutcome>((resolve) => {
+      enqueueStorageJob(async () => {
+        try {
+          const cleared = await clearPatientState(defaultStorage);
+          const vaults = await syncTransport.clearLocalVaults();
+          if (cleared.ok) {
+            knownStoredRef.current = fingerprintPatientState(undefined);
+            setState(createEmptyPatientState(nowRef.current()));
+            setStaleNotice("");
+          }
+          resolve({ recordsCleared: cleared.ok, syncCopiesRemoved: vaults.ok ? vaults.value : undefined });
+        } catch {
+          resolve({ recordsCleared: false, syncCopiesRemoved: undefined });
+        }
+      });
+    });
   };
 
   const scrollToTop = (): void => {
@@ -218,6 +357,21 @@ export function PatientWorkspace({
         <p className="patient-error" role="alert">
           {storageWarning}
         </p>
+      ) : null}
+
+      {staleNotice !== "" ? (
+        <div className="patient-status patient-status--notice stale-notice" role="status">
+          <span>{staleNotice}</span>
+          <button
+            type="button"
+            className="patient-btn"
+            onClick={() => {
+              setStaleNotice("");
+            }}
+          >
+            わかりました
+          </button>
+        </div>
       ) : null}
 
       {showWelcomeBack ? (
@@ -301,6 +455,10 @@ export function PatientWorkspace({
           {...(notificationPlatform === undefined ? {} : { notificationPlatform })}
           onStateChange={commitState}
           onClearAllLocal={handleClearAllLocal}
+          sessionMemory={shelfMemory}
+          onSessionMemoryChange={setShelfMemory}
+          persistStatus={persistStatus}
+          onRequestPersist={requestPersistence}
         />
       ) : null}
 

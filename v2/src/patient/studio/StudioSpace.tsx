@@ -117,6 +117,7 @@ export function StudioSpace({
         onSetClinicLine={(line, contextNote) => {
           onStateChange(saveClinicLine(state, line, contextNote));
         }}
+        currentClinicLine={state.clinicLine?.text}
         onRecordTriedMix={(moduleId, conditionId) => {
           onStateChange(recordTriedMix(state, moduleId, conditionId));
         }}

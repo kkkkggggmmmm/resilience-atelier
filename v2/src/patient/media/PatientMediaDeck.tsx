@@ -12,7 +12,7 @@ import type { FetchLike } from "../../adapters/conferenceTransport.ts";
 import { detectReducedMotion, planPlayback } from "../../adapters/mediaAdapter.ts";
 import type { SharedModule } from "../../shared/ontology.ts";
 import { IconCheck, IconVolume, IconVolumeOff } from "../../shell/icons.tsx";
-import { requestControlledRephrase, type ControlledRephraseOutcome } from "../ai/crisisGuard.ts";
+import { detectCrisisSignals, requestControlledRephrase, type ControlledRephraseOutcome } from "../ai/crisisGuard.ts";
 import type { ModuleMediaProfile, SafetyLockedCopy } from "../model/types.ts";
 import { getPatientAnimation, PATIENT_FORBIDDEN_DICTIONARY, PATIENT_SCENARIOS } from "../patientData.ts";
 import { PatientDiagramCard } from "./PatientDiagramCard.tsx";
@@ -83,6 +83,8 @@ export function PatientMediaDeck({
   const [rephraseOutcome, setRephraseOutcome] = useState<ControlledRephraseOutcome | undefined>(undefined);
   const [loadingRephrase, setLoadingRephrase] = useState(false);
   const [savedLocalChip, setSavedLocalChip] = useState<string | undefined>(undefined);
+  // 危機語を含む一文をそのまま保存したときに、支援先を添えるための印（保存は止めない・本人の言葉を消さない）
+  const [savedCrisisSentence, setSavedCrisisSentence] = useState(false);
 
   const pacerRef = useRef<AudioPacerController | undefined>(undefined);
 
@@ -154,7 +156,7 @@ export function PatientMediaDeck({
       ) : null}
 
       {profile.matchedSlots.includes("curated_video") && profile.curatedScene !== undefined ? (
-        <section className="media-card" aria-label="監修済み短編場面（字幕・静止画代替付き）">
+        <section className="media-card" aria-label="短編場面（字幕と 3 コマの静止画つき）">
           <div className="patient-card__head">
             <span className="patient-chip">場面の間・テンポ（{profile.curatedScene.durationSeconds} 秒）</span>
             <span className="patient-chip">自動再生なし・字幕常時表示</span>
@@ -363,6 +365,8 @@ export function PatientMediaDeck({
                     onClick={() => {
                       setSentence(preset.sentence);
                       setRephraseOutcome(undefined);
+                      setSavedCrisisSentence(false);
+                      setSavedLocalChip(undefined);
                     }}
                   >
                     {preset.styleLabel}
@@ -382,6 +386,9 @@ export function PatientMediaDeck({
               onChange={(event) => {
                 setSentence(event.target.value);
                 setRephraseOutcome(undefined);
+                // 「保存済み」は前の文のこと。書き換えたら、また保存できる表示に戻す
+                setSavedCrisisSentence(false);
+                setSavedLocalChip(undefined);
               }}
             />
           </div>
@@ -427,6 +434,7 @@ export function PatientMediaDeck({
               onClick={() => {
                 if (sentence.trim() !== "") {
                   onSaveOneLinerToPocket(module.patientCopy.whenUseful, sentence.trim(), module.id);
+                  setSavedCrisisSentence(detectCrisisSignals(sentence).triggered);
                   setSavedLocalChip("direct");
                   window.setTimeout(() => {
                     setSavedLocalChip(undefined);
@@ -443,6 +451,18 @@ export function PatientMediaDeck({
             <div className="crisis-stop-card" role="alert">
               <h5>{safetyCopy.crisisStoppedHeading}</h5>
               <p>{safetyCopy.crisisStoppedBody}</p>
+              <button type="button" className="patient-btn patient-btn--urgent" onClick={onOpenSupport}>
+                支援先を開く（119・110・相談窓口）
+              </button>
+            </div>
+          ) : null}
+
+          {savedCrisisSentence ? (
+            <div className="crisis-stop-card" role="status">
+              <h5>ポケットへ保存しました</h5>
+              <p>
+                つらい気持ちや身の安全に関わる言葉が入っています。ひとりで抱えず、支援先や 119・110、信頼できる人へつながってください。
+              </p>
               <button type="button" className="patient-btn patient-btn--urgent" onClick={onOpenSupport}>
                 支援先を開く（119・110・相談窓口）
               </button>
@@ -466,7 +486,7 @@ export function PatientMediaDeck({
               <p className="patient-note">
                 {rephraseOutcome.status === "live_ok"
                   ? "安全検証ゲートを通過した言い換え案です。"
-                  : "外部 AI 未接続（既定オフライン）のため、監修済みの定型言い換え候補を表示しています。"}
+                  : "AI にはつないでいないため、あらかじめ用意した言い換えの例を出しています（医学レビュー前の草案です）。"}
               </p>
               <ul className="rephrase-list">
                 {rephraseOutcome.candidates.map((cand) => (
@@ -486,6 +506,12 @@ export function PatientMediaDeck({
                   </li>
                 ))}
               </ul>
+              <div className="rephrase-support">
+                <p>つらさが強いときや、身の安全が心配なときは、言い換えより先に支援先へ。</p>
+                <button type="button" className="patient-btn patient-btn--urgent-outline" onClick={onOpenSupport}>
+                  支援先を開く
+                </button>
+              </div>
             </div>
           ) : null}
         </section>

@@ -11,6 +11,7 @@ import type { FetchLike } from "../../adapters/conferenceTransport.ts";
 import { requestPrint } from "../../adapters/externalLinkAdapter.ts";
 import { PATIENT_SHELF_LABELS, type SharedModule } from "../../shared/ontology.ts";
 import { IconArrowLeft, IconCheck } from "../../shell/icons.tsx";
+import { ConfirmCard } from "../ConfirmCard.tsx";
 import { PatientMediaDeck } from "../media/PatientMediaDeck.tsx";
 import { ConditionMixPanel } from "../mix/ConditionMixPanel.tsx";
 import type { SafetyLockedCopy, ToneVariantCopy } from "../model/types.ts";
@@ -24,6 +25,8 @@ export interface ModuleDetailViewProps {
   readonly onToggleSound: (enabled: boolean) => void;
   readonly onSaveToPocket: (ifCondition: string, thenAction: string, settingTag: string | undefined, sourceModuleId: string) => void;
   readonly onSetClinicLine: (line: string, contextNote: string) => void;
+  /** いま控えている「診察で見せる一行」（ないときは undefined）。別の一文で置き換える前に確かめる（A-6）。 */
+  readonly currentClinicLine: string | undefined;
   readonly onRecordTriedMix: (moduleId: string, conditionId: string) => void;
   readonly onBack: () => void;
   readonly onDismissModule?: () => void;
@@ -41,6 +44,7 @@ export function ModuleDetailView({
   onToggleSound,
   onSaveToPocket,
   onSetClinicLine,
+  currentClinicLine,
   onRecordTriedMix,
   onBack,
   onDismissModule,
@@ -66,6 +70,14 @@ export function ModuleDetailView({
     setSavedKeys((prev) => new Set(prev).add(key));
   };
 
+  // 前に控えた一行を、黙って置き換えない。違う一行があるときは、いまの一行を見せて確かめる（A-6）
+  const [pendingClinicLine, setPendingClinicLine] = useState<string | undefined>(undefined);
+  const setClinicLine = (line: string): void => {
+    onSetClinicLine(line, module.patientCopy.headline);
+    setPendingClinicLine(undefined);
+    setStatusMessage("「診察で見せる一行」へセットしました。今すぐポケットから大きく表示できます。");
+  };
+
   // TIER_3 専用ビュー（相談準備・治療理解・緊急支援のみ）
   if (module.riskTier === "TIER_3_CONSULT_SAFETY_ONLY") {
     return (
@@ -89,7 +101,8 @@ export function ModuleDetailView({
 
         <section className="tier3-emergency-box" aria-label={safetyCopy.tier3EmergencyHeading}>
           <h3>{safetyCopy.tier3EmergencyHeading}</h3>
-          <p>{module.patientCopy.whenNotToUse}</p>
+          {/* 枠の 1 行目は、どのページでも「危ないときにすること」（ページの目的の説明は枠の外） */}
+          <p>{safetyCopy.tier3EmergencyAction}</p>
           <button type="button" className="patient-btn patient-btn--urgent" onClick={onOpenSupport}>
             支援先を開く（119・110・相談窓口）
           </button>
@@ -101,26 +114,53 @@ export function ModuleDetailView({
             <strong>相談を考える目安：</strong>
             {module.patientCopy.whenUseful}
           </p>
+          <p>
+            <strong>このページの使い方：</strong>
+            {module.patientCopy.whenNotToUse}
+          </p>
 
           <h4>診察や相談でそのまま使える一文</h4>
           <ul className="oneliner-list">
             {module.patientCopy.oneLiners.map((line) => {
-              const done = savedKeys.has(line);
+              const done = currentClinicLine === line;
               return (
                 <li key={line} className="oneliner-row">
                   <p className="oneliner-row__text">「{line}」</p>
                   <button
                     type="button"
                     className="patient-btn patient-btn--primary"
+                    disabled={pendingClinicLine !== undefined}
                     onClick={() => {
-                      onSetClinicLine(line, module.patientCopy.headline);
-                      markSaved(line);
-                      setStatusMessage("「診察で見せる一行」へセットしました。今すぐポケットから大きく表示できます。");
+                      if (currentClinicLine !== undefined && currentClinicLine !== line) {
+                        setStatusMessage("");
+                        setPendingClinicLine(line);
+                        return;
+                      }
+                      setClinicLine(line);
                     }}
                   >
                     {done ? <IconCheck /> : null}
                     {done ? "診察で見せる一行へセット済み" : "診察で見せる一行へセット"}
                   </button>
+                  {pendingClinicLine === line && currentClinicLine !== undefined ? (
+                    <ConfirmCard
+                      title="診察で見せる一行を、この一文に置き換えますか"
+                      confirmLabel="置き換える"
+                      cancelLabel="やめる（いまの一行を残す）"
+                      onConfirm={() => {
+                        setClinicLine(line);
+                      }}
+                      onCancel={() => {
+                        setPendingClinicLine(undefined);
+                        setStatusMessage("置き換えをやめました。いまの一行はそのままです。");
+                      }}
+                    >
+                      <p className="patient-note">いま控えている一行：「{currentClinicLine}」</p>
+                      <p className="patient-note">
+                        置き換えると、いまの一行は戻せません。両方を残したいときは、いまの一行を紙やメモに写してから置き換えてください。
+                      </p>
+                    </ConfirmCard>
+                  ) : null}
                 </li>
               );
             })}

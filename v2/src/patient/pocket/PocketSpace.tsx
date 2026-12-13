@@ -7,6 +7,7 @@
  */
 import { useEffect, useId, useRef, useState } from "react";
 import { PERSONAL_RESOURCE_KINDS, type PersonalResourceKind } from "../../shared/ontology.ts";
+import { copyTextToClipboard } from "../../shell/clipboard.ts";
 import { IconCheck, IconCopy, IconExpand } from "../../shell/icons.tsx";
 import {
   RECOMMENDED_POCKET_PIN_LIMIT,
@@ -19,10 +20,12 @@ import {
   addPersonalResource,
   clearClinicLine,
   removePersonalResource,
-  removePocketItem,
+  removePocketItemWithUndo,
+  restorePocketItem,
   saveClinicLine,
   togglePocketPin,
   upsertPocketItem,
+  type DeletedPocketItem,
 } from "../store/patientStore.ts";
 import { ClinicLineCard } from "./ClinicLineCard.tsx";
 
@@ -70,7 +73,8 @@ export function PocketSpace({
   const [editIf, setEditIf] = useState("");
   const [editThen, setEditThen] = useState("");
   const [editTag, setEditTag] = useState("");
-  const [deletedSnapshot, setDeletedSnapshot] = useState<PatientStateSnapshot | undefined>(undefined);
+  // 取り消しは、消した 1 件だけを元の位置へ戻す（ほかの変更は巻き戻さない・A-6）
+  const [deletedItem, setDeletedItem] = useState<DeletedPocketItem | undefined>(undefined);
   const undoTimerRef = useRef<number | undefined>(undefined);
 
   useEffect(() => {
@@ -99,36 +103,30 @@ export function PocketSpace({
   const pinnedItems = state.pocketItems.filter((item) => item.pinnedInPocket);
 
   const handleCopyText = (id: string, text: string): void => {
-    try {
-      void navigator.clipboard.writeText(text).then(
-        () => {
-          setCopiedId(id);
-          window.setTimeout(() => {
-            setCopiedId((cur) => (cur === id ? undefined : cur));
-          }, 2200);
-        },
-        () => {
-          setFeedback("この環境では自動コピーできませんでした。画面の文章をそのままお使いください。");
-        },
-      );
-    } catch {
+    // 「コピー済み」は、本当に写せたときだけ出す（B-9）
+    void copyTextToClipboard(text).then((copied) => {
+      if (!copied) {
+        setCopiedId(undefined);
+        setFeedback("コピーできませんでした。画面の文章をそのままお使いください。");
+        return;
+      }
       setCopiedId(id);
       window.setTimeout(() => {
         setCopiedId((cur) => (cur === id ? undefined : cur));
       }, 2200);
-    }
+    });
   };
 
   const handleRemoveWithUndo = (item: IfThenPocketItem): void => {
-    const previousState = state;
-    onStateChange(removePocketItem(state, item.id));
-    setDeletedSnapshot(previousState);
+    const removed = removePocketItemWithUndo(state, item.id);
+    onStateChange(removed.next);
+    setDeletedItem(removed.deleted);
     setFeedback("ポケットから 1 文を消しました。");
     if (undoTimerRef.current !== undefined) {
       window.clearTimeout(undoTimerRef.current);
     }
     undoTimerRef.current = window.setTimeout(() => {
-      setDeletedSnapshot(undefined);
+      setDeletedItem(undefined);
     }, 5500);
   };
 
@@ -148,13 +146,13 @@ export function PocketSpace({
       {feedback !== "" ? (
         <div className="patient-status patient-status--notice pocket-toast" role="status">
           <span>{feedback}</span>
-          {deletedSnapshot !== undefined ? (
+          {deletedItem !== undefined ? (
             <button
               type="button"
               className="patient-btn pocket-toast__undo"
               onClick={() => {
-                onStateChange(deletedSnapshot);
-                setDeletedSnapshot(undefined);
+                onStateChange(restorePocketItem(state, deletedItem));
+                setDeletedItem(undefined);
                 setFeedback("消した一文を元に戻しました。");
               }}
             >
