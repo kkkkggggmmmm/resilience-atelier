@@ -2,6 +2,8 @@
  * 基準軸カード（症候・経過・鑑別・安全）。
  * spec/SPEC-clinician-formulation-os.md 第 2.1 節（Clinical Priority Rule）:
  * 基準軸は常に第 1〜5 層の学際的解釈に優先する。狭い画面では先頭に置き、広い画面では左列に固定する。
+ * - 見出しは症例名（h1）のすぐ下の段（h2）。学習の段階の見出し（h2）と同じ段に並ぶ。
+ * - 鑑別は「可能性」なので、事実に特徴が書かれていても「観察事実」とは呼ばず「事実から挙がる」と示す。
  */
 import { useId } from "react";
 import { externalLinkProps } from "../../adapters/externalLinkAdapter.ts";
@@ -16,19 +18,31 @@ export interface BaselineCardProps {
   readonly onInspectFact?: (factId: string) => void;
 }
 
-const GROUPS: readonly { readonly key: "symptoms" | "course" | "differentials" | "safety"; readonly label: string }[] = [
-  { key: "symptoms", label: "症候・精神病理" },
-  { key: "course", label: "縦断経過・病相" },
-  { key: "differentials", label: "医学的鑑別" },
-  { key: "safety", label: "安全確保" },
+interface BaselineGroup {
+  readonly key: "symptoms" | "course" | "differentials" | "safety";
+  readonly label: string;
+  /** status が observed（症例の事実に書かれている）の項目に付ける札の言葉 */
+  readonly observedLabel: string;
+}
+
+export const BASELINE_GROUPS: readonly BaselineGroup[] = [
+  { key: "symptoms", label: "症候・精神病理", observedLabel: "観察事実" },
+  { key: "course", label: "縦断経過・病相", observedLabel: "観察事実" },
+  { key: "differentials", label: "医学的鑑別", observedLabel: "事実から挙がる" },
+  { key: "safety", label: "安全確保", observedLabel: "観察事実" },
 ];
+
+/** status が to_confirm（まだ確かめていない）の項目に付ける札の言葉 */
+export const TO_CONFIRM_LABEL = "次に確認";
 
 function BaselineGroupList({
   items,
+  observedLabel,
   factMap,
   onInspectFact,
 }: {
   readonly items: readonly BaselineItem[];
+  readonly observedLabel: string;
   readonly factMap: ReadonlyMap<string, CaseFact>;
   readonly onInspectFact?: (factId: string) => void;
 }) {
@@ -37,7 +51,7 @@ function BaselineGroupList({
       {items.map((entry) => (
         <li key={entry.item} className="baseline-item">
           <span className={`status-pill status-pill--${entry.status}`}>
-            {entry.status === "observed" ? "観察事実" : "次に確認"}
+            {entry.status === "observed" ? observedLabel : TO_CONFIRM_LABEL}
           </span>
           <span className="baseline-item__text">
             {entry.item}
@@ -74,15 +88,16 @@ export function BaselineCard({ baseline, facts, safetyFirst, onInspectFact }: Ba
           <span className="baseline-label">基準軸（最優先）</span>
           {safetyFirst ? <span className="safety-first-badge">安全・基準軸最優先</span> : null}
         </div>
-        <h3 id={titleId}>基準軸：症候・経過・鑑別・安全</h3>
+        <h2 id={titleId}>基準軸：症候・経過・鑑別・安全</h2>
       </div>
       <div className="baseline-card__body">
         <p className="baseline-card__priority">{baseline.priorityNote}</p>
-        {GROUPS.map((group) => (
+        {BASELINE_GROUPS.map((group) => (
           <div className="baseline-group" key={group.key}>
-            <h4>{group.label}</h4>
+            <h3>{group.label}</h3>
             <BaselineGroupList
               items={baseline[group.key]}
+              observedLabel={group.observedLabel}
               factMap={factMap}
               {...(onInspectFact === undefined ? {} : { onInspectFact })}
             />

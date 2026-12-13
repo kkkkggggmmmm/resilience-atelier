@@ -2,7 +2,7 @@
  * 多視点カンファレンスのクライアント（spec/SPEC-clinician-formulation-os.md 第 4.2 節）。
  * - 外部送信は buildExternalPayload({ kind: "clinician_conference", caseId, topic }) のみ。
  * - 接続先がない・時間切れ（8 秒）・通信断・回数制限・出力検証ゲート不通過のときは、
- *   理由を添えて固定ディベート（医学レビュー未実施）へ無摩擦で切り替える。
+ *   理由を添えて固定ディベートへ無摩擦で切り替える。
  */
 import { postConferenceRequest, type FetchLike, type TransportFailure } from "../../adapters/conferenceTransport.ts";
 import { buildExternalPayload } from "../../shared/externalPayload.ts";
@@ -35,15 +35,15 @@ export interface ConferenceClientOptions {
 }
 
 const FALLBACK_NOTICES: Readonly<Record<FallbackReason, string>> = {
-  no_endpoint: "AI 中継サーバーは未接続のため、固定ディベート（医学レビュー未実施）を表示しています。",
-  invalid_payload: "送信形式の検査に通らなかったため、固定ディベート（医学レビュー未実施）を表示しています。",
-  invalid_endpoint: "中継サーバーの接続先が安全でないため、固定ディベート（医学レビュー未実施）を表示しています。",
-  timeout: "応答が 8 秒を超えたため、固定ディベート（医学レビュー未実施）へ切り替えました。",
-  network_error: "通信できない状態のため、固定ディベート（医学レビュー未実施）を表示しています。",
-  rate_limited: "AI 利用の上限に達したため、固定ディベート（医学レビュー未実施）へ切り替えました。",
-  http_error: "中継サーバーで一時的な障害が起きたため、固定ディベート（医学レビュー未実施）へ切り替えました。",
-  invalid_json: "応答の形式が読み取れなかったため、固定ディベート（医学レビュー未実施）へ切り替えました。",
-  gate_rejected: "出力検証ゲート（事実 ID・数値・臨床ガード）を通過しなかったため、AI 出力を破棄し固定ディベート（医学レビュー未実施）へ切り替えました。",
+  no_endpoint: "AI 中継サーバーは未接続のため、固定ディベートを表示しています。",
+  invalid_payload: "送信形式の検査に通らなかったため、固定ディベートを表示しています。",
+  invalid_endpoint: "中継サーバーの接続先が安全でないため、固定ディベートを表示しています。",
+  timeout: "応答が 8 秒を超えたため、固定ディベートへ切り替えました。",
+  network_error: "通信できない状態のため、固定ディベートを表示しています。",
+  rate_limited: "AI 利用の上限に達したため、固定ディベートへ切り替えました。",
+  http_error: "中継サーバーで一時的な障害が起きたため、固定ディベートへ切り替えました。",
+  invalid_json: "応答の形式が読み取れなかったため、固定ディベートへ切り替えました。",
+  gate_rejected: "出力検証ゲート（事実 ID・数値・臨床ガード）を通過しなかったため、AI 出力を破棄し固定ディベートへ切り替えました。",
 };
 
 const fallback = (

@@ -1,12 +1,13 @@
 /**
  * 医療者・支援者向けのメインワークスペース（V1 全 10 症例カタログ ↔ 個別症例の学習フロー）。
- * - すべて完全合成症例で、医学レビュー・読者観察が未実施であることを各症例に明示する。
+ * - すべて完全合成症例で、医学レビュー・読者観察の状態を各症例に明示する（札と件数は reviewStatus のデータから出す）。
  * - デスクトップ 2 列カタログ＋主要層フィルタ＋キーワード絞り込み＋ハッシュ履歴ルーティングに対応。
  */
 import { useEffect, useId, useRef, useState, type ReactNode, type Ref } from "react";
 import type { FetchLike } from "../../adapters/conferenceTransport.ts";
 import { V1_CASES, V1A_CASES, V1B_CASES } from "../clinicianData.ts";
 import { LAYER_LABELS, LENS_LAYERS, type LensLayer } from "../model/caseTypes.ts";
+import { medicalReviewLabel, reviewSummaryText } from "../model/reviewLabel.ts";
 import type { SyntheticCaseId } from "../model/types.ts";
 import { CaseStudyView, type StudyStep } from "./CaseStudyView.tsx";
 
@@ -21,9 +22,13 @@ export interface ClinicianWorkspaceProps {
   readonly conferenceEndpoint?: string | undefined;
   readonly conferenceFetchImpl?: FetchLike;
   readonly footer?: ReactNode;
+  /** 1 文字キーの近道の入／切（外枠が覚えて渡す）。省略時は症例画面の中だけで切り替える。 */
+  readonly keyShortcutsEnabled?: boolean;
+  readonly onKeyShortcutsChange?: (enabled: boolean) => void;
 }
 
 const SAFETY_FIRST_COUNT = V1_CASES.filter((item) => item.safetyFirst).length;
+const REVIEW_SUMMARY = reviewSummaryText(V1_CASES.map((item) => item.reviewStatus));
 
 const FILTER_OPTIONS: readonly { readonly id: CaseFilter; readonly label: string }[] = [
   { id: "all", label: `すべて（${String(V1_CASES.length)}）` },
@@ -48,6 +53,8 @@ export function ClinicianWorkspace({
   conferenceEndpoint,
   conferenceFetchImpl,
   footer,
+  keyShortcutsEnabled,
+  onKeyShortcutsChange,
 }: ClinicianWorkspaceProps) {
   const titleId = useId();
   const catalogId = useId();
@@ -58,6 +65,8 @@ export function ClinicianWorkspace({
   const [layerFilter, setLayerFilter] = useState<LensLayer | "all">("all");
   const [keyword, setKeyword] = useState("");
   const searchInputRef = useRef<HTMLInputElement>(null);
+  // 外枠から入／切を受け取らないとき（部品だけで使うとき）は、症例を移っても設定が残るようにここで持つ
+  const [localShortcuts, setLocalShortcuts] = useState(true);
   const localHeadingRef = useRef<HTMLHeadingElement>(null);
   const focusReturnPending = useRef(false);
 
@@ -124,6 +133,8 @@ export function ClinicianWorkspace({
         onBackToList={closeCase}
         conferenceEndpoint={conferenceEndpoint}
         {...(conferenceFetchImpl === undefined ? {} : { conferenceFetchImpl })}
+        keyShortcutsEnabled={keyShortcutsEnabled ?? localShortcuts}
+        onKeyShortcutsChange={onKeyShortcutsChange ?? setLocalShortcuts}
       />
     );
   }
@@ -169,9 +180,7 @@ export function ClinicianWorkspace({
       <section aria-labelledby={catalogId} className="catalog-section">
         <div className="section-head">
           <h2 id={catalogId}>V1 代表 10 症例（学習可能）</h2>
-          <p className="catalog-note">
-            全 10 症例とも独立精神科専門医による医学レビューおよび読者観察は未実施（NOT_RUN）です。
-          </p>
+          <p className="catalog-note">{REVIEW_SUMMARY}</p>
         </div>
 
         <div className="case-filter-bar" role="group" aria-label="症例の絞り込み">
@@ -288,7 +297,7 @@ export function ClinicianWorkspace({
                     <span className="case-batch-badge">{item.batch}</span>
                     <span className="case-level-badge">{item.clinicalLevel}</span>
                     {item.safetyFirst ? <span className="safety-first-badge">安全・基準軸最優先</span> : null}
-                    <span className="review-chip">医学レビュー未実施</span>
+                    <span className="review-chip">{medicalReviewLabel(item.reviewStatus)}</span>
                   </span>
                   <span className="case-card__title">{item.workingTitle}</span>
                   <span className="case-card__focus">基準軸の核心：{item.baselineFocus}</span>

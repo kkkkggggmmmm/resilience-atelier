@@ -6,7 +6,11 @@
  *   4. 多視点カンファレンス（論点選択＋固定ディベート／検証ゲート付き AI）
  *   5. 構造化介入マップ（4 列＋モジュール詳細参照＋印刷）
  * - Step 間の往復でも選択層・2 層比較・カンファレンス論点と応答を保持し、
- *   全段から「事実一覧照合（F01〜F14）」（ショートカット F）と 1〜5／[／] のキーボード移動に対応。
+ *   2〜5 段から「事実一覧照合（F01〜F14）」（ショートカット F）と、1〜5／[／] のキーボード移動に対応。
+ * - 1 文字キーの近道は「1 文字キーの近道を使う」で切れる（WCAG 2.1.4）。切っているときは案内も出さない。
+ *   設定の保存は外枠（shell）が受け持ち、ここでは入／切だけを受け取る（医療者版はブラウザの保存領域に触れない）。
+ * - ブリーフ（1 段）は事実の一覧そのものなので、照合欄も F も使わない（案内も出さない）。
+ * - 見出し：症例名 h1 → 事実照合・基準軸・段階の見出しは h2。
  */
 import { useEffect, useId, useRef, useState, type ReactNode, type Ref } from "react";
 import type { FetchLike } from "../../adapters/conferenceTransport.ts";
@@ -19,6 +23,7 @@ import {
   type LensLayer,
   type SyntheticCase,
 } from "../model/caseTypes.ts";
+import { medicalReviewLabel } from "../model/reviewLabel.ts";
 import { BaselineCard } from "./BaselineCard.tsx";
 import { ConferencePanel } from "./ConferencePanel.tsx";
 import { InterventionMapView } from "./InterventionMapView.tsx";
@@ -45,6 +50,9 @@ export interface CaseStudyViewProps {
   readonly onBackToList: () => void;
   readonly conferenceEndpoint?: string | undefined;
   readonly conferenceFetchImpl?: FetchLike;
+  /** 1 文字キーの近道（1〜5・F・[ ]）を使うか。省略時は使う（この画面の中だけで切り替える）。 */
+  readonly keyShortcutsEnabled?: boolean;
+  readonly onKeyShortcutsChange?: (enabled: boolean) => void;
 }
 
 export function CaseStudyView({
@@ -56,8 +64,19 @@ export function CaseStudyView({
   onBackToList,
   conferenceEndpoint,
   conferenceFetchImpl,
+  keyShortcutsEnabled,
+  onKeyShortcutsChange,
 }: CaseStudyViewProps) {
   const titleId = useId();
+  const [localShortcuts, setLocalShortcuts] = useState(true);
+  const shortcutsOn = keyShortcutsEnabled ?? localShortcuts;
+  const setShortcutsOn = (next: boolean): void => {
+    if (onKeyShortcutsChange === undefined) {
+      setLocalShortcuts(next);
+    } else {
+      onKeyShortcutsChange(next);
+    }
+  };
   const [step, setStep] = useState<StudyStep>(initialStep);
   const [selectedRuleOutIds, setSelectedRuleOutIds] = useState<readonly string[]>([]);
   const [selectedLayers, setSelectedLayers] = useState<readonly LensLayer[]>([]);
@@ -98,8 +117,11 @@ export function CaseStudyView({
     onStepChange?.(next);
   };
 
-  // 医療者向けキーボードショートカット（1〜5 でステップ移動、f で事実照合、[ / ] で前後移動）
+  // 医療者向けキーボードショートカット（1〜5 でステップ移動、f で事実照合、[ / ] で前後移動）。切っているときは何もしない
   useEffect(() => {
+    if (!shortcutsOn) {
+      return undefined;
+    }
     const onKeyDown = (event: KeyboardEvent): void => {
       if (event.metaKey || event.ctrlKey || event.altKey) {
         return;
@@ -115,7 +137,8 @@ export function CaseStudyView({
         if (chosen !== undefined) {
           goStep(chosen.id);
         }
-      } else if (event.key === "f" || event.key === "F") {
+      } else if ((event.key === "f" || event.key === "F") && step !== "brief") {
+        // ブリーフでは照合欄を出さないので、見えないところで開閉の状態だけが変わらないようにする
         setFactDrawerOpen((prev) => !prev);
       } else if (event.key === "[" && idx > 0) {
         const prev = STEPS[idx - 1];
@@ -181,16 +204,28 @@ export function CaseStudyView({
                 setFactDrawerOpen((prev) => !prev);
               }}
             >
-              {factDrawerOpen ? "事実照合を閉じる" : `事実一覧を照合（全 ${String(syntheticCase.facts.length)} 件・F）`}
+              {factDrawerOpen
+                ? "事実照合を閉じる"
+                : `事実一覧を照合（全 ${String(syntheticCase.facts.length)} 件${shortcutsOn ? "・F" : ""}）`}
             </button>
           ) : null}
+          <label className="shortcut-toggle">
+            <input
+              type="checkbox"
+              checked={shortcutsOn}
+              onChange={(event) => {
+                setShortcutsOn(event.target.checked);
+              }}
+            />
+            <span>1 文字キーの近道を使う（1〜5・F・[ ]）</span>
+          </label>
           {themeControl}
         </div>
         <div className="case-study__badges">
           <span className="case-id-badge">{syntheticCase.id}</span>
           <span className="case-level-badge">{syntheticCase.clinicalLevel}</span>
           {syntheticCase.safetyFirst ? <span className="safety-first-badge">安全・基準軸最優先</span> : null}
-          <span className="review-chip">医学レビュー未実施（完全合成症例）</span>
+          <span className="review-chip">{medicalReviewLabel(syntheticCase.reviewStatus)}（完全合成症例）</span>
         </div>
         <h1 id={titleId} ref={headingRef} tabIndex={-1}>
           {syntheticCase.workingTitle}
@@ -201,7 +236,7 @@ export function CaseStudyView({
       {factDrawerOpen && step !== "brief" ? (
         <section className="fact-drawer" aria-label="症例事実のクイック照合">
           <div className="fact-drawer__head">
-            <h3>症例事実クイック照合（F01〜F{String(syntheticCase.facts.length).padStart(2, "0")}）</h3>
+            <h2>症例事実クイック照合（F01〜F{String(syntheticCase.facts.length).padStart(2, "0")}）</h2>
             <button
               type="button"
               className="matrix-action-btn"
@@ -212,7 +247,8 @@ export function CaseStudyView({
               閉じる
             </button>
           </div>
-          <ul className="fact-list fact-list--drawer">
+          {/* 一覧は高さを決めて中だけ動かす。キーボードでも動かせるよう、一覧そのものに Tab で移れるようにする */}
+          <ul className="fact-list fact-list--drawer" tabIndex={0} aria-label="症例事実の一覧（上下の矢印キーで動かせます）">
             {syntheticCase.facts.map((fact) => (
               <li
                 key={fact.id}
@@ -270,7 +306,8 @@ export function CaseStudyView({
           {step === "brief" ? (
             <div className="brief-view">
               <p className="brief-view__note">
-                完全な合成症例です。各事実の ID（F01〜）は、後のレンズやカンファレンスでの根拠引用と対応しています（キーボード 1〜5 で段階移動、F で事実照合）。
+                完全な合成症例です。各事実の ID（F01〜）は、後のレンズやカンファレンスでの根拠引用と対応しています。
+                {shortcutsOn ? "キーボードの 1〜5 で段階を移動できます。" : null}
               </p>
               {FACT_SECTIONS.map((section) => {
                 const sectionFacts = syntheticCase.facts.filter((fact) => fact.section === section);

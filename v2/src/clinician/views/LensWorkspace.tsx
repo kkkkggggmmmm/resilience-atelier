@@ -3,6 +3,9 @@
  * - 冒頭に 5 層俯瞰マトリクス（主要層・証拠水準 L1〜L4・模式図の有無・Step 2 着目層・1 クリック 2 層比較）を配置。
  * - 第 1〜5 層のタブ（WAI-ARIA tablist、矢印キー・Home・End で移動）と 2 層並列比較。
  * - 全 F01〜F14 事実タグをクリック照会可能にし、Step 間の往復でも選択層と比較状態を保持する。
+ * - レンズの図解は 2 種類。animationIds は「この症例に当てはめて読む図」、contrastAnimationIds は
+ *   「この症例には当てはめない例」で、入口の文・ボタン・開いた図の頭の 3 か所でそう示す（B-14）。
+ * - 表示中の層と比較する層には、どちらにも h3 の見出しを置く（レンズカード h4 の親になる）。
  */
 import { useId, useRef, useState, type KeyboardEvent } from "react";
 import { externalLinkProps } from "../../adapters/externalLinkAdapter.ts";
@@ -44,7 +47,12 @@ function LensCardView({
   readonly onInspectFact?: (factId: string) => void;
 }) {
   const [openDiagrams, setOpenDiagrams] = useState<ReadonlySet<string>>(() => new Set());
+  const noteBaseId = useId();
   const evidence = EVIDENCE_LABELS[lens.evidenceLevel];
+  const diagramSlots = [
+    ...(lens.animationIds ?? []).map((id) => ({ id, contrast: false })),
+    ...(lens.contrastAnimationIds ?? []).map((id) => ({ id, contrast: true })),
+  ];
   const layerLabel = LAYER_LABELS[lens.layer];
 
   const toggleDiagram = (id: string): void => {
@@ -148,27 +156,41 @@ function LensCardView({
         </div>
       </dl>
 
-      {lens.animationIds !== undefined && lens.animationIds.length > 0 ? (
+      {diagramSlots.length > 0 ? (
         <div className="lens-diagrams">
-          {lens.animationIds.map((animId) => {
+          {diagramSlots.map(({ id: animId, contrast }) => {
             const def = ANIMATIONS_BY_ID.get(animId);
             if (def === undefined) {
               return null;
             }
             const isOpen = openDiagrams.has(animId);
+            const noteId = `${noteBaseId}-${animId}`;
+            const label = contrast
+              ? isOpen
+                ? `当てはめない例の模式図を閉じる：${def.title}`
+                : `当てはめない例として模式図を開く：${def.title}`
+              : isOpen
+                ? `模式図を閉じる：${def.title}`
+                : `模式図を開く：${def.title}`;
             return (
-              <div className="lens-diagram-slot" key={animId}>
+              <div className={contrast ? "lens-diagram-slot lens-diagram-slot--contrast" : "lens-diagram-slot"} key={animId}>
+                {contrast ? (
+                  <p className="lens-diagram-slot__note" id={noteId}>
+                    この症例には当てはめない例として置いた図です（理由は「4. 決めつけない注意」）。
+                  </p>
+                ) : null}
                 <button
                   type="button"
                   className="diagram-toggle-btn"
                   aria-expanded={isOpen}
+                  {...(contrast ? { "aria-describedby": noteId } : {})}
                   onClick={() => {
                     toggleDiagram(animId);
                   }}
                 >
-                  {isOpen ? `模式図を閉じる：${def.title}` : `模式図を開く：${def.title}`}
+                  {label}
                 </button>
-                {isOpen ? <MechanismDiagram definition={def} /> : null}
+                {isOpen ? <MechanismDiagram definition={def} contrast={contrast} /> : null}
               </div>
             );
           })}
@@ -276,6 +298,7 @@ export function LensWorkspace({
             const isKey = syntheticCase.keyLayers.includes(layer);
             const isReflected = reflection?.selectedLayers.includes(layer) ?? false;
             const hasDiagram = layerLenses.some((item) => (item.animationIds?.length ?? 0) > 0);
+            const hasContrastDiagram = layerLenses.some((item) => (item.contrastAnimationIds?.length ?? 0) > 0);
             const badges = [...new Set(layerLenses.map((item) => EVIDENCE_LABELS[item.evidenceLevel].badge))];
             const isActive = activeLayer === layer;
             const isComparing = compareLayer === layer;
@@ -307,6 +330,7 @@ export function LensWorkspace({
                   {isKey ? <span className="matrix-flag matrix-flag--key">主要層</span> : null}
                   {isReflected ? <span className="matrix-flag matrix-flag--self">着目層</span> : null}
                   {hasDiagram ? <span className="matrix-flag">模式図あり</span> : null}
+                  {!hasDiagram && hasContrastDiagram ? <span className="matrix-flag">当てはめない例の図あり</span> : null}
                 </div>
                 <div className="matrix-cell__actions">
                   <button
@@ -401,6 +425,9 @@ export function LensWorkspace({
           aria-labelledby={`${tabBaseId}-tab-${activeLayer}`}
           className="lens-column"
         >
+          <h3 className="compare-heading">
+            表示中の層：{LAYER_LABELS[activeLayer].short}（{LAYER_LABELS[activeLayer].name}）
+          </h3>
           {activeLenses.map((lens) => (
             <LensCardView
               key={lens.id}

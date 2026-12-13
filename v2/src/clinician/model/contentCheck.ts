@@ -202,9 +202,23 @@ function checkCase(syntheticCase: SyntheticCase, context: CaseContext): ContentI
     if ((lens.evidenceLevel === "L3_WORKING_HYPOTHESIS" || lens.evidenceLevel === "L4_INTERPRETIVE_FRAME") && lens.competingHypothesis === undefined) {
       issues.push(contentIssue("C4_EVIDENCE_LEVEL_RULES", target, `${path}.competingHypothesis`, "L3・L4 のレンズには、競合する代替仮説（competingHypothesis）を併記します。"));
     }
-    (lens.animationIds ?? []).forEach((id, animationIndex) => {
-      if (context.animationIds !== undefined && !context.animationIds.has(id)) {
-        issues.push(contentIssue("C6_REFERENCE_INTEGRITY", target, `${path}.animationIds[${String(animationIndex)}]`, `図解「${id}」は animations.json にありません。`));
+    for (const key of ["animationIds", "contrastAnimationIds"] as const) {
+      (lens[key] ?? []).forEach((id, animationIndex) => {
+        if (context.animationIds !== undefined && !context.animationIds.has(id)) {
+          issues.push(contentIssue("C6_REFERENCE_INTEGRITY", target, `${path}.${key}[${String(animationIndex)}]`, `図解「${id}」は animations.json にありません。`));
+        }
+      });
+    }
+    (lens.contrastAnimationIds ?? []).forEach((id, animationIndex) => {
+      if (lens.animationIds?.includes(id) === true) {
+        issues.push(
+          contentIssue(
+            "C6_REFERENCE_INTEGRITY",
+            target,
+            `${path}.contrastAnimationIds[${String(animationIndex)}]`,
+            `図解「${id}」を、当てはめる図（animationIds）と当てはめない例（contrastAnimationIds）の両方に置いています。どちらか一方にします。`,
+          ),
+        );
       }
     });
   });
@@ -378,7 +392,9 @@ export function checkContent(input: ContentSources, options: ContentCheckOptions
     }
   }
   if (animationFile.value !== undefined && cases.length > 0) {
-    const referenced = new Set(cases.flatMap((known) => known.lenses.flatMap((lens) => lens.animationIds ?? [])));
+    const referenced = new Set(
+      cases.flatMap((known) => known.lenses.flatMap((lens) => [...(lens.animationIds ?? []), ...(lens.contrastAnimationIds ?? [])])),
+    );
     for (const id of ANIMATION_IDS) {
       if (!referenced.has(id)) {
         issues.push(contentIssue("COVERAGE", id, "", `動的図解「${id}」が、どの症例のレンズからも起動されません（文脈起動）。`));
