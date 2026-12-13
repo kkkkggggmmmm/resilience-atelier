@@ -136,9 +136,9 @@ async function main(): Promise<void> {
       };
 
       await checkContrastOnPage("PATIENT_LIGHT");
-      await page.getByRole("button", { name: /夜の表示（藍の闇）/u }).click();
+      await page.getByRole("button", { name: /^藍の闇/u }).click();
       await checkContrastOnPage("PATIENT_DARK");
-      await page.getByRole("button", { name: /昼の表示（藍の紙）/u }).click();
+      await page.getByRole("button", { name: /^藍の紙/u }).click();
 
       // 3. CDP Color Vision Deficiency (Protanopia / Deuteranopia / Tritanopia) audit on Clinician Diagrams & Support
       await page.setViewportSize({ width: 1280, height: 860 });

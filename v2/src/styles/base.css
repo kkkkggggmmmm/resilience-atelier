@@ -429,7 +429,7 @@ h1[tabindex="-1"]:focus {
   padding-right: var(--gutter-end);
   border-bottom: 1px solid var(--rule);
   background: var(--ai-wash);
-  font-size: var(--text-note);
+  font-size: var(--text-body);
   overflow-wrap: anywhere;
 }
 
@@ -446,6 +446,17 @@ h1[tabindex="-1"]:focus {
   background: var(--sheet);
   color: var(--ai);
   font-weight: 700;
+}
+
+/* 見つからなかったアドレスの一言（C-3）。代わりに出している画面の名前も添える */
+.route-notice {
+  margin: 0 0 var(--space-4);
+  padding: var(--space-3);
+  border-left: 4px solid var(--ai);
+  border-radius: var(--radius-control);
+  background: var(--sheet);
+  font-size: var(--text-body);
+  overflow-wrap: anywhere;
 }
 
 /* ---------------------------------------------------------------- 本文の版面 */
@@ -791,7 +802,7 @@ h1[tabindex="-1"]:focus {
 .support-shortcode-note {
   margin: 0;
   color: var(--ink-soft);
-  font-size: var(--text-note);
+  font-size: var(--text-body);
 }
 
 .support-notes {
@@ -853,7 +864,7 @@ h1[tabindex="-1"]:focus {
 
 .my-contacts__privacy {
   color: var(--ink-soft);
-  font-size: var(--text-note);
+  font-size: var(--text-body);
 }
 
 .my-contacts__form-title {
@@ -921,7 +932,7 @@ h1[tabindex="-1"]:focus {
   padding-top: var(--space-5);
   border-top: 1px solid var(--rule);
   color: var(--ink-soft);
-  font-size: var(--text-note);
+  font-size: var(--text-body);
 }
 
 .support-sources h2 {
@@ -1086,7 +1097,7 @@ h1[tabindex="-1"]:focus {
   border-radius: var(--radius-pill);
   background: var(--paper);
   color: var(--ink-soft);
-  font-size: var(--text-note);
+  font-size: var(--text-body);
   font-weight: 700;
 }
 

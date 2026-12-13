@@ -99,7 +99,8 @@ export function PatientWorkspace({
   const [state, setState] = useState<PatientStateSnapshot>(() => createEmptyPatientState(now()));
   const [storageWarning, setStorageWarning] = useState("");
   const [space, setSpace] = useState<PatientSpace>(routeSpace ?? "pocket");
-  const [studioGearSeed, setStudioGearSeed] = useState<StudioGear>("practice");
+  // スタジオをこの回だけ決まったギアで開くとき（「すこし休む」など）の指定。タブから開くときは空で、前回のギアから始める（C-8）
+  const [studioGearSeed, setStudioGearSeed] = useState<StudioGear | undefined>(undefined);
   const [studioShelfSeed, setStudioShelfSeed] = useState<PatientShelf | undefined>(undefined);
   // おかえり画面の「今日は休む」で、もう休んだ記録を付けたか（スタジオの先頭で「記録しました」と伝える・B-12）
   const [studioRestRecordedSeed, setStudioRestRecordedSeed] = useState(false);
@@ -132,6 +133,9 @@ export function PatientWorkspace({
   useEffect(() => {
     if (routeSpace !== undefined && routeSpace !== space) {
       setSpace(routeSpace);
+      if (routeSpace !== "studio") {
+        setStudioGearSeed(undefined);
+      }
     }
   }, [routeSpace, space]);
 
@@ -307,6 +311,7 @@ export function PatientWorkspace({
     setSpace(nextSpace);
     if (nextSpace !== "studio") {
       setStudioModuleSeed(undefined);
+      setStudioGearSeed(undefined);
     }
     onRouteChange?.(nextSpace, undefined);
     scrollToTop();
@@ -441,7 +446,7 @@ export function PatientWorkspace({
           state={state}
           toneCopy={toneCopy}
           safetyCopy={safetyCopy}
-          initialGear={studioGearSeed}
+          {...(studioGearSeed === undefined ? {} : { initialGear: studioGearSeed })}
           {...(studioShelfSeed === undefined ? {} : { initialShelf: studioShelfSeed })}
           {...(studioRestRecordedSeed ? { initialRecoveryNotice: safetyCopy.welcomeRestRecorded } : {})}
           {...(studioModuleSeed === undefined ? {} : { controlledModuleId: studioModuleSeed })}

@@ -15,6 +15,51 @@ async function assertNoHorizontalOverflow(page: Page, label: string): Promise<vo
   );
 }
 
+// 画面の「控えました ✓」は、端末（IndexedDB）への書き込みが終わるより少し先に出る。
+// 書き込みは順番待ちの列で進むので、テストを並べて走らせて重いときは、押した直後の再読み込みが書き込みより先に来ることがある。
+// そこで再読み込みの前に、端末の記録にその一文が入ったことを読んで確かめる（再読み込み後に見えるかの確認は、そのまま残す）。
+async function waitForStoredClinicLine(page: Page, text: string): Promise<void> {
+  await expect
+    .poll(
+      () =>
+        page.evaluate(
+          () =>
+            new Promise<string>((resolve) => {
+              const request = indexedDB.open("resilience-atelier/patient-studio");
+              // まだ無い保存先を、テストの側で作ってしまわない
+              request.onupgradeneeded = () => {
+                request.transaction?.abort();
+              };
+              request.onerror = () => {
+                resolve("");
+              };
+              request.onsuccess = () => {
+                const database = request.result;
+                try {
+                  const read = database.transaction("entries", "readonly").objectStore("entries").get("patient-studio-state-v1");
+                  read.onsuccess = () => {
+                    const value: unknown = read.result;
+                    const line: unknown = typeof value === "object" && value !== null ? Reflect.get(value, "clinicLine") : undefined;
+                    const stored: unknown = typeof line === "object" && line !== null ? Reflect.get(line, "text") : undefined;
+                    database.close();
+                    resolve(typeof stored === "string" ? stored : "");
+                  };
+                  read.onerror = () => {
+                    database.close();
+                    resolve("");
+                  };
+                } catch {
+                  database.close();
+                  resolve("");
+                }
+              };
+            }),
+        ),
+      { message: "the clinic one-liner reaches the device store before reload", timeout: 10_000 },
+    )
+    .toBe(text);
+}
+
 test.describe("Phase 4 E2E: Patient Skill Studio V1 alpha (3 spaces, TIER_3 isolation, crisis stop, local & E2E sync)", () => {
   test("delivers zero-login 30s Aha, persists If-Then & PersonalResource across reload, separates Clinic One-Liner show from delete, and stays overflow-free at 320px/200%", async ({
     page,
@@ -37,6 +82,7 @@ test.describe("Phase 4 E2E: Patient Skill Studio V1 alpha (3 spaces, TIER_3 isol
     // Save Clinic One-Liner
     await page.getByLabel(/診察で見せる一文/u).fill("薬の眠気がつらく、相談したいです。");
     await page.getByRole("button", { name: /この一文を控える/u }).click();
+    await waitForStoredClinicLine(page, "薬の眠気がつらく、相談したいです。");
 
     // Reload browser and confirm IndexedDB persistence
     await page.reload();
@@ -138,7 +184,7 @@ test.describe("Phase 4 E2E: Patient Skill Studio V1 alpha (3 spaces, TIER_3 isol
     // Setup E2E encrypted sync -> get one-time 40-char recovery key
     const syncSection = page.getByRole("region", { name: /暗号化した同期（試作）/u });
     await syncSection.getByLabel(/^ニックネーム（/u).fill("atelier-e2e");
-    await syncSection.getByLabel(/合言葉（8 文字以上）/u).fill("quiet-paper-indigo-2026");
+    await syncSection.getByLabel(/合言葉（15 文字以上）/u).fill("quiet-paper-indigo-2026");
     await syncSection.getByRole("button", { name: /暗号化して同期を始める/u }).click();
 
     const keyEl = syncSection.getByTestId("one-time-recovery-key");

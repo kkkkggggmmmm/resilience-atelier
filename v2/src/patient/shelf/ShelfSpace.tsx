@@ -17,7 +17,6 @@ import type { SyncTransport } from "../../adapters/syncAdapter.ts";
 import { copyTextToClipboard } from "../../shell/clipboard.ts";
 import { IconCheck, IconCopy } from "../../shell/icons.tsx";
 import { RECOMMENDED_POCKET_PIN_LIMIT, type PatientStateSnapshot, type ToneVariantCopy } from "../model/types.ts";
-import { PATIENT_MODULES, PATIENT_SCENARIOS, PERSONAL_RESOURCE_KIND_LABELS } from "../patientData.ts";
 import {
   exportPatientStateJson,
   parsePatientStateSnapshot,
@@ -30,6 +29,8 @@ import { PrototypeNote } from "../PrototypeNote.tsx";
 import { SaveNotice, shortenLine } from "../pocket/SaveNotice.tsx";
 import { EncryptedSyncPanel } from "./EncryptedSyncPanel.tsx";
 import { PersistNote, type PersistStatus } from "./PersistNote.tsx";
+import { PASSPHRASE_LENGTH_HINT, PASSPHRASE_RULE_MESSAGE } from "./passphraseCopy.ts";
+import { buildReadableMarkdownExport, CONDITION_LABEL_BY_ID, formatLocalTimestamp, MODULE_TITLE_BY_ID } from "./readableMemo.ts";
 import { hasAnyRecords, ReplaceRecordsConfirm } from "./ReplaceRecordsConfirm.tsx";
 import type { ShelfSessionMemory } from "./sessionMemory.ts";
 
@@ -79,63 +80,6 @@ export interface ShelfSpaceProps {
   /** 「この端末の記録を消さないで」とブラウザに頼んだ結果（A-8）。ワークスペースが持つ。 */
   readonly persistStatus: PersistStatus;
   readonly onRequestPersist: () => void;
-}
-
-const MODULE_TITLE_BY_ID = new Map(PATIENT_MODULES.map((mod) => [mod.id, mod.patientCopy.headline]));
-const CONDITION_LABEL_BY_ID = new Map(PATIENT_SCENARIOS.conditions.map((cond) => [cond.id, cond.label]));
-
-function formatLocalTimestamp(ms: number): string {
-  try {
-    const d = new Date(ms);
-    const y = d.getFullYear();
-    const m = String(d.getMonth() + 1).padStart(2, "0");
-    const day = String(d.getDate()).padStart(2, "0");
-    const h = String(d.getHours()).padStart(2, "0");
-    const min = String(d.getMinutes()).padStart(2, "0");
-    return `${String(y)}/${m}/${day} ${h}:${min}`;
-  } catch {
-    return "";
-  }
-}
-
-function buildReadableMarkdownExport(state: PatientStateSnapshot): string {
-  const lines: string[] = [
-    "# レジリエンス・アトリエ 手元の控え（端末内書き出し）",
-    "",
-    "※ このファイルは端末内の記録を読みやすく書き出した平文メモです。共有端末への保存や送信にはご注意ください。",
-    "",
-  ];
-  if (state.clinicLine !== undefined) {
-    lines.push("## 診察で見せる一行", `- ${state.clinicLine.text}`);
-    if (state.clinicLine.contextNote !== undefined) {
-      lines.push(`  - 補足：${state.clinicLine.contextNote}`);
-    }
-    lines.push("");
-  }
-  lines.push("## If-Then ポケット・棚の控え");
-  if (state.pocketItems.length === 0) {
-    lines.push("- まだ登録はありません。");
-  } else {
-    for (const item of state.pocketItems) {
-      const place = item.pinnedInPocket ? "ポケット" : "棚";
-      lines.push(`- [${place}] もし「${item.ifCondition}」→ まず「${item.thenAction}」`);
-    }
-  }
-  lines.push("", "## 私を支えるもの");
-  if (state.personalResources.length === 0) {
-    lines.push("- まだ登録はありません。");
-  } else {
-    for (const res of state.personalResources) {
-      lines.push(`- ${res.title}（${PERSONAL_RESOURCE_KIND_LABELS[res.kind]}）：${res.whenUseful}`);
-    }
-  }
-  if (state.recoveryRecords.length > 0) {
-    lines.push("", "## 休んだ記録（回復セッション）");
-    for (const rec of state.recoveryRecords) {
-      lines.push(`- ${formatLocalTimestamp(rec.completedAt)}：${rec.note}`);
-    }
-  }
-  return lines.join("\n");
 }
 
 function triggerFileDownload(filename: string, content: string, mimeType: string): boolean {
@@ -213,6 +157,8 @@ export function ShelfSpace({
   const [encBusy, setEncBusy] = useState(false);
   const [encStatus, setEncStatus] = useState("");
   const [encError, setEncError] = useState("");
+  // バックアップを作るときに断られた理由は、作るボタンのすぐ下に出す（読み込みの欄の下だと、画面の外になりやすい）
+  const [encExportError, setEncExportError] = useState("");
   const [encKeyCopy, setEncKeyCopy] = useState<"idle" | "copied" | "failed">("idle");
   // 復号できたバックアップ。いまの記録があるときは、数を見せて確かめてから置き換える（A-6）
   const [pendingBackup, setPendingBackup] = useState<PatientStateSnapshot | undefined>(undefined);
@@ -533,9 +479,9 @@ export function ShelfSpace({
         ) : null}
 
         <details className="patient-details" open={encDetailsOpenAtMount.current ? true : undefined}>
-          <summary>暗号化バックアップを書き出す・読み込む（15 文字以上の合言葉で守ります）</summary>
+          <summary>暗号化バックアップを書き出す・読み込む（{PASSPHRASE_LENGTH_HINT}の合言葉で守ります）</summary>
           <p className="patient-note">
-            クラウド同期を使わずに別端末へ移すための、端末内暗号化ファイルです。15 文字以上の合言葉と 40 字のリカバリキーで保護します。
+            クラウド同期を使わずに別端末へ移すための、端末内暗号化ファイルです。{PASSPHRASE_LENGTH_HINT}の合言葉と 40 字のリカバリキーで保護します。
           </p>
           <form
             className="patient-form"
@@ -543,13 +489,14 @@ export function ShelfSpace({
               event.preventDefault();
               setEncBusy(true);
               setEncError("");
+              setEncExportError("");
               setEncStatus("");
               void createEncryptedExportBundle({ passphrase: encPassphrase, payload: state }).then((res) => {
                 setEncBusy(false);
                 if (!res.ok) {
-                  setEncError(
+                  setEncExportError(
                     res.error === "weak_passphrase"
-                      ? "暗号化バックアップの合言葉は、よく使われる語を避けて 15 文字以上にしてください。"
+                      ? PASSPHRASE_RULE_MESSAGE
                       : "暗号化バックアップを作れませんでした。このブラウザでは、暗号化の仕組みが使えないことがあります。",
                   );
                   return;
@@ -563,7 +510,7 @@ export function ShelfSpace({
             }}
           >
             <div className="patient-field">
-              <label htmlFor={encPassId}>バックアップ用の合言葉（15 文字以上）</label>
+              <label htmlFor={encPassId}>バックアップ用の合言葉（{PASSPHRASE_LENGTH_HINT}）</label>
               <input
                 id={encPassId}
                 type="password"
@@ -578,6 +525,11 @@ export function ShelfSpace({
             <button type="submit" className="patient-btn patient-btn--primary" disabled={encBusy}>
               {encBusy ? "暗号化しています…" : "暗号化バックアップを作成する"}
             </button>
+            {encExportError !== "" ? (
+              <p className="patient-error" role="alert">
+                {encExportError}
+              </p>
+            ) : null}
           </form>
 
           {encRecoveryKey !== undefined ? (
@@ -649,6 +601,7 @@ export function ShelfSpace({
               event.preventDefault();
               setEncBusy(true);
               setEncError("");
+              setEncExportError("");
               setEncStatus("");
               setPendingBackup(undefined);
               let parsed: unknown;

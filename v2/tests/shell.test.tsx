@@ -253,3 +253,25 @@ describe("the ontology placeholder", () => {
     expect(document.body.textContent).not.toContain("V1 α");
   });
 });
+
+describe("the day/night switch (C-1)", () => {
+  // 見える文字は「切り替えた先」の名前。読み上げの名前もその文字から始め、押した状態は付けない
+  it("is named from the words it shows, says what it does, and carries no pressed state", () => {
+    render(<App />);
+    try {
+      const toNight = screen.getByRole("button", { name: /^藍の闇/u });
+      expect(toNight.textContent).toContain("夜の表示に切り替える");
+      expect(toNight.hasAttribute("aria-pressed")).toBe(false);
+      expect(toNight.hasAttribute("aria-label")).toBe(false);
+      fireEvent.click(toNight);
+      const toDay = screen.getByRole("button", { name: /^藍の紙/u });
+      expect(toDay.textContent).toContain("昼の表示に切り替える");
+      expect(toDay.hasAttribute("aria-pressed")).toBe(false);
+      expect(screen.queryByRole("button", { name: /^藍の闇/u })).toBeNull();
+      fireEvent.click(toDay);
+      expect(screen.getByRole("button", { name: /^藍の闇/u })).toBeDefined();
+    } finally {
+      window.localStorage.removeItem("atelier-v2-theme");
+    }
+  });
+});

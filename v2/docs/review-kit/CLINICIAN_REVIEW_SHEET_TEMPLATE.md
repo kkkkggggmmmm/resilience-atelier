@@ -56,7 +56,18 @@
 
 ---
 
-## 3. 根拠台帳 48 件（`v2/data/clinician/evidence/sources.json`）本文精読サマリ
+## 3. 決めてほしい 2 点（開発側では決めずに残したもの）
+
+参照：[../MEDICAL_REVIEW_CHECKLIST_V1.md](../MEDICAL_REVIEW_CHECKLIST_V1.md) の第 1 節 6 と第 3 節の `anim-smoke-detector` の行。
+
+| 項目 | 今の形 | 判断 | 言い換え案・理由 |
+|---|---|---|---|
+| ① C-10 に置いている煙探知器の図 | 「この症例には当てはめない例」として置き、図の入口と図の頭に注記を出している | [ ] このまま残す / [ ] C-10 から外す / [ ] 注記を直して残す | |
+| ② 医学的鑑別の札「事実から挙がる」 | 症例の事実に特徴が書かれている鑑別に付ける（確かめていない鑑別は「次に確認」） | [ ] このまま / [ ] 言い換える | |
+
+---
+
+## 4. 根拠台帳 48 件（`v2/data/clinician/evidence/sources.json`）本文精読サマリ
 
 内訳：`guideline` 18 件 / `review` 8 件 / `theory` 7 件 / `systematic_review` 5 件 / `rct` 3 件 / `classification` 2 件 / `regulation` 2 件 / `observational` 2 件 / `textbook` 1 件。
 
@@ -68,7 +79,7 @@
 
 ---
 
-## 4. 総評 ＆ `C10` 承認記録（全件 PASS 後に記入）
+## 5. 総評 ＆ `C10` 承認記録（全件 PASS 後に記入）
 
 - **全体判定**: [ ] V1a（`C-01`〜`C-05`）承認 / [ ] V1b（`C-06`〜`C-10`）承認 / [ ] 修正後再確認 / [ ] 保留
 - **コード反映用メタデータ（`validate:content` C10 契約）**:

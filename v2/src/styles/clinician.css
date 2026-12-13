@@ -18,7 +18,7 @@
 .catalog-note {
   margin: 0;
   color: var(--ink-soft);
-  font-size: var(--text-note);
+  font-size: var(--text-body);
 }
 
 .case-filter-bar {
@@ -111,7 +111,12 @@
   line-height: var(--leading-heading);
 }
 
-.case-card__focus,
+/* 症例カードの「基準軸の核心」は文なので本文の大きさ（C-2）。層の並びは短い札なので小さいまま */
+.case-card__focus {
+  color: var(--ink-soft);
+  font-size: var(--text-body);
+}
+
 .case-card__layers {
   color: var(--ink-soft);
   font-size: var(--text-note);

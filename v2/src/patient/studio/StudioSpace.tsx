@@ -30,6 +30,10 @@ export interface StudioSpaceProps {
   readonly state: PatientStateSnapshot;
   readonly toneCopy: ToneVariantCopy;
   readonly safetyCopy: SafetyLockedCopy;
+  /**
+   * この回だけ使うギア（「すこし休む」から来たらリカバリーなど）。
+   * 渡さなければ、前回選んだギア（preferences.preferredGear）から始める。どちらもなければ練習ギア（C-8）。
+   */
   readonly initialGear?: StudioGear;
   readonly initialShelf?: PatientShelf;
   /** 開いた時点で、もう休んだ記録を付けてあるときの知らせ（おかえり画面の「今日は休む」から来たとき・B-12） */
@@ -76,7 +80,7 @@ export function StudioSpace({
   state,
   toneCopy,
   safetyCopy,
-  initialGear = "practice",
+  initialGear,
   initialShelf,
   initialRecoveryNotice,
   controlledModuleId,
@@ -91,7 +95,10 @@ export function StudioSpace({
   const shelfHeadingId = useId();
   const recoveryNoteId = useId();
 
-  const [gear, setGear] = useState<StudioGear>(initialGear);
+  // 選んだギアは端末の記録（preferredGear）にも残す。記録の読み込みが画面より後になっても前回のギアで始まるよう、
+  // この画面で選び直すまでは記録から決める（C-8）
+  const [gearChoice, setGearChoice] = useState<StudioGear | undefined>(initialGear);
+  const gear: StudioGear = gearChoice ?? state.preferences.preferredGear ?? "practice";
   const [selectedShelf, setSelectedShelf] = useState<ShelfFilter>(initialShelf ?? "all");
   const [selectedTheme, setSelectedTheme] = useState<ThemeFilter>("all");
   const moduleListRef = useRef<HTMLUListElement>(null);
@@ -109,9 +116,28 @@ export function StudioSpace({
     }
   }, [controlledModuleId, activeModuleId, onModuleChange]);
 
-  // 安全上の重要仕様：モジュールを開く／閉じるときは必ず先頭（y=0）へ戻し、TIER_2・TIER_3 の冒頭案内が隠れないようにする
+  // 安全上の重要仕様：モジュールを開くときは必ず先頭（y=0）へ戻し、TIER_2・TIER_3 の冒頭案内が隠れないようにする。
+  // 閉じて一覧へ戻るときは、いま読んでいた教材のカードへフォーカスを戻し、見える位置へ送る（一覧の先頭からやり直させない・C-3）。
+  // 「今日は見送る」で閉じたときは、先頭の知らせが読めるよう先頭へ戻す。
+  const previousModuleRef = useRef<string | undefined>(activeModuleId);
+  const keepTopOnCloseRef = useRef(false);
   useEffect(() => {
+    const closedModuleId = previousModuleRef.current;
+    previousModuleRef.current = activeModuleId;
+    const keepTop = keepTopOnCloseRef.current;
+    keepTopOnCloseRef.current = false;
     const scroller = document.scrollingElement ?? document.documentElement;
+    if (activeModuleId === undefined && closedModuleId !== undefined && !keepTop) {
+      const card = Array.from(moduleListRef.current?.querySelectorAll<HTMLButtonElement>("button[data-module-id]") ?? []).find(
+        (button) => button.dataset.moduleId === closedModuleId,
+      );
+      if (card !== undefined) {
+        card.focus({ preventScroll: true });
+        const rect = card.getBoundingClientRect();
+        scroller.scrollTop += rect.top - Math.max(0, (window.innerHeight - rect.height) / 2);
+        return;
+      }
+    }
     scroller.scrollTop = 0;
   }, [activeModuleId]);
 
@@ -175,6 +201,7 @@ export function StudioSpace({
         }}
         onDismissModule={() => {
           setDismissedNotice("今日は見送ることにしました。無理に使わず、また必要なときに開けます。");
+          keepTopOnCloseRef.current = true;
           selectModule(undefined);
         }}
         onOpenSupport={onOpenSupport}
@@ -211,7 +238,7 @@ export function StudioSpace({
                 className={active ? "gear-btn is-active" : "gear-btn"}
                 aria-pressed={active}
                 onClick={() => {
-                  setGear(item.id);
+                  setGearChoice(item.id);
                   setDismissedNotice("");
                   onStateChange(updatePreferences(state, { preferredGear: item.id }));
                 }}
@@ -464,6 +491,7 @@ export function StudioSpace({
                     <button
                       type="button"
                       className="module-card__btn"
+                      data-module-id={mod.id}
                       onClick={() => {
                         setDismissedNotice("");
                         selectModule(mod.id);

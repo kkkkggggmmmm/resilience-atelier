@@ -28,7 +28,7 @@
 .patient-note {
   margin: 0;
   color: var(--ink-soft);
-  font-size: var(--text-note);
+  font-size: var(--text-body);
 }
 
 .patient-welcome {
@@ -394,7 +394,7 @@
 }
 
 .patient-field label {
-  font-size: var(--text-note);
+  font-size: var(--text-body);
   font-weight: 700;
 }
 
@@ -419,7 +419,7 @@
   gap: var(--space-2);
   min-height: 44px;
   padding-block: var(--space-1);
-  font-size: var(--text-note);
+  font-size: var(--text-body);
 }
 
 .patient-checkbox input {
@@ -466,7 +466,7 @@
 .clinic-preview__note {
   margin: 0;
   color: var(--ink-soft);
-  font-size: var(--text-note);
+  font-size: var(--text-body);
 }
 
 .clinic-show {
@@ -574,7 +574,7 @@
 
 .module-card__when {
   color: var(--ink-soft);
-  font-size: var(--text-note);
+  font-size: var(--text-body);
 }
 
 .module-detail {
@@ -820,7 +820,7 @@
 .still-frame__visual {
   margin: 0;
   color: var(--ink-soft);
-  font-size: var(--text-note);
+  font-size: var(--text-body);
 }
 
 .still-frame__caption {
@@ -839,7 +839,7 @@
 
 .sound-alternatives p {
   margin: 0;
-  font-size: var(--text-note);
+  font-size: var(--text-body);
 }
 
 .mix-result {
@@ -919,7 +919,7 @@
 
 .patient-status {
   margin: 0;
-  font-size: var(--text-note);
+  font-size: var(--text-body);
 }
 
 .patient-status:empty {
@@ -940,7 +940,7 @@
   border-radius: var(--radius-control);
   background: var(--hi-wash);
   color: var(--hi);
-  font-size: var(--text-note);
+  font-size: var(--text-body);
   font-weight: 700;
 }
 
@@ -972,7 +972,7 @@
   border-bottom: 1px solid var(--kohaku);
   background: var(--kohaku-wash);
   color: var(--kohaku);
-  font-size: var(--text-note);
+  font-size: var(--text-body);
   font-weight: 700;
   overflow-wrap: anywhere;
 }
@@ -995,7 +995,7 @@
   border-left: 2px solid var(--rule-strong);
   padding-left: var(--space-3);
   color: var(--ink-soft);
-  font-size: var(--text-note);
+  font-size: var(--text-body);
 }
 
 /* 押せる部品はどれも 44px 以上（この行も、指で押しやすい高さにそろえる） */
@@ -1083,7 +1083,7 @@
   padding-top: var(--space-3);
   border-top: 1px solid var(--rule);
   color: var(--ink-soft);
-  font-size: var(--text-note);
+  font-size: var(--text-body);
 }
 
 .pocket-toast,
@@ -1112,7 +1112,7 @@
   border-left: 4px solid var(--koke);
   border-radius: var(--radius-control);
   background: var(--sheet);
-  font-size: var(--text-note);
+  font-size: var(--text-body);
 }
 
 /* 中身が空のあいだは場所を取らない。読み上げの入れ物としては残す（display:none にしない） */
@@ -1226,7 +1226,7 @@
   border-left: 3px solid var(--koke);
   background: var(--sheet);
   border-radius: var(--radius-control);
-  font-size: var(--text-note);
+  font-size: var(--text-body);
 }
 
 .shelf-timeline__date {
@@ -1285,7 +1285,7 @@
 
 .sync-safety-guide dd {
   margin: var(--space-1) 0 0;
-  font-size: var(--text-note);
+  font-size: var(--text-body);
   color: var(--ink-soft);
 }
 
@@ -1410,7 +1410,7 @@
 .prototype-note__detail {
   margin: 0;
   color: var(--ink-soft);
-  font-size: var(--text-note);
+  font-size: var(--text-body);
 }
 
 /* 当事者版図解のスライダーを clinician.css 非依存で自己完結定義 */
@@ -1521,7 +1521,7 @@
 
 .module-fold__hint {
   color: var(--ink-soft);
-  font-size: var(--text-note);
+  font-size: var(--text-body);
 }
 
 .module-fold[open] > .module-fold__summary {

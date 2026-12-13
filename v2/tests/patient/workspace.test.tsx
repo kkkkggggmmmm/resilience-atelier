@@ -107,7 +107,7 @@ describe("PatientWorkspace (3 spaces + local-first + E2E sync UI)", () => {
     fireEvent.click(screen.getByRole("button", { name: /3\. アトリエの棚/u }));
     const syncSection = screen.getByRole("region", { name: /暗号化した同期（試作）/u });
     fireEvent.change(within(syncSection).getByLabelText(/^ニックネーム（/u), { target: { value: "atelier-wipe" } });
-    fireEvent.change(within(syncSection).getByLabelText(/合言葉（8 文字以上）/u), { target: { value: "quiet-forest-2026" } });
+    fireEvent.change(within(syncSection).getByLabelText(/合言葉（15 文字以上）/u), { target: { value: "quiet-forest-2026" } });
     fireEvent.click(within(syncSection).getByRole("button", { name: /暗号化して同期を始める/u }));
     await waitFor(
       () => {
@@ -290,7 +290,7 @@ describe("PatientWorkspace (3 spaces + local-first + E2E sync UI)", () => {
 
     // 1) 使われているニックネームで始めても、黙って上書きしない
     fireEvent.change(within(sync).getByLabelText(/^ニックネーム（/u), { target: { value: "atelier-keep" } });
-    fireEvent.change(within(sync).getByLabelText(/合言葉（8 文字以上）/u), { target: { value: "second-quiet-pass-02" } });
+    fireEvent.change(within(sync).getByLabelText(/合言葉（15 文字以上）/u), { target: { value: "second-quiet-pass-02" } });
     fireEvent.click(within(sync).getByRole("button", { name: /暗号化して同期を始める/u }));
     const overwriteAsk = await within(sync).findByRole("group", { name: "「atelier-keep」の同期データが、この端末の中にすでにあります" }, { timeout: 15_000 });
     expect(within(sync).queryByTestId("one-time-recovery-key")).toBeNull();
@@ -376,7 +376,7 @@ describe("PatientWorkspace (3 spaces + local-first + E2E sync UI)", () => {
     fireEvent.click(screen.getByRole("button", { name: /3\. アトリエの棚/u }));
     const syncSection = screen.getByRole("region", { name: /暗号化した同期（試作）/u });
     fireEvent.change(within(syncSection).getByLabelText(/^ニックネーム（/u), { target: { value: "atelier-demo" } });
-    fireEvent.change(within(syncSection).getByLabelText(/合言葉（8 文字以上）/u), { target: { value: "quiet-forest-2026" } });
+    fireEvent.change(within(syncSection).getByLabelText(/合言葉（15 文字以上）/u), { target: { value: "quiet-forest-2026" } });
     fireEvent.click(within(syncSection).getByRole("button", { name: /暗号化して同期を始める/u }));
 
     await waitFor(

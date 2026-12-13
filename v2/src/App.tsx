@@ -15,25 +15,57 @@ import type { PatientSpace } from "./patient/model/types.ts";
 import { AppErrorBoundary } from "./shell/AppErrorBoundary.tsx";
 import { ClinicianHome, PatientHome } from "./shell/HomeScreens.tsx";
 import { IconInfo, IconMoon, IconPhone, IconSun } from "./shell/icons.tsx";
+import { PATIENT_MODULES } from "./patient/patientData.ts";
 import {
   DEFAULT_ROUTE,
-  isSupportSectionAnchor,
-  parseRouteHash,
+  isSameRoute,
   pushRouteHash,
+  replaceRouteHash,
+  resolveRouteHash,
   type AppPage,
   type AppRoute,
   type AppView,
+  type ResolvedRoute,
+  type RouteNotFound,
 } from "./shell/navigation.ts";
 import { SupportScreen } from "./shell/SupportScreen.tsx";
 import { applyThemeChoice, readStoredTheme, resolveEffectiveDark, type ThemeChoice } from "./shell/theme.ts";
 import { subscribeUpdateReady } from "./shell/updateNotice.ts";
 import { useOutOfView } from "./shell/useOutOfView.ts";
 
-function readInitialRoute(): AppRoute {
+const KNOWN_MODULE_IDS: ReadonlySet<string> = new Set(PATIENT_MODULES.map((mod) => mod.id));
+const isKnownModuleId = (moduleId: string): boolean => KNOWN_MODULE_IDS.has(moduleId);
+
+function readInitialRoute(): ResolvedRoute {
   if (typeof window === "undefined") {
-    return DEFAULT_ROUTE;
+    return { route: DEFAULT_ROUTE };
   }
-  return parseRouteHash(window.location.hash) ?? DEFAULT_ROUTE;
+  return resolveRouteHash(window.location.hash, "patient", isKnownModuleId) ?? { route: DEFAULT_ROUTE };
+}
+
+/** 見つからなかったアドレスの知らせ（C-3）。出している画面と結び付け、ほかの画面へ移ったら消す */
+interface RouteNotice {
+  readonly text: string;
+  readonly route: AppRoute;
+}
+
+/**
+ * 見つからなかったことと、代わりに何を出しているかを 1 文で言う（C-3）。
+ * opening：開いたときのアドレス（はじめの画面を出す）／moving：開いているあいだに変わったアドレス（いまの画面のまま）
+ */
+function routeNoticeText(notFound: RouteNotFound, shown: AppRoute, when: "opening" | "moving"): string {
+  switch (notFound) {
+    case "module":
+      return "その教材は見つかりませんでした。今日のスタジオの一覧を表示しています。";
+    case "case":
+      return "その症例は見つかりませんでした。症例の一覧を表示しています。";
+    case "step":
+      return `その段は見つかりませんでした。${shown.caseId ?? "症例"} の最初の段を表示しています。`;
+    case "page":
+      return when === "opening"
+        ? "そのページは見つかりませんでした。はじめの画面（今すぐポケット）を表示しています。"
+        : "そのページは見つかりませんでした。いまの画面のままです。";
+  }
 }
 
 /** 支援先を閉じたときに戻る画面。支援先そのものから開いたときは、その版のはじめの画面。 */
@@ -66,8 +98,18 @@ function reloadPage(): void {
 }
 
 export function App() {
-  const [initialRoute] = useState<AppRoute>(readInitialRoute);
+  const [initialResolved] = useState<ResolvedRoute>(readInitialRoute);
+  const initialRoute = initialResolved.route;
   const [route, setRoute] = useState<AppRoute>(initialRoute);
+  const [routeNotice, setRouteNotice] = useState<RouteNotice | undefined>(() =>
+    initialResolved.notFound === undefined
+      ? undefined
+      : { text: routeNoticeText(initialResolved.notFound, initialRoute, "opening"), route: initialRoute },
+  );
+  // 知らせは、その画面にいるあいだだけ出す（ほかの画面へ移ったら消す）
+  if (routeNotice !== undefined && routeNotice.route !== route) {
+    setRouteNotice(undefined);
+  }
   // 支援先を開く前の画面。支援先を開いているあいだも、その画面は隠したまま残し、
   // 書きかけの文字・開いた教材や症例・読んでいた位置を消さない（B-7）
   const [homeRoute, setHomeRoute] = useState<AppRoute>(() => homeRouteFor(initialRoute));
@@ -108,16 +150,32 @@ export function App() {
     applyThemeChoice(themeChoice);
   }, [themeChoice]);
 
+  // 開いたときのアドレスが見つからなかったら、出している画面のアドレスに書き換える（「戻る」で見つからないアドレスへ帰らない）
+  useEffect(() => {
+    if (initialResolved.notFound !== undefined) {
+      replaceRouteHash(initialResolved.route);
+    }
+  }, [initialResolved]);
+
   useEffect(() => {
     const onHashOrPop = (): void => {
-      if (isSupportSectionAnchor(window.location.hash)) {
+      const resolved = resolveRouteHash(window.location.hash, routeRef.current.view, isKnownModuleId);
+      if (resolved === undefined) {
         return;
       }
-      const parsed = parseRouteHash(window.location.hash, routeRef.current.view);
-      if (parsed === undefined) {
+      if (resolved.notFound === undefined) {
+        // ブラウザは、アドレスの # が変わると popstate と hashchange を続けて出す。同じ画面なら何もしない
+        // （見つからなかったアドレスを書き換えた直後の 2 つ目の知らせで、出したばかりの一言を消さないため）
+        if (!isSameRoute(resolved.route, routeRef.current)) {
+          setRoute(resolved.route);
+        }
         return;
       }
-      setRoute(parsed);
+      // 知らないアドレスなら、いまの画面のまま。ない教材・症例・段なら、いちばん近い画面へ。どちらも一言知らせる（C-3）
+      const shown = resolved.notFound === "page" ? routeRef.current : resolved.route;
+      replaceRouteHash(shown);
+      setRoute(shown);
+      setRouteNotice({ text: routeNoticeText(resolved.notFound, shown, "moving"), route: shown });
     };
     window.addEventListener("popstate", onHashOrPop);
     window.addEventListener("hashchange", onHashOrPop);
@@ -245,16 +303,13 @@ export function App() {
 
   const { view, page } = route;
 
+  // 見える文字は「切り替えた先」の名前なので、押した状態（aria-pressed）は付けない。
+  // 読み上げの名前は見える文字から始め、何が起きるかを後ろに足す（声で操作する人が見えた言葉で押せるように）。
   const themeControl = (
-    <button
-      type="button"
-      className="theme-toggle-btn"
-      aria-pressed={effectiveDark}
-      aria-label={effectiveDark ? "昼の表示（藍の紙）" : "夜の表示（藍の闇）"}
-      onClick={toggleDayNight}
-    >
+    <button type="button" className="theme-toggle-btn" onClick={toggleDayNight}>
       {effectiveDark ? <IconSun /> : <IconMoon />}
       <span>{effectiveDark ? "藍の紙" : "藍の闇"}</span>
+      <span className="visually-hidden">{effectiveDark ? "（昼の表示に切り替える）" : "（夜の表示に切り替える）"}</span>
     </button>
   );
 
@@ -346,6 +401,11 @@ export function App() {
         </div>
       ) : null}
       <main id="main" className="app-main">
+        {routeNotice !== undefined ? (
+          <p className="route-notice" role="status">
+            {routeNotice.text}
+          </p>
+        ) : null}
         {/* ふだんの画面は、支援先を開いているあいだも隠して残す（書きかけ・位置を消さない・B-7）。
             部品の読み込みに失敗しても、ヘッダーの「支援先」と番号を残す（A-7）。表示する版を移ると、受け皿は作り直す */}
         <div className="app-home" hidden={page === "support"}>

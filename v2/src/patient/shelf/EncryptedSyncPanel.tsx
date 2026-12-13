@@ -24,6 +24,7 @@ import {
 } from "../store/encryptedSync.ts";
 import { ConfirmCard } from "../ConfirmCard.tsx";
 import { PrototypeNote } from "../PrototypeNote.tsx";
+import { PASSPHRASE_LENGTH_HINT, PASSPHRASE_RULE_MESSAGE } from "./passphraseCopy.ts";
 import { countRecords, describeRecordCounts, hasAnyRecords, ReplaceRecordsConfirm } from "./ReplaceRecordsConfirm.tsx";
 import type { ShelfSessionMemory } from "./sessionMemory.ts";
 
@@ -39,7 +40,7 @@ export interface EncryptedSyncPanelProps {
 function errorText(error: EncryptedSyncError): string {
   switch (error) {
     case "weak_passphrase":
-      return "合言葉は 8 文字以上で入力してください（空白だけは使えません。将来のクラウド同期では 15 文字以上が必要です）。";
+      return PASSPHRASE_RULE_MESSAGE;
     case "invalid_nickname":
       return "ニックネームは半角英数字・ハイフン・アンダースコアで 3〜32 文字にしてください。";
     case "invalid_recovery_key":
@@ -81,6 +82,8 @@ export function EncryptedSyncPanel({ state, transport, onRestoredState, memory, 
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState("");
   const [errorMsg, setErrorMsg] = useState("");
+  // 始めるフォームで断られた理由は、押したボタンのすぐ下に出す（欄のいちばん下だと、スマホでは画面の外になりやすい）
+  const [setupError, setSetupError] = useState("");
 
   const [unlockNick, setUnlockNick] = useState("");
   const [unlockMode, setUnlockMode] = useState<"passphrase" | "recoveryKey">("passphrase");
@@ -103,6 +106,7 @@ export function EncryptedSyncPanel({ state, transport, onRestoredState, memory, 
   const runSetup = (replaceExisting: boolean): void => {
     setBusy(true);
     setErrorMsg("");
+    setSetupError("");
     setStatus("");
     void setupEncryptedSync({
       nickname,
@@ -118,7 +122,7 @@ export function EncryptedSyncPanel({ state, transport, onRestoredState, memory, 
           setOverwriteNick(nickname.trim());
           return;
         }
-        setErrorMsg(errorText(res.error));
+        setSetupError(errorText(res.error));
         return;
       }
       setOverwriteNick(undefined);
@@ -258,7 +262,7 @@ export function EncryptedSyncPanel({ state, transport, onRestoredState, memory, 
               />
             </div>
             <div className="patient-field">
-              <label htmlFor={passId}>合言葉（8 文字以上）</label>
+              <label htmlFor={passId}>合言葉（{PASSPHRASE_LENGTH_HINT}）</label>
               <input
                 id={passId}
                 type="password"
@@ -272,6 +276,11 @@ export function EncryptedSyncPanel({ state, transport, onRestoredState, memory, 
             <button type="submit" className="patient-btn patient-btn--primary" disabled={busy || overwriteNick !== undefined}>
               {busy ? "暗号化しています…" : "暗号化して同期を始める"}
             </button>
+            {setupError !== "" ? (
+              <p className="patient-error" role="alert">
+                {setupError}
+              </p>
+            ) : null}
           </form>
           {overwriteNick !== undefined ? (
             <ConfirmCard
@@ -354,6 +363,7 @@ export function EncryptedSyncPanel({ state, transport, onRestoredState, memory, 
             event.preventDefault();
             setBusy(true);
             setErrorMsg("");
+            setSetupError("");
             setStatus("");
             const secret =
               unlockMode === "passphrase"
@@ -427,6 +437,7 @@ export function EncryptedSyncPanel({ state, transport, onRestoredState, memory, 
               disabled={busy || !resetReady || confirmReset}
               onClick={() => {
                 setErrorMsg("");
+                setSetupError("");
                 setStatus("");
                 setResetTyped("");
                 setConfirmReset(true);
@@ -437,7 +448,7 @@ export function EncryptedSyncPanel({ state, transport, onRestoredState, memory, 
           </div>
           {!resetReady ? (
             <p className="patient-note">
-              鍵をなくして作り直すときは、開き方を「合言葉で開く」にして、ニックネームと「新しい合言葉」（8 文字以上・4 種類以上の文字）を入れてください。
+              鍵をなくして作り直すときは、開き方を「合言葉で開く」にして、ニックネームと「新しい合言葉」（{PASSPHRASE_LENGTH_HINT}。よく使われる語を含むものは使えません）を入れてください。
             </p>
           ) : null}
         </form>

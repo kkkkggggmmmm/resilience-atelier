@@ -158,7 +158,7 @@ describe("zero-knowledge E2E encryptedSync (cryptoAdapter + syncAdapter)", () =>
 
     const setup = await setupEncryptedSync({
       nickname: "komorebi-user",
-      passphrase: "quiet-atelier-passphrase-42",
+      passphrase: "quiet-indigo-paper-lamp-42",
       snapshot: local,
       transport,
       nowMs: 5_010,
@@ -176,7 +176,7 @@ describe("zero-knowledge E2E encryptedSync (cryptoAdapter + syncAdapter)", () =>
       const serialized = JSON.stringify(rawVault.value);
       expect(serialized).not.toContain("駅裏の静かなベンチ");
       expect(serialized).not.toContain("電話が鳴ったら");
-      expect(serialized).not.toContain("quiet-atelier-passphrase-42");
+      expect(serialized).not.toContain("quiet-indigo-paper-lamp-42");
       expect(serialized).not.toContain(setup.value.recoveryKey);
     }
 
@@ -195,7 +195,7 @@ describe("zero-knowledge E2E encryptedSync (cryptoAdapter + syncAdapter)", () =>
     // Another device pulls and decrypts with passphrase
     const pulledByPass = await pullAndDecryptSnapshot({
       nickname: "komorebi-user",
-      secret: { kind: "passphrase", passphrase: "quiet-atelier-passphrase-42" },
+      secret: { kind: "passphrase", passphrase: "quiet-indigo-paper-lamp-42" },
       transport,
     });
     expect(pulledByPass.ok).toBe(true);
@@ -223,7 +223,7 @@ describe("zero-knowledge E2E encryptedSync (cryptoAdapter + syncAdapter)", () =>
     // Lost-key flow: wipe cloud vault and re-initialize from local snapshot with a new passphrase
     const reinit = await resetCloudVaultAndReinit({
       nickname: "komorebi-user",
-      newPassphrase: "brand-new-atelier-pass-88",
+      newPassphrase: "brand-new-indigo-lamp-88",
       localSnapshot: updated,
       transport,
       nowMs: 6_000,
@@ -231,7 +231,7 @@ describe("zero-knowledge E2E encryptedSync (cryptoAdapter + syncAdapter)", () =>
     expect(reinit.ok).toBe(true);
     const pulledAfterReset = await pullAndDecryptSnapshot({
       nickname: "komorebi-user",
-      secret: { kind: "passphrase", passphrase: "brand-new-atelier-pass-88" },
+      secret: { kind: "passphrase", passphrase: "brand-new-indigo-lamp-88" },
       transport,
     });
     expect(pulledAfterReset.ok).toBe(true);
