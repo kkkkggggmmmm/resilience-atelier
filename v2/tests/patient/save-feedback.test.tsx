@@ -21,6 +21,7 @@ import {
   upsertPocketItem,
 } from "../../src/patient/store/patientStore.ts";
 import { StudioSpace } from "../../src/patient/studio/StudioSpace.tsx";
+import { savedNow } from "../support/savedNow.ts";
 
 afterEach(() => {
   cleanup();
@@ -98,6 +99,7 @@ function PocketHarness({ initial, onState }: { readonly initial: PatientStateSna
       onStateChange={(next) => {
         onState(next);
         setState(next);
+        return savedNow();
       }}
       onOpenSupport={vi.fn()}
     />
@@ -114,7 +116,7 @@ describe("B-10 ポケット：自分の If-Then を足す欄", () => {
     return form;
   };
 
-  it("points at the empty fields instead of doing nothing, and clears the mark as the person writes", () => {
+  it("points at the empty fields instead of doing nothing, and clears the mark as the person writes", async () => {
     let latest = createEmptyPatientState(1_000);
     render(
       <PocketHarness
@@ -147,20 +149,24 @@ describe("B-10 ポケット：自分の If-Then を足す欄", () => {
     expect(screen.queryByRole("alert")).toBeNull();
     fireEvent.click(submit());
     expect(latest.pocketItems).toHaveLength(1);
-    // 結果は、押した場所（この欄）のすぐ下に出る
-    expect(within(addForm()).getByRole("status").textContent).toBe("自分の If-Then をポケットへ追加しました。");
+    // 結果は、書き込みが終わってから、押した場所（この欄）のすぐ下に出る
+    await waitFor(() => {
+      expect(within(addForm()).getByRole("status").textContent).toBe("自分の If-Then をポケットへ追加しました。");
+    });
 
     // 同じ一文をもう一度：二重には入れず、そう言う
     fireEvent.change(ifBox(), { target: { value: "急に頼まれたら" } });
     fireEvent.change(thenBox(), { target: { value: "一度持ち帰る" } });
     fireEvent.click(submit());
     expect(latest.pocketItems).toHaveLength(1);
-    expect(within(addForm()).getByRole("status").textContent).toBe(
-      "同じ一文が、もうポケットにあります（二重には保存しません）。",
-    );
+    await waitFor(() => {
+      expect(within(addForm()).getByRole("status").textContent).toBe(
+        "同じ一文が、もうポケットにあります（二重には保存しません）。",
+      );
+    });
   });
 
-  it("says which line went to the shelf at the 4th line, and the person can put it back", () => {
+  it("says which line went to the shelf at the 4th line, and the person can put it back", async () => {
     let latest = threePinned();
     render(
       <PocketHarness
@@ -175,7 +181,9 @@ describe("B-10 ポケット：自分の If-Then を足す欄", () => {
     fireEvent.click(submit());
 
     const notice = within(addForm()).getByRole("status");
-    expect(notice.textContent).toContain("自分の If-Then をポケットへ追加しました。");
+    await waitFor(() => {
+      expect(notice.textContent).toContain("自分の If-Then をポケットへ追加しました。");
+    });
     expect(notice.textContent).toContain("いちばん古い一文「いちばん古い一手」を棚へしまいました（消えていません）。");
 
     fireEvent.click(within(notice).getByRole("button", { name: "しまった一文を手元に戻す" }));
@@ -183,9 +191,12 @@ describe("B-10 ポケット：自分の If-Then を足す欄", () => {
     expect(pinned).toContain("いちばん古い一手");
     expect(pinned).not.toContain("新しい一手");
     expect(latest.pocketItems).toHaveLength(4);
-    expect(within(addForm()).getByRole("status").textContent).toBe(SWAPPED_BACK_MESSAGE);
     // 押したボタンは消えるので、すぐ上の保存ボタンへ戻る
     expect(document.activeElement).toBe(submit());
+    expect(within(addForm()).queryByRole("button", { name: "しまった一文を手元に戻す" })).toBeNull();
+    await waitFor(() => {
+      expect(within(addForm()).getByRole("status").textContent).toBe(SWAPPED_BACK_MESSAGE);
+    });
   });
 
   it("points at the empty field when editing a line, and keeps the line unchanged", () => {
@@ -227,6 +238,7 @@ function StudioHarness({ initial, onState }: { readonly initial: PatientStateSna
       onStateChange={(next) => {
         onState(next);
         setState(next);
+        return savedNow();
       }}
       onOpenSupport={vi.fn()}
       reducedMotionOverride={true}
@@ -244,7 +256,7 @@ describe("B-10 教材ページの「ポケットへ残す」", () => {
     return card;
   };
 
-  it("shows 「ポケットにあります」 from the real pocket, even after coming back, and does not save twice", () => {
+  it("shows 「ポケットにあります」 from the real pocket, even after coming back, and does not save twice", async () => {
     let latest = createEmptyPatientState(1_000);
     render(
       <StudioHarness
@@ -259,8 +271,10 @@ describe("B-10 教材ページの「ポケットへ残す」", () => {
     expect(firstButton().textContent).toBe("ポケットへ残す");
     fireEvent.click(firstButton());
     expect(firstButton().textContent).toBe("ポケットにあります");
-    // 結果は一文の一覧のすぐ下に出る
-    expect(within(linesCard()).getByRole("status").textContent).toBe("ポケットへ残しました。");
+    // 結果は、書き込みが終わってから、一文の一覧のすぐ下に出る
+    await waitFor(() => {
+      expect(within(linesCard()).getByRole("status").textContent).toBe("ポケットへ残しました。");
+    });
 
     // 一覧へ戻って、もう一度開く
     fireEvent.click(screen.getByRole("button", { name: /棚の一覧へ戻る/u }));
@@ -268,12 +282,14 @@ describe("B-10 教材ページの「ポケットへ残す」", () => {
     expect(firstButton().textContent).toBe("ポケットにあります");
     fireEvent.click(firstButton());
     expect(latest.pocketItems).toHaveLength(1);
-    expect(within(linesCard()).getByRole("status").textContent).toBe(
-      "同じ一文が、もうポケットにあります（二重には保存しません）。",
-    );
+    await waitFor(() => {
+      expect(within(linesCard()).getByRole("status").textContent).toBe(
+        "同じ一文が、もうポケットにあります（二重には保存しません）。",
+      );
+    });
   });
 
-  it("says which line went to the shelf when the pocket is full, and puts it back on request", () => {
+  it("says which line went to the shelf when the pocket is full, and puts it back on request", async () => {
     let latest = threePinned();
     render(
       <StudioHarness
@@ -288,14 +304,18 @@ describe("B-10 教材ページの「ポケットへ残す」", () => {
     firstButton.focus();
     fireEvent.click(firstButton);
     const notice = within(linesCard()).getByRole("status");
-    expect(notice.textContent).toContain("いちばん古い一文「いちばん古い一手」を棚へしまいました（消えていません）。");
+    await waitFor(() => {
+      expect(notice.textContent).toContain("いちばん古い一文「いちばん古い一手」を棚へしまいました（消えていません）。");
+    });
 
     fireEvent.click(within(notice).getByRole("button", { name: "しまった一文を手元に戻す" }));
     const pinned = latest.pocketItems.filter((item) => item.pinnedInPocket).map((item) => item.thenAction);
     expect(pinned).toContain("いちばん古い一手");
     expect(pinned).not.toContain("確認して、午後にお返事します。");
-    expect(within(linesCard()).getByRole("status").textContent).toBe(SWAPPED_BACK_MESSAGE);
     expect(document.activeElement).toBe(within(linesCard()).getAllByRole("button")[0]);
+    await waitFor(() => {
+      expect(within(linesCard()).getByRole("status").textContent).toBe(SWAPPED_BACK_MESSAGE);
+    });
     // 棚へ移った一文は、ボタンも「ポケットへ残す」に戻る
     expect(within(linesCard()).getAllByRole("button")[0]?.textContent).toBe("ポケットへ残す");
   });
@@ -347,6 +367,6 @@ describe("B-10 棚の「ポケットへ戻す」", () => {
       expect(screen.getAllByRole("button", { name: "ポケットへ戻す" })).toHaveLength(1);
     });
     fireEvent.click(screen.getByRole("button", { name: "ポケットへ戻す" }));
-    expect(screen.getByText(/いちばん古い一文「二つ目の一手」を棚へしまいました（消えていません）。/u)).toBeDefined();
+    expect(await screen.findByText(/いちばん古い一文「二つ目の一手」を棚へしまいました（消えていません）。/u)).toBeDefined();
   });
 });

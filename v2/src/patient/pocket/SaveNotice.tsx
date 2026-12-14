@@ -6,9 +6,16 @@
  */
 import { RECOMMENDED_POCKET_PIN_LIMIT } from "../model/types.ts";
 import type { PocketSaveResult } from "../store/patientStore.ts";
+import { isNotSavedMessage, type SaveOutcome } from "../store/saveOutcome.ts";
 
 /** 画面が受け取る保存の結果（保存後の全体の状態は含めない）。 */
 export type PocketSaveReport = Pick<PocketSaveResult, "outcome" | "saved" | "movedToShelf">;
+
+/** 端末への書き込みが終わったあとの保存の結果。知らせは outcome が "saved" のときだけ「残しました」と言う。 */
+export interface SettledPocketSave {
+  readonly report: PocketSaveReport;
+  readonly outcome: SaveOutcome;
+}
 
 /** 上限で棚へしまった一文を手元へ戻すための組。 */
 export interface ShelvedSwap {
@@ -63,7 +70,7 @@ export interface SaveNoticeProps {
 
 export function SaveNotice({ message, actionLabel, onAction }: SaveNoticeProps) {
   return (
-    <div className="save-notice" role="status">
+    <div className={isNotSavedMessage(message) ? "save-notice save-notice--problem" : "save-notice"} role="status">
       {message !== "" ? (
         <>
           <span>{message}</span>

@@ -8,6 +8,7 @@ import type { PatientStateSnapshot } from "../../src/patient/model/types.ts";
 import { PATIENT_TONES } from "../../src/patient/patientData.ts";
 import { createEmptyPatientState, saveClinicLine } from "../../src/patient/store/patientStore.ts";
 import { StudioSpace } from "../../src/patient/studio/StudioSpace.tsx";
+import { savedNow, stateChangeStub } from "../support/savedNow.ts";
 
 afterEach(() => {
   cleanup();
@@ -16,7 +17,7 @@ afterEach(() => {
 describe("StudioSpace (Space 2: 今日のスタジオ)", () => {
   it("isolates TIER_3 modules completely: no practice loop, no condition mix, no media slots, no AI rephrase — only consultation prep and emergency support", () => {
     const state = createEmptyPatientState(1_000);
-    const onStateChange = vi.fn();
+    const onStateChange = stateChangeStub();
     const onOpenSupport = vi.fn();
 
     render(
@@ -56,7 +57,7 @@ describe("StudioSpace (Space 2: 今日のスタジオ)", () => {
 
   it("asks before replacing a clinic line you already kept, showing the current line (A-6)", () => {
     const state = saveClinicLine(createEmptyPatientState(1_000), "前に控えた、わたしの一行です。", undefined, 1_001);
-    const onStateChange = vi.fn();
+    const onStateChange = stateChangeStub();
     render(
       <StudioSpace
         state={state}
@@ -88,7 +89,7 @@ describe("StudioSpace (Space 2: 今日のスタジオ)", () => {
     fireEvent.click(setButton);
     fireEvent.click(within(screen.getByRole("group", { name: "診察で見せる一行を、この一文に置き換えますか" })).getByRole("button", { name: "置き換える" }));
     expect(onStateChange).toHaveBeenCalledTimes(1);
-    const next = onStateChange.mock.calls[0]?.[0] as PatientStateSnapshot | undefined;
+    const next = onStateChange.mock.calls[0]?.[0];
     expect(next?.clinicLine?.text).not.toBe("前に控えた、わたしの一行です。");
     expect(next?.clinicLine?.text).toBe(setButton.closest("li")?.querySelector(".oneliner-row__text")?.textContent.replace(/^「|」$/gu, ""));
   });
@@ -99,7 +100,7 @@ describe("StudioSpace (Space 2: 今日のスタジオ)", () => {
         state={createEmptyPatientState(1_000)}
         toneCopy={PATIENT_TONES.tones.friendly}
         safetyCopy={PATIENT_TONES.safetyLocked}
-        onStateChange={vi.fn()}
+        onStateChange={stateChangeStub()}
         onOpenSupport={vi.fn()}
       />,
     );
@@ -130,6 +131,7 @@ describe("StudioSpace (Space 2: 今日のスタジオ)", () => {
     let currentState: PatientStateSnapshot = createEmptyPatientState(1_000);
     const onStateChange = vi.fn((next: PatientStateSnapshot) => {
       currentState = next;
+      return savedNow();
     });
     const onOpenSupport = vi.fn();
 
@@ -174,10 +176,11 @@ describe("StudioSpace (Space 2: 今日のスタジオ)", () => {
     expect(onOpenSupport).toHaveBeenCalledTimes(1);
   });
 
-  it("switches to Recovery Gear and records a guilt-free recovery session, and renders default-muted sound + reduced-motion static steps on TIER_1 modules", () => {
+  it("switches to Recovery Gear and records a guilt-free recovery session, and renders default-muted sound + reduced-motion static steps on TIER_1 modules", async () => {
     let currentState: PatientStateSnapshot = createEmptyPatientState(1_000);
     const onStateChange = vi.fn((next: PatientStateSnapshot) => {
       currentState = next;
+      return savedNow();
     });
 
     const { rerender } = render(
@@ -221,13 +224,17 @@ describe("StudioSpace (Space 2: 今日のスタジオ)", () => {
         reducedMotionOverride={true}
       />,
     );
-    expect(screen.getByRole("status").textContent).toContain("回復セッションを記録しました");
+    // 「記録しました」は書き込みが終わってから出る
+    await waitFor(() => {
+      expect(screen.getByRole("status").textContent).toContain("回復セッションを記録しました");
+    });
   });
 
   it("keeps honest wording (no 監修済み), always offers support under rephrase results, and adds support after saving a crisis sentence as-is", async () => {
     let currentState: PatientStateSnapshot = createEmptyPatientState(1_000);
     const onStateChange = vi.fn((next: PatientStateSnapshot) => {
       currentState = next;
+      return savedNow();
     });
     const onOpenSupport = vi.fn();
 
@@ -273,7 +280,8 @@ describe("StudioSpace (Space 2: 今日のスタジオ)", () => {
     fireEvent.change(screen.getByLabelText(/言い換えたい一文/u), { target: { value: "生きるのに疲れた" } });
     fireEvent.click(screen.getByRole("button", { name: /送信せずこのままポケットへ保存/u }));
     expect(currentState.pocketItems.some((item) => item.thenAction === "生きるのに疲れた")).toBe(true);
-    const savedNotice = screen.getByText("ポケットへ保存しました").closest('[role="status"]');
+    // 「ポケットへ保存しました」は書き込みが終わってから出る（支援先の案内は保存を待たない）
+    const savedNotice = (await screen.findByText("ポケットへ保存しました")).closest('[role="status"]');
     if (!(savedNotice instanceof HTMLElement)) {
       throw new Error("missing support notice after saving a crisis sentence");
     }
@@ -285,6 +293,7 @@ describe("StudioSpace (Space 2: 今日のスタジオ)", () => {
     fireEvent.change(screen.getByLabelText(/言い換えたい一文/u), { target: { value: "確認して、午後にお返事します。" } });
     expect(screen.queryByText("ポケットへ保存しました")).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: /送信せずこのままポケットへ保存/u }));
+    expect(await screen.findByRole("button", { name: /ポケットへ保存済み/u })).toBeDefined();
     expect(screen.queryByText("ポケットへ保存しました")).toBeNull();
   });
 });

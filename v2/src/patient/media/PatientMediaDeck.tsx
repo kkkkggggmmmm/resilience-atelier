@@ -16,6 +16,7 @@ import { detectCrisisSignals, requestControlledRephrase, type ControlledRephrase
 import type { ModuleMediaProfile, SafetyLockedCopy } from "../model/types.ts";
 import { getPatientAnimation, PATIENT_FORBIDDEN_DICTIONARY, PATIENT_SCENARIOS } from "../patientData.ts";
 import { ModuleFold } from "../ModuleFold.tsx";
+import type { SaveOutcome } from "../store/saveOutcome.ts";
 import { PrototypeNote } from "../PrototypeNote.tsx";
 import { PatientDiagramCard } from "./PatientDiagramCard.tsx";
 
@@ -25,7 +26,8 @@ export interface PatientMediaDeckProps {
   readonly safetyCopy: SafetyLockedCopy;
   readonly soundOptIn: boolean;
   readonly onToggleSound: (enabled: boolean) => void;
-  readonly onSaveOneLinerToPocket: (ifCondition: string, thenAction: string, sourceModuleId: string) => void;
+  /** ポケットへ保存する。返す約束（Promise）は、端末への書き込みが終わってから結果を渡す（書けなかったことは呼び出し元がすぐ下で伝える） */
+  readonly onSaveOneLinerToPocket: (ifCondition: string, thenAction: string, sourceModuleId: string) => Promise<SaveOutcome>;
   readonly onOpenSupport: () => void;
   readonly reducedMotionOverride?: boolean;
   readonly rephraseEndpoint?: string | undefined;
@@ -87,8 +89,10 @@ export function PatientMediaDeck({
   const [rephraseOutcome, setRephraseOutcome] = useState<ControlledRephraseOutcome | undefined>(undefined);
   const [loadingRephrase, setLoadingRephrase] = useState(false);
   const [savedLocalChip, setSavedLocalChip] = useState<string | undefined>(undefined);
-  // 危機語を含む一文をそのまま保存したときに、支援先を添えるための印（保存は止めない・本人の言葉を消さない）
-  const [savedCrisisSentence, setSavedCrisisSentence] = useState(false);
+  // 危機語を含む一文をそのまま保存するときに、支援先を添えるための印（保存は止めない・本人の言葉を消さない）。
+  // 支援先の案内は保存を待たずにすぐ出し、「ポケットへ保存しました」は書き終わってから足す
+  const [crisisSupportShown, setCrisisSupportShown] = useState(false);
+  const [crisisSentenceSaved, setCrisisSentenceSaved] = useState(false);
   // 空のまま「このままポケットへ保存」を押したとき、黙らずに空の欄を示す（B-10）
   const [sentenceMissing, setSentenceMissing] = useState(false);
 
@@ -395,7 +399,8 @@ export function PatientMediaDeck({
                       onClick={() => {
                         setSentence(preset.sentence);
                         setRephraseOutcome(undefined);
-                        setSavedCrisisSentence(false);
+                        setCrisisSupportShown(false);
+                        setCrisisSentenceSaved(false);
                         setSavedLocalChip(undefined);
                       }}
                     >
@@ -421,7 +426,8 @@ export function PatientMediaDeck({
                   setSentenceMissing(false);
                   setRephraseOutcome(undefined);
                   // 「保存済み」は前の文のこと。書き換えたら、また保存できる表示に戻す
-                  setSavedCrisisSentence(false);
+                  setCrisisSupportShown(false);
+                  setCrisisSentenceSaved(false);
                   setSavedLocalChip(undefined);
                 }}
               />
@@ -472,12 +478,20 @@ export function PatientMediaDeck({
                     return;
                   }
                   setSentenceMissing(false);
-                  onSaveOneLinerToPocket(module.patientCopy.whenUseful, sentence.trim(), module.id);
-                  setSavedCrisisSentence(detectCrisisSignals(sentence).triggered);
-                  setSavedLocalChip("direct");
-                  window.setTimeout(() => {
-                    setSavedLocalChip(undefined);
-                  }, 2200);
+                  // 危機語を含む一文なら、支援先の案内は保存を待たずにすぐ出す（安全の案内を保存の都合で遅らせない・A-2）
+                  setCrisisSupportShown(detectCrisisSignals(sentence).triggered);
+                  setCrisisSentenceSaved(false);
+                  // 「保存済み」「ポケットへ保存しました」は、端末への書き込みが終わってから出す
+                  void onSaveOneLinerToPocket(module.patientCopy.whenUseful, sentence.trim(), module.id).then((outcome) => {
+                    if (outcome !== "saved") {
+                      return;
+                    }
+                    setCrisisSentenceSaved(true);
+                    setSavedLocalChip("direct");
+                    window.setTimeout(() => {
+                      setSavedLocalChip(undefined);
+                    }, 2200);
+                  });
                 }}
               >
                 {savedLocalChip === "direct" ? <IconCheck /> : null}
@@ -501,9 +515,9 @@ export function PatientMediaDeck({
               </div>
             ) : null}
 
-            {savedCrisisSentence ? (
+            {crisisSupportShown ? (
               <div className="crisis-stop-card" role="status">
-                <h5>ポケットへ保存しました</h5>
+                {crisisSentenceSaved ? <h5>ポケットへ保存しました</h5> : null}
                 <p>
                   つらい気持ちや身の安全に関わる言葉が入っています。ひとりで抱えず、支援先や 119・110、信頼できる人へつながってください。
                 </p>
@@ -542,7 +556,7 @@ export function PatientMediaDeck({
                         type="button"
                         className="patient-btn"
                         onClick={() => {
-                          onSaveOneLinerToPocket(module.patientCopy.whenUseful, cand.sentence, module.id);
+                          void onSaveOneLinerToPocket(module.patientCopy.whenUseful, cand.sentence, module.id);
                         }}
                       >
                         この言い方をポケットへ保存

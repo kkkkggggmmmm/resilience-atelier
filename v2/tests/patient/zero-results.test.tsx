@@ -6,6 +6,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { PATIENT_TONES } from "../../src/patient/patientData.ts";
 import { createEmptyPatientState } from "../../src/patient/store/patientStore.ts";
 import { StudioSpace } from "../../src/patient/studio/StudioSpace.tsx";
+import { stateChangeStub } from "../support/savedNow.ts";
 
 afterEach(() => {
   cleanup();
@@ -17,7 +18,7 @@ const renderStudio = (): void => {
       state={createEmptyPatientState(1_000)}
       toneCopy={PATIENT_TONES.tones.friendly}
       safetyCopy={PATIENT_TONES.safetyLocked}
-      onStateChange={vi.fn()}
+      onStateChange={stateChangeStub()}
       onOpenSupport={vi.fn()}
     />,
   );

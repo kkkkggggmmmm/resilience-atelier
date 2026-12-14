@@ -24,7 +24,11 @@ import {
   swapBackIntoPocket,
   updatePreferences,
 } from "../store/patientStore.ts";
+import { describeNotSaved, FAILURE_SHOWN_NEAR_ACTION, type RequestSave, type SaveOutcome } from "../store/saveOutcome.ts";
 import { ModuleDetailView } from "./ModuleDetailView.tsx";
+
+/** おかえり画面の「今日は休む」で付けた休む記録の書き込み。pending は書いている途中（B-12）。 */
+export type WelcomeRestState = "pending" | SaveOutcome;
 
 export interface StudioSpaceProps {
   readonly state: PatientStateSnapshot;
@@ -36,11 +40,15 @@ export interface StudioSpaceProps {
    */
   readonly initialGear?: StudioGear;
   readonly initialShelf?: PatientShelf;
-  /** 開いた時点で、もう休んだ記録を付けてあるときの知らせ（おかえり画面の「今日は休む」から来たとき・B-12） */
-  readonly initialRecoveryNotice?: string;
+  /**
+   * おかえり画面の「今日は休む」から来たとき、その休む記録の書き込み（B-12）。
+   * 書き終わったら（saved）先頭で「記録しました」と伝え、書けなかったらそう伝えて、記録のボタンをもう一度出す。
+   */
+  readonly welcomeRest?: WelcomeRestState;
   readonly controlledModuleId?: string;
   readonly onModuleChange?: (moduleId: string | undefined) => void;
-  readonly onStateChange: (next: PatientStateSnapshot) => void;
+  /** 記録を変える。返す約束（Promise）は、端末への書き込みが終わってから結果を渡す */
+  readonly onStateChange: RequestSave;
   readonly onOpenSupport: () => void;
   readonly reducedMotionOverride?: boolean;
   readonly rephraseEndpoint?: string | undefined;
@@ -82,7 +90,7 @@ export function StudioSpace({
   safetyCopy,
   initialGear,
   initialShelf,
-  initialRecoveryNotice,
+  welcomeRest,
   controlledModuleId,
   onModuleChange,
   onStateChange,
@@ -105,8 +113,15 @@ export function StudioSpace({
   const focusFirstResultPending = useRef(false);
   const [activeModuleId, setActiveModuleId] = useState<string | undefined>(controlledModuleId);
   const [recoveryNote, setRecoveryNote] = useState("");
-  const [recoveryDoneMessage, setRecoveryDoneMessage] = useState(initialRecoveryNotice ?? "");
+  // 休んだ記録を書き終えたときの知らせと、書けなかったときの知らせ（どちらもカードの先頭に 1 行で出す・B-12）
+  const [recoveryDoneMessage, setRecoveryDoneMessage] = useState(welcomeRest === "saved" ? safetyCopy.welcomeRestRecorded : "");
+  const [recoveryNotSaved, setRecoveryNotSaved] = useState(
+    welcomeRest === undefined || welcomeRest === "pending" || welcomeRest === "saved" ? "" : describeNotSaved(welcomeRest),
+  );
   const recoveryDoneRef = useRef<HTMLParagraphElement>(null);
+  const recoveryNotSavedRef = useRef<HTMLParagraphElement>(null);
+  // 書いている途中にもう一度押して、休んだ記録を二重にしない
+  const recordingRestRef = useRef(false);
   const [dismissedNotice, setDismissedNotice] = useState("");
 
   // 外部ハッシュ・ブラウザ戻る操作と同期
@@ -141,12 +156,35 @@ export function StudioSpace({
     scroller.scrollTop = 0;
   }, [activeModuleId]);
 
-  // 休んだ記録を付けたら、その知らせへフォーカスを移す（押したボタンは消える。おかえり画面から来たときも同じ・B-12）
+  // おかえり画面の「今日は休む」の書き込みが終わったら、その結果を先頭の知らせにする
+  useEffect(() => {
+    if (welcomeRest === undefined || welcomeRest === "pending") {
+      return;
+    }
+    if (welcomeRest === "saved") {
+      setRecoveryDoneMessage(safetyCopy.welcomeRestRecorded);
+      setRecoveryNotSaved("");
+      return;
+    }
+    setRecoveryNotSaved(describeNotSaved(welcomeRest));
+  }, [welcomeRest, safetyCopy.welcomeRestRecorded]);
+
+  // 休んだ記録を書き終えたら、その知らせへフォーカスを移す（押したボタンは消える。おかえり画面から来たときも同じ・B-12）
   useEffect(() => {
     if (recoveryDoneMessage !== "") {
       recoveryDoneRef.current?.focus();
     }
   }, [recoveryDoneMessage]);
+
+  // 書けなかったときも、その知らせへフォーカスを移す（記録のボタンはすぐ下に残す）
+  useEffect(() => {
+    if (recoveryNotSaved !== "") {
+      recoveryNotSavedRef.current?.focus();
+    }
+  }, [recoveryNotSaved]);
+
+  // 書き終わるまで（おかえり画面から来て書いている途中）は、記録のボタンとメモ欄を出さない（二重に記録しない）
+  const showRecordControls = recoveryDoneMessage === "" && welcomeRest !== "pending";
 
   // 0 件の案内から絞り込みを外したら、押したボタンは消えるので、出てきた最初の教材へフォーカスを移す（B-8）
   useEffect(() => {
@@ -171,7 +209,7 @@ export function StudioSpace({
         safetyCopy={safetyCopy}
         soundOptIn={state.preferences.soundOptIn}
         onToggleSound={(enabled) => {
-          onStateChange(updatePreferences(state, { soundOptIn: enabled }));
+          void onStateChange(updatePreferences(state, { soundOptIn: enabled }));
         }}
         onSaveToPocket={(ifCondition, thenAction, settingTag, sourceModuleId) => {
           const result = savePocketItem(state, {
@@ -182,19 +220,14 @@ export function StudioSpace({
             ...(settingTag === undefined ? {} : { settingTag }),
             pinnedInPocket: true,
           });
-          onStateChange(result.next);
-          return result;
+          return onStateChange(result.next, FAILURE_SHOWN_NEAR_ACTION).then((outcome) => ({ report: result, outcome }));
         }}
         pocketItems={state.pocketItems}
-        onReturnShelvedToPocket={(swap) => {
-          onStateChange(swapBackIntoPocket(state, swap.shelvedId, swap.newId));
-        }}
-        onSetClinicLine={(line, contextNote) => {
-          onStateChange(saveClinicLine(state, line, contextNote));
-        }}
+        onReturnShelvedToPocket={(swap) => onStateChange(swapBackIntoPocket(state, swap.shelvedId, swap.newId), FAILURE_SHOWN_NEAR_ACTION)}
+        onSetClinicLine={(line, contextNote) => onStateChange(saveClinicLine(state, line, contextNote), FAILURE_SHOWN_NEAR_ACTION)}
         currentClinicLine={state.clinicLine?.text}
         onRecordTriedMix={(moduleId, conditionId) => {
-          onStateChange(recordTriedMix(state, moduleId, conditionId));
+          void onStateChange(recordTriedMix(state, moduleId, conditionId));
         }}
         onBack={() => {
           selectModule(undefined);
@@ -240,7 +273,7 @@ export function StudioSpace({
                 onClick={() => {
                   setGearChoice(item.id);
                   setDismissedNotice("");
-                  onStateChange(updatePreferences(state, { preferredGear: item.id }));
+                  void onStateChange(updatePreferences(state, { preferredGear: item.id }));
                 }}
               >
                 <span className="gear-btn__title">{item.title}</span>
@@ -258,6 +291,11 @@ export function StudioSpace({
           {recoveryDoneMessage !== "" ? (
             <p ref={recoveryDoneRef} tabIndex={-1} className="patient-status patient-status--notice recovery-done" role="status">
               {recoveryDoneMessage}
+            </p>
+          ) : null}
+          {recoveryDoneMessage === "" && recoveryNotSaved !== "" ? (
+            <p ref={recoveryNotSavedRef} tabIndex={-1} className="patient-error" role="alert">
+              {recoveryNotSaved}
             </p>
           ) : null}
           <p>{safetyCopy.recoveryIntro}</p>
@@ -284,7 +322,7 @@ export function StudioSpace({
             </div>
           ) : null}
 
-          {recoveryDoneMessage === "" ? (
+          {showRecordControls ? (
             <div className="patient-field">
               <label htmlFor={recoveryNoteId}>ひとことメモ（任意・空でも構いません）</label>
               <input
@@ -301,14 +339,26 @@ export function StudioSpace({
           ) : null}
 
           <div className="patient-btn-row">
-            {recoveryDoneMessage === "" ? (
+            {showRecordControls ? (
               <button
                 type="button"
                 className="patient-btn patient-btn--primary"
                 onClick={() => {
-                  onStateChange(recordRecoverySession(state, recoveryNote));
-                  setRecoveryNote("");
-                  setRecoveryDoneMessage(safetyCopy.recoveryCompleteMessage);
+                  if (recordingRestRef.current) {
+                    return;
+                  }
+                  recordingRestRef.current = true;
+                  // 「記録しました」は書き終わってから出す。書けなかったら、メモを残したままそう伝える
+                  void onStateChange(recordRecoverySession(state, recoveryNote), FAILURE_SHOWN_NEAR_ACTION).then((outcome) => {
+                    recordingRestRef.current = false;
+                    if (outcome !== "saved") {
+                      setRecoveryNotSaved(describeNotSaved(outcome));
+                      return;
+                    }
+                    setRecoveryNote("");
+                    setRecoveryNotSaved("");
+                    setRecoveryDoneMessage(safetyCopy.recoveryCompleteMessage);
+                  });
                 }}
               >
                 今日は休む（回復セッション完了）
@@ -341,7 +391,7 @@ export function StudioSpace({
                     className={active ? "patient-pill is-active" : "patient-pill"}
                     aria-pressed={active}
                     onClick={() => {
-                      onStateChange(updatePreferences(state, { tone: toneKey }));
+                      void onStateChange(updatePreferences(state, { tone: toneKey }));
                     }}
                   >
                     {PATIENT_TONES.tones[toneKey].label}

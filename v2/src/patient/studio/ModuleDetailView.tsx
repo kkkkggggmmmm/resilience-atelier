@@ -18,7 +18,15 @@ import { PrototypeNote } from "../PrototypeNote.tsx";
 import { PatientMediaDeck } from "../media/PatientMediaDeck.tsx";
 import { ConditionMixPanel } from "../mix/ConditionMixPanel.tsx";
 import type { IfThenPocketItem, SafetyLockedCopy, ToneVariantCopy } from "../model/types.ts";
-import { describePocketSave, SaveNotice, shelvedSwapOf, SWAPPED_BACK_MESSAGE, type PocketSaveReport, type ShelvedSwap } from "../pocket/SaveNotice.tsx";
+import {
+  describePocketSave,
+  SaveNotice,
+  shelvedSwapOf,
+  SWAPPED_BACK_MESSAGE,
+  type SettledPocketSave,
+  type ShelvedSwap,
+} from "../pocket/SaveNotice.tsx";
+import { describeNotSaved, type SaveOutcome } from "../store/saveOutcome.ts";
 import { findSamePocketItem } from "../store/patientStore.ts";
 import { getProfileForModule } from "../patientData.ts";
 
@@ -31,18 +39,21 @@ export interface ModuleDetailViewProps {
   readonly safetyCopy: SafetyLockedCopy;
   readonly soundOptIn: boolean;
   readonly onToggleSound: (enabled: boolean) => void;
-  /** 保存して、何が起きたか（新しく入れた・もうあった・棚から戻した・上限で棚へしまった一文）を返す */
+  /**
+   * 保存して、端末への書き込みが終わったら、何が起きたか（新しく入れた・もうあった・棚から戻した・上限で棚へしまった一文）と
+   * 書き込みの結果を返す。「残しました」は書き終わってから出す
+   */
   readonly onSaveToPocket: (
     ifCondition: string,
     thenAction: string,
     settingTag: string | undefined,
     sourceModuleId: string,
-  ) => PocketSaveReport;
+  ) => Promise<SettledPocketSave>;
   /** いまのポケットと棚の一文。保存ボタンの「ポケットにあります」を、実際の中身から出すため */
   readonly pocketItems: readonly IfThenPocketItem[];
-  /** 上限で棚へしまった一文を手元へ戻し、いま入れた一文を棚へ置く */
-  readonly onReturnShelvedToPocket?: (swap: ShelvedSwap) => void;
-  readonly onSetClinicLine: (line: string, contextNote: string) => void;
+  /** 上限で棚へしまった一文を手元へ戻し、いま入れた一文を棚へ置く（書き込みが終わったら結果を返す） */
+  readonly onReturnShelvedToPocket?: (swap: ShelvedSwap) => Promise<SaveOutcome>;
+  readonly onSetClinicLine: (line: string, contextNote: string) => Promise<SaveOutcome>;
   /** いま控えている「診察で見せる一行」（ないときは undefined）。別の一文で置き換える前に確かめる（A-6）。 */
   readonly currentClinicLine: string | undefined;
   readonly onRecordTriedMix: (moduleId: string, conditionId: string) => void;
@@ -91,10 +102,19 @@ export function ModuleDetailView({
     headingRef.current?.focus({ preventScroll: true });
   }, [module.id]);
 
-  const reportSave = (place: SavePlace, report: PocketSaveReport, addedMessage: string): void => {
+  // 書き込みが終わってから、押した場所のすぐ下に結果を出す。書けなかったときは、保存していないことを出す
+  const reportSave = (place: SavePlace, saving: Promise<SettledPocketSave>, addedMessage: string): Promise<SaveOutcome> => {
     // 「戻す」を押すとそのボタンは消えるので、押す前にいた場所（保存ボタン）へ戻れるよう覚えておく
-    noticeReturnFocusRef.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    setSaveNotice({ place, message: describePocketSave(report, addedMessage), swap: shelvedSwapOf(report) });
+    const pressed = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    return saving.then(({ report, outcome }) => {
+      noticeReturnFocusRef.current = pressed;
+      setSaveNotice(
+        outcome === "saved"
+          ? { place, message: describePocketSave(report, addedMessage), swap: shelvedSwapOf(report) }
+          : { place, message: describeNotSaved(outcome), swap: undefined },
+      );
+      return outcome;
+    });
   };
 
   const noticeFor = (place: SavePlace) => {
@@ -108,10 +128,13 @@ export function ModuleDetailView({
           : {
               actionLabel: "しまった一文を手元に戻す",
               onAction: () => {
-                onReturnShelvedToPocket(swap);
-                setSaveNotice({ place, message: SWAPPED_BACK_MESSAGE, swap: undefined });
+                // 押したボタンはすぐ消し（二度押さない）、結果の 1 行は書き終わってから出す
+                setSaveNotice({ place, message: active?.message ?? "", swap: undefined });
                 const back = noticeReturnFocusRef.current;
                 if (back?.isConnected === true) back.focus();
+                void onReturnShelvedToPocket(swap).then((outcome) => {
+                  setSaveNotice({ place, message: outcome === "saved" ? SWAPPED_BACK_MESSAGE : describeNotSaved(outcome), swap: undefined });
+                });
               },
             })}
       />
@@ -121,9 +144,13 @@ export function ModuleDetailView({
   // 前に控えた一行を、黙って置き換えない。違う一行があるときは、いまの一行を見せて確かめる（A-6）
   const [pendingClinicLine, setPendingClinicLine] = useState<string | undefined>(undefined);
   const setClinicLine = (line: string): void => {
-    onSetClinicLine(line, module.patientCopy.headline);
     setPendingClinicLine(undefined);
-    setStatusMessage("「診察で見せる一行」へセットしました。今すぐポケットから大きく表示できます。");
+    // 「セットしました」は書き終わってから出す
+    void onSetClinicLine(line, module.patientCopy.headline).then((outcome) => {
+      setStatusMessage(
+        outcome === "saved" ? "「診察で見せる一行」へセットしました。今すぐポケットから大きく表示できます。" : describeNotSaved(outcome),
+      );
+    });
   };
 
   // TIER_3 専用ビュー（相談準備・治療理解・緊急支援のみ）
@@ -295,13 +322,11 @@ export function ModuleDetailView({
                   type="button"
                   className="patient-btn patient-btn--primary"
                   onClick={() => {
-                    const report = onSaveToPocket(
-                      module.patientCopy.whenUseful,
-                      line,
-                      PATIENT_SHELF_LABELS[module.patientShelf],
-                      module.id,
+                    void reportSave(
+                      "lines",
+                      onSaveToPocket(module.patientCopy.whenUseful, line, PATIENT_SHELF_LABELS[module.patientShelf], module.id),
+                      "ポケットへ残しました。",
                     );
-                    reportSave("lines", report, "ポケットへ残しました。");
                   }}
                 >
                   {inPocket ? <IconCheck /> : null}
@@ -327,10 +352,13 @@ export function ModuleDetailView({
             safetyCopy={safetyCopy}
             soundOptIn={soundOptIn}
             onToggleSound={onToggleSound}
-            onSaveOneLinerToPocket={(ifCond, thenAct, modId) => {
-              const report = onSaveToPocket(ifCond, thenAct, PATIENT_SHELF_LABELS[module.patientShelf], modId);
-              reportSave("rephrase", report, "言い換えた一文をポケットへ保存しました。");
-            }}
+            onSaveOneLinerToPocket={(ifCond, thenAct, modId) =>
+              reportSave(
+                "rephrase",
+                onSaveToPocket(ifCond, thenAct, PATIENT_SHELF_LABELS[module.patientShelf], modId),
+                "言い換えた一文をポケットへ保存しました。",
+              )
+            }
             onOpenSupport={onOpenSupport}
             {...(reducedMotionOverride === undefined ? {} : { reducedMotionOverride })}
             rephraseEndpoint={rephraseEndpoint}
@@ -344,10 +372,9 @@ export function ModuleDetailView({
             module={module}
             introCopy={toneCopy.mixIntro}
             onRecordTriedMix={onRecordTriedMix}
-            onSaveTakeaway={(ifCond, thenAct, tag, modId) => {
-              const report = onSaveToPocket(ifCond, thenAct, tag, modId);
-              reportSave("mix", report, "条件ミックスの If-Then をポケットへ持ち帰りました。");
-            }}
+            onSaveTakeaway={(ifCond, thenAct, tag, modId) =>
+              reportSave("mix", onSaveToPocket(ifCond, thenAct, tag, modId), "条件ミックスの If-Then をポケットへ持ち帰りました。")
+            }
           />
         </ModuleFold>
         {noticeFor("mix")}

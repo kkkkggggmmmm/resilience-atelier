@@ -12,6 +12,7 @@ import { PatientWorkspace } from "../../src/patient/PatientWorkspace.tsx";
 import { createEmptyPatientState, savePatientState } from "../../src/patient/store/patientStore.ts";
 import { StudioSpace } from "../../src/patient/studio/StudioSpace.tsx";
 import { WELCOME_BACK_THRESHOLD_MS } from "../../src/patient/studio/welcomeBack.ts";
+import { savedNow } from "../support/savedNow.ts";
 
 afterEach(() => {
   cleanup();
@@ -39,14 +40,16 @@ describe("B-12 おかえり画面の「今日は休む」", () => {
     });
     fireEvent.click(screen.getByRole("button", { name: "今日は休む" }));
 
-    // 移った先の先頭で 1 行で伝え、フォーカスもそこへ（押したボタンは消える）
-    const notice = within(recoveryCard()).getByRole("status");
+    // 書き終わったら、移った先の先頭で 1 行で伝え、フォーカスもそこへ（押したボタンは消える）
+    const notice = await within(recoveryCard()).findByRole("status");
     expect(notice.textContent).toBe(restRecorded);
     expect(restRecorded.startsWith("休む日として記録しました。")).toBe(true);
     // すぐ下の「今日は休む日です。…画面を閉じて大丈夫です。」を、知らせでもう一度言わない（B-4 の繰り返しを減らす）
     expect(within(recoveryCard()).getByText(PATIENT_TONES.safetyLocked.recoveryIntro)).toBeDefined();
     expect(restRecorded).not.toMatch(/画面を閉じ/u);
-    expect(document.activeElement).toBe(notice);
+    await waitFor(() => {
+      expect(document.activeElement).toBe(notice);
+    });
     // もう記録したので、記録のボタンとメモ欄は出さない（押し直して二重にしない）
     expect(within(recoveryCard()).queryByRole("button", { name: /今日は休む（回復セッション完了）/u })).toBeNull();
     expect(within(recoveryCard()).queryByLabelText(/ひとことメモ/u)).toBeNull();
@@ -62,10 +65,11 @@ describe("B-12 おかえり画面の「今日は休む」", () => {
 });
 
 describe("B-12 リカバリーギアの「今日は休む（回復セッション完了）」", () => {
-  it("records once, moves focus to the message and does not offer the same button again", () => {
+  it("records once, moves focus to the message and does not offer the same button again", async () => {
     let latest: PatientStateSnapshot = createEmptyPatientState(1_000);
     const onStateChange = vi.fn((next: PatientStateSnapshot) => {
       latest = next;
+      return savedNow();
     });
     render(
       <StudioSpace
@@ -82,9 +86,12 @@ describe("B-12 リカバリーギアの「今日は休む（回復セッショ�
 
     expect(onStateChange).toHaveBeenCalledTimes(1);
     expect(latest.recoveryRecords.map((rec) => rec.note)).toEqual(["早めに横になる"]);
-    const notice = within(recoveryCard()).getByRole("status");
+    // 「記録しました」は書き終わってから出る
+    const notice = await within(recoveryCard()).findByRole("status");
     expect(notice.textContent).toBe(PATIENT_TONES.safetyLocked.recoveryCompleteMessage);
-    expect(document.activeElement).toBe(notice);
+    await waitFor(() => {
+      expect(document.activeElement).toBe(notice);
+    });
     expect(within(recoveryCard()).queryByRole("button", { name: /今日は休む（回復セッション完了）/u })).toBeNull();
   });
 });

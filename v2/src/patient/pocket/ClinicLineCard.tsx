@@ -11,12 +11,14 @@ import { requestPrint } from "../../adapters/externalLinkAdapter.ts";
 import { IconExpand, IconPhone } from "../../shell/icons.tsx";
 import { useModalFocus } from "../../shell/useModalFocus.ts";
 import type { ClinicOneLiner } from "../model/types.ts";
+import { describeNotSaved, type SaveOutcome } from "../store/saveOutcome.ts";
 
 export interface ClinicLineCardProps {
   readonly clinicLine?: ClinicOneLiner;
   readonly openRequestCount?: number;
-  readonly onSave: (text: string, contextNote?: string) => void;
-  readonly onClear: () => void;
+  /** 控える。返す約束（Promise）は、端末への書き込みが終わってから結果を渡す。「控えました ✓」はそれを見てから出す */
+  readonly onSave: (text: string, contextNote?: string) => Promise<SaveOutcome>;
+  readonly onClear: () => Promise<SaveOutcome>;
   /** 全画面の中の「支援先」から、支援先の画面を開く */
   readonly onOpenSupport?: () => void;
 }
@@ -31,6 +33,8 @@ export function ClinicLineCard({ clinicLine, openRequestCount = 0, onSave, onCle
   const [printStatus, setPrintStatus] = useState("");
   const [confirmClear, setConfirmClear] = useState(false);
   const [savedStamp, setSavedStamp] = useState(false);
+  // 書けなかったときの 1 行。ポケットの上の知らせは、この欄から見えないことがあるので、ボタンのすぐ下に出す
+  const [notSaved, setNotSaved] = useState("");
 
   const lastHandledOpenRef = useRef(openRequestCount);
   const closeBtnRef = useRef<HTMLButtonElement>(null);
@@ -168,10 +172,15 @@ export function ClinicLineCard({ clinicLine, openRequestCount = 0, onSave, onCle
                   type="button"
                   className="patient-btn patient-btn--danger"
                   onClick={() => {
-                    onClear();
                     setDraft("");
                     setNoteDraft("");
                     setConfirmClear(false);
+                    setNotSaved("");
+                    void onClear().then((outcome) => {
+                      if (outcome !== "saved") {
+                        setNotSaved(describeNotSaved(outcome));
+                      }
+                    });
                   }}
                 >
                   本当にこの一行を消す
@@ -206,12 +215,20 @@ export function ClinicLineCard({ clinicLine, openRequestCount = 0, onSave, onCle
         onSubmit={(event) => {
           event.preventDefault();
           if (draft.trim() !== "") {
-            onSave(draft, noteDraft);
             setConfirmClear(false);
-            setSavedStamp(true);
-            window.setTimeout(() => {
-              setSavedStamp(false);
-            }, 2500);
+            setNotSaved("");
+            // 「控えました ✓」は、端末への書き込みが終わってから出す。書けなかったら、ボタンのすぐ下でそう伝える
+            void onSave(draft, noteDraft).then((outcome) => {
+              if (outcome !== "saved") {
+                setSavedStamp(false);
+                setNotSaved(describeNotSaved(outcome));
+                return;
+              }
+              setSavedStamp(true);
+              window.setTimeout(() => {
+                setSavedStamp(false);
+              }, 2500);
+            });
           }
         }}
       >
@@ -246,6 +263,11 @@ export function ClinicLineCard({ clinicLine, openRequestCount = 0, onSave, onCle
             {savedStamp ? "控えました ✓" : "この一文を控える"}
           </button>
         </div>
+        {notSaved !== "" ? (
+          <p className="patient-error" role="alert">
+            {notSaved}
+          </p>
+        ) : null}
       </form>
     </section>
   );

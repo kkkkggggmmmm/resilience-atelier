@@ -152,7 +152,10 @@ describe("B-13 自分の連絡先 on 支援先", () => {
     const call = within(region).getByRole("link", { name: "03-1234-5678 に電話する（主治医（テストクリニック））" });
     expect(call.getAttribute("href")).toBe("tel:0312345678");
     expect(within(region).getByText("平日 9〜17 時")).toBeDefined();
-    expect(within(region).getByRole("status").textContent).toBe("「主治医（テストクリニック）」を控えました。番号を押すと、この画面から電話できます。");
+    // 「控えました」は、書き込みが終わってから出る
+    await waitFor(() => {
+      expect(within(region).getByRole("status").textContent).toBe("「主治医（テストクリニック）」を控えました。番号を押すと、この画面から電話できます。");
+    });
     expect(document.activeElement).toBe(within(region).getByRole("heading", { name: "自分の連絡先" }));
 
     // ページを閉じて開き直しても、この端末に残っている
@@ -191,8 +194,11 @@ describe("B-13 自分の連絡先 on 支援先", () => {
     // 消す → 元に戻す（同じ位置へ）
     fireEvent.click(within(region).getByRole("button", { name: "「姉」の控えを消す" }));
     expect(within(region).queryByText("姉")).toBeNull();
-    const undo = within(region).getByRole("button", { name: "元に戻す" });
-    expect(document.activeElement).toBe(undo);
+    // 「消しました（元に戻す）」は書き込みが終わってから出て、フォーカスもそこへ移る
+    const undo = await within(region).findByRole("button", { name: "元に戻す" });
+    await waitFor(() => {
+      expect(document.activeElement).toBe(undo);
+    });
     expect(within(region).getByRole("status").textContent).toContain("「姉」の控えを消しました。");
     fireEvent.click(undo);
     expect(within(region).getAllByRole("heading", { level: 3 }).map((h) => h.textContent)).toEqual([
@@ -200,7 +206,9 @@ describe("B-13 自分の連絡先 on 支援先", () => {
       "姉",
       "市の保健センター",
     ]);
-    expect(within(region).getByRole("status").textContent).toBe("「姉」の控えを戻しました。");
+    await waitFor(() => {
+      expect(within(region).getByRole("status").textContent).toBe("「姉」の控えを戻しました。");
+    });
   });
 
   it("returns focus to the button that opened the form when the form is closed without saving", async () => {

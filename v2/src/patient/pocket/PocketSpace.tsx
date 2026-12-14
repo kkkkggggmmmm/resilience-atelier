@@ -30,6 +30,7 @@ import {
   upsertPocketItem,
   type DeletedPocketItem,
 } from "../store/patientStore.ts";
+import { describeNotSaved, FAILURE_SHOWN_NEAR_ACTION, isNotSavedMessage, type RequestSave } from "../store/saveOutcome.ts";
 import { ClinicLineCard } from "./ClinicLineCard.tsx";
 import {
   describePocketSave,
@@ -66,7 +67,8 @@ export interface PocketSpaceProps {
   readonly state: PatientStateSnapshot;
   readonly toneCopy: ToneVariantCopy;
   readonly clinicOpenRequestCount?: number;
-  readonly onStateChange: (next: PatientStateSnapshot) => void;
+  /** 記録を変える。返す約束（Promise）は、端末への書き込みが終わってから結果を渡す */
+  readonly onStateChange: RequestSave;
   readonly onOpenSupport: () => void;
   readonly onQuickRest?: () => void;
 }
@@ -159,32 +161,48 @@ export function PocketSpace({
     });
   };
 
+  /** 記録を変え、端末への書き込みが終わってから結果を知らせる。書けなかったときは、保存していないことを知らせる。 */
+  const commitThen = (next: PatientStateSnapshot, onSaved: () => void): void => {
+    void onStateChange(next, FAILURE_SHOWN_NEAR_ACTION).then((outcome) => {
+      if (outcome === "saved") {
+        onSaved();
+        return;
+      }
+      setFeedback(describeNotSaved(outcome));
+    });
+  };
+
   const handleRemoveWithUndo = (item: IfThenPocketItem): void => {
     const removed = removePocketItemWithUndo(state, item.id);
-    onStateChange(removed.next);
-    setDeletedItem(removed.deleted);
-    setFeedback("ポケットから 1 文を消しました。");
-    if (undoTimerRef.current !== undefined) {
-      window.clearTimeout(undoTimerRef.current);
-    }
-    undoTimerRef.current = window.setTimeout(() => {
-      setDeletedItem(undefined);
-    }, 5500);
+    commitThen(removed.next, () => {
+      setDeletedItem(removed.deleted);
+      setFeedback("ポケットから 1 文を消しました。");
+      if (undoTimerRef.current !== undefined) {
+        window.clearTimeout(undoTimerRef.current);
+      }
+      undoTimerRef.current = window.setTimeout(() => {
+        setDeletedItem(undefined);
+      }, 5500);
+    });
   };
 
   return (
     <div className="patient-space">
       {feedback !== "" ? (
-        <div className="patient-status patient-status--notice pocket-toast" role="status">
+        <div
+          className={`patient-status patient-status--notice pocket-toast${isNotSavedMessage(feedback) ? " patient-status--problem" : ""}`}
+          role="status"
+        >
           <span>{feedback}</span>
           {deletedItem !== undefined ? (
             <button
               type="button"
               className="patient-btn pocket-toast__undo"
               onClick={() => {
-                onStateChange(restorePocketItem(state, deletedItem));
                 setDeletedItem(undefined);
-                setFeedback("消した一文を元に戻しました。");
+                commitThen(restorePocketItem(state, deletedItem), () => {
+                  setFeedback("消した一文を元に戻しました。");
+                });
               }}
             >
               元に戻す
@@ -277,7 +295,7 @@ export function PocketSpace({
                           return;
                         }
                         setEditMissing(NO_MISSING);
-                        onStateChange(
+                        commitThen(
                           upsertPocketItem(state, {
                             id: item.id,
                             origin: item.origin,
@@ -287,9 +305,11 @@ export function PocketSpace({
                             settingTag: editTag,
                             pinnedInPocket: item.pinnedInPocket,
                           }),
+                          () => {
+                            setFeedback("一文を更新しました。");
+                          },
                         );
                         setEditingId(undefined);
-                        setFeedback("一文を更新しました。");
                       }}
                     >
                       <div className="patient-field">
@@ -402,8 +422,9 @@ export function PocketSpace({
                           type="button"
                           className="patient-btn"
                           onClick={() => {
-                            onStateChange(togglePocketPin(state, item.id));
-                            setFeedback("「アトリエの棚」へしまいました（消えていません）。");
+                            commitThen(togglePocketPin(state, item.id), () => {
+                              setFeedback("「アトリエの棚」へしまいました（消えていません）。");
+                            });
                           }}
                         >
                           棚へしまう
@@ -454,8 +475,9 @@ export function PocketSpace({
                           settingTag: starter.settingTag,
                           pinnedInPocket: true,
                         });
-                        onStateChange(result.next);
-                        setFeedback(describePocketSave(result, "ポケットへ残しました。"));
+                        commitThen(result.next, () => {
+                          setFeedback(describePocketSave(result, "ポケットへ残しました。"));
+                        });
                         // 押したボタン（見本の一覧）は消えるので、ポケットの見出しへフォーカスを移す
                         pocketHeadingRef.current?.focus();
                       }}
@@ -501,13 +523,19 @@ export function PocketSpace({
                 settingTag,
                 pinnedInPocket: true,
               });
-              onStateChange(result.next);
-              setIfText("");
-              setThenText("");
-              setSettingTag("");
-              setAddNotice({
-                message: describePocketSave(result, "自分の If-Then をポケットへ追加しました。"),
-                swap: shelvedSwapOf(result),
+              // 結果は書き終わってから出す。書けなかったときは、書いた文を欄に残したまま、そう伝える
+              void onStateChange(result.next, FAILURE_SHOWN_NEAR_ACTION).then((outcome) => {
+                if (outcome !== "saved") {
+                  setAddNotice({ message: describeNotSaved(outcome), swap: undefined });
+                  return;
+                }
+                setIfText("");
+                setThenText("");
+                setSettingTag("");
+                setAddNotice({
+                  message: describePocketSave(result, "自分の If-Then をポケットへ追加しました。"),
+                  swap: shelvedSwapOf(result),
+                });
               });
             }}
           >
@@ -572,8 +600,11 @@ export function PocketSpace({
                     onAction: () => {
                       const swap = addNotice.swap;
                       if (swap === undefined) return;
-                      onStateChange(swapBackIntoPocket(state, swap.shelvedId, swap.newId));
-                      setAddNotice({ message: SWAPPED_BACK_MESSAGE, swap: undefined });
+                      // 押したボタンはすぐ消し（二度押さない）、結果の 1 行は書き終わってから出す
+                      setAddNotice({ message: addNotice.message, swap: undefined });
+                      void onStateChange(swapBackIntoPocket(state, swap.shelvedId, swap.newId), FAILURE_SHOWN_NEAR_ACTION).then((outcome) => {
+                        setAddNotice({ message: outcome === "saved" ? SWAPPED_BACK_MESSAGE : describeNotSaved(outcome), swap: undefined });
+                      });
                       // 押したボタンは消えるので、すぐ上の保存ボタンへフォーカスを移す
                       addSubmitRef.current?.focus();
                     },
@@ -615,7 +646,7 @@ export function PocketSpace({
                   type="button"
                   className="patient-btn"
                   onClick={() => {
-                    onStateChange(removePersonalResource(state, res.id));
+                    void onStateChange(removePersonalResource(state, res.id));
                   }}
                 >
                   この支えを消す
@@ -642,11 +673,17 @@ export function PocketSpace({
               return;
             }
             setResError("");
-            setResTitle("");
-            setResWhen("");
-            setResAlt("");
-            onStateChange(added.value);
-            setFeedback("「私を支えるもの」を端末内に保存しました（外部へは送りません）。");
+            // 「保存しました」は書き終わってから出す。書けなかったときは、書いた内容を欄に残したまま、この欄のすぐ上でそう伝える
+            void onStateChange(added.value, FAILURE_SHOWN_NEAR_ACTION).then((outcome) => {
+              if (outcome !== "saved") {
+                setResError(describeNotSaved(outcome));
+                return;
+              }
+              setResTitle("");
+              setResWhen("");
+              setResAlt("");
+              setFeedback("「私を支えるもの」を端末内に保存しました（外部へは送りません）。");
+            });
           }}
         >
           <div className="patient-field">
@@ -717,14 +754,23 @@ export function PocketSpace({
       <ClinicLineCard
         {...(state.clinicLine === undefined ? {} : { clinicLine: state.clinicLine })}
         openRequestCount={clinicOpenRequestCount}
-        onSave={(text, note) => {
-          onStateChange(saveClinicLine(state, text, note));
-          setFeedback("「診察で見せる一行」を端末内に控えました。");
-        }}
-        onClear={() => {
-          onStateChange(clearClinicLine(state));
-          setFeedback("「診察で見せる一行」を消しました。");
-        }}
+        onSave={(text, note) =>
+          // 書けなかったことは、カードのボタンのすぐ下で伝える（ここでは書けたときだけ知らせる）
+          onStateChange(saveClinicLine(state, text, note), FAILURE_SHOWN_NEAR_ACTION).then((outcome) => {
+            if (outcome === "saved") {
+              setFeedback("「診察で見せる一行」を端末内に控えました。");
+            }
+            return outcome;
+          })
+        }
+        onClear={() =>
+          onStateChange(clearClinicLine(state), FAILURE_SHOWN_NEAR_ACTION).then((outcome) => {
+            if (outcome === "saved") {
+              setFeedback("「診察で見せる一行」を消しました。");
+            }
+            return outcome;
+          })
+        }
         onOpenSupport={onOpenSupport}
       />
     </div>

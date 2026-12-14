@@ -16,6 +16,7 @@ import {
   savePatientState,
   upsertPocketItem,
 } from "../../src/patient/store/patientStore.ts";
+import { NOT_SAVED_MESSAGES } from "../../src/patient/store/saveOutcome.ts";
 import { WELCOME_BACK_THRESHOLD_MS } from "../../src/patient/studio/welcomeBack.ts";
 
 afterEach(() => {
@@ -45,10 +46,17 @@ describe("PatientWorkspace (3 spaces + local-first + E2E sync UI)", () => {
     await waitFor(() => {
       expect(screen.getAllByRole("button", { name: /ポケットへ残す/u }).length).toBeGreaterThan(0);
     });
+    // 開いた直後の読み込み（端末の記録を読み、開いた時刻を書く）が終わってから押す。
+    // 読み込みの前に押した操作は、読み込んだ記録で画面を入れ替えるため保存されない（そのことは画面で伝える）
+    await waitFor(async () => {
+      const loaded = await readStoredPatientState(storage, 10_000);
+      expect(loaded.ok && loaded.value !== undefined).toBe(true);
+    });
     const firstSave = screen.getAllByRole("button", { name: /ポケットへ残す/u })[0];
     if (firstSave !== undefined) {
       fireEvent.click(firstSave);
     }
+    expect(await screen.findByText("ポケットへ残しました。")).toBeDefined();
 
     // Switch to Space 3 (アトリエの棚)
     fireEvent.click(screen.getByRole("button", { name: /3\. アトリエの棚/u }));
@@ -64,7 +72,8 @@ describe("PatientWorkspace (3 spaces + local-first + E2E sync UI)", () => {
     expect(within(recordsSection).getByText("手元に残した If-Then").nextSibling?.textContent).toBe("1 文");
     fireEvent.click(within(recordsSection).getByRole("button", { name: "消す" }));
     expect(within(recordsSection).getByText("手元に残した If-Then").nextSibling?.textContent).toBe("0 文");
-    fireEvent.click(within(recordsSection).getByRole("button", { name: "元に戻す" }));
+    // 「消しました（元に戻す）」は、書き込みが終わってから出る
+    fireEvent.click(await within(recordsSection).findByRole("button", { name: "元に戻す" }));
     expect(within(recordsSection).getByText("手元に残した If-Then").nextSibling?.textContent).toBe("1 文");
     // Must not show streak or ranking pressure
     expect(document.body.textContent).not.toContain("連続日数");
@@ -195,7 +204,9 @@ describe("PatientWorkspace (3 spaces + local-first + E2E sync UI)", () => {
     expect((await storedState())?.pocketItems.map((item) => item.thenAction)).toEqual([starterB.thenAction]);
     // タブ A の画面も、端末の最新（タブ B の 1 文）に入れ替わっている
     expect(tabA.container.textContent).toContain(starterB.thenAction);
-    expect(within(tabA.container).getByText(/いまの操作は保存していないので、もう一度お願いします/u)).toBeDefined();
+    // いまの操作は保存していないことを、押した場所の近く（ポケットの知らせ）で伝える。上の知らせは、なぜ（別のタブ）だけを言い、同じことを重ねない
+    expect(within(tabA.container).getByText(NOT_SAVED_MESSAGES.reloaded)).toBeDefined();
+    expect(within(tabA.container).queryByText(/いまの操作は保存していないので/u)).toBeNull();
 
     // 入れ替わったあとのタブ A の操作は、ふつうに保存される
     fireEvent.click(within(tabA.container).getByRole("button", { name: /3\. アトリエの棚/u }));
@@ -263,7 +274,10 @@ describe("PatientWorkspace (3 spaces + local-first + E2E sync UI)", () => {
     const secondAsk = await restoreWith();
     fireEvent.click(within(secondAsk).getByRole("button", { name: "置き換える" }));
     expect(ifThenCount()).toBe("2 文");
-    expect(privacy.textContent).toContain("暗号化バックアップを端末内で復号し、記録を置き換えました。");
+    // 「置き換えました」は、書き込みが終わってから出る
+    await waitFor(() => {
+      expect(privacy.textContent).toContain("暗号化バックアップを端末内で復号し、記録を置き換えました。");
+    });
     storage.close();
   }, 30_000);
 

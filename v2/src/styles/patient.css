@@ -1131,6 +1131,17 @@
   min-height: 44px;
 }
 
+/* 「保存できませんでした」の知らせは、済んだ知らせ（苔の縦線）と同じ見た目にしない。
+   .patient-error と同じ緋の枠・地・文字で囲む（色だけに頼らず、文でも「保存できませんでした」と書く） */
+.patient-status--problem,
+.save-notice--problem {
+  border: 1.5px solid var(--hi);
+  border-left-width: 4px;
+  background: var(--hi-wash);
+  color: var(--hi);
+  font-weight: 700;
+}
+
 /* 空のまま保存しようとした欄（B-10）。色だけに頼らず、太い枠と下の 1 行で示す */
 .patient-field input[aria-invalid="true"],
 .patient-field textarea[aria-invalid="true"] {

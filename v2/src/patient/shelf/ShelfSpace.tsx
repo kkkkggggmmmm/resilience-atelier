@@ -25,6 +25,7 @@ import {
   togglePocketPinWithReport,
   type DeletedPocketItem,
 } from "../store/patientStore.ts";
+import { describeNotSaved, FAILURE_SHOWN_NEAR_ACTION, isNotSavedMessage, type RequestSave } from "../store/saveOutcome.ts";
 import { PrototypeNote } from "../PrototypeNote.tsx";
 import { SaveNotice, shortenLine } from "../pocket/SaveNotice.tsx";
 import { EncryptedSyncPanel } from "./EncryptedSyncPanel.tsx";
@@ -72,7 +73,8 @@ export interface ShelfSpaceProps {
   readonly toneCopy: ToneVariantCopy;
   readonly syncTransport: SyncTransport;
   readonly notificationPlatform?: NotificationPlatform;
-  readonly onStateChange: (next: PatientStateSnapshot) => void;
+  /** 記録を変える。返す約束（Promise）は、端末への書き込みが終わってから結果を渡す */
+  readonly onStateChange: RequestSave;
   readonly onClearAllLocal: () => Promise<ClearAllOutcome>;
   /** この起動中だけのメモリ（一度だけのリカバリキー・暗号化バックアップ・開いた同期）。ワークスペースが持つ。 */
   readonly sessionMemory: ShelfSessionMemory;
@@ -218,15 +220,16 @@ export function ShelfSpace({
                     className="patient-btn"
                     onClick={() => {
                       const report = togglePocketPinWithReport(state, item.id);
-                      onStateChange(report.next);
                       const moved = report.movedToShelf[0];
-                      setPinNotice(
-                        item.pinnedInPocket
-                          ? "棚へしまいました（消えていません）。"
-                          : moved === undefined
-                            ? "ポケットへ戻しました。"
-                            : `ポケットへ戻しました。手元は ${String(RECOMMENDED_POCKET_PIN_LIMIT)} 件までなので、いちばん古い一文「${shortenLine(moved.thenAction)}」を棚へしまいました（消えていません）。`,
-                      );
+                      const done = item.pinnedInPocket
+                        ? "棚へしまいました（消えていません）。"
+                        : moved === undefined
+                          ? "ポケットへ戻しました。"
+                          : `ポケットへ戻しました。手元は ${String(RECOMMENDED_POCKET_PIN_LIMIT)} 件までなので、いちばん古い一文「${shortenLine(moved.thenAction)}」を棚へしまいました（消えていません）。`;
+                      // 書き終わってから知らせる。書けなかったときは、保存していないことを知らせる
+                      void onStateChange(report.next, FAILURE_SHOWN_NEAR_ACTION).then((outcome) => {
+                        setPinNotice(outcome === "saved" ? done : describeNotSaved(outcome));
+                      });
                     }}
                   >
                     {item.pinnedInPocket ? "棚へしまう" : "ポケットへ戻す"}
@@ -236,8 +239,14 @@ export function ShelfSpace({
                     className="patient-btn"
                     onClick={() => {
                       const removed = removePocketItemWithUndo(state, item.id);
-                      onStateChange(removed.next);
-                      setShelfDeleted(removed.deleted);
+                      // 「消しました（元に戻す）」は書き終わってから出す
+                      void onStateChange(removed.next, FAILURE_SHOWN_NEAR_ACTION).then((outcome) => {
+                        if (outcome === "saved") {
+                          setShelfDeleted(removed.deleted);
+                          return;
+                        }
+                        setPinNotice(describeNotSaved(outcome));
+                      });
                     }}
                   >
                     消す
@@ -259,8 +268,12 @@ export function ShelfSpace({
               type="button"
               className="patient-btn"
               onClick={() => {
-                onStateChange(restorePocketItem(state, shelfDeleted));
                 setShelfDeleted(undefined);
+                void onStateChange(restorePocketItem(state, shelfDeleted), FAILURE_SHOWN_NEAR_ACTION).then((outcome) => {
+                  if (outcome !== "saved") {
+                    setPinNotice(describeNotSaved(outcome));
+                  }
+                });
               }}
             >
               元に戻す
@@ -632,8 +645,9 @@ export function ShelfSpace({
                   setPendingBackup(res.value);
                   return;
                 }
-                onStateChange(res.value);
-                setEncStatus("暗号化バックアップを端末内で復号し、記録を読み込みました。");
+                void onStateChange(res.value, FAILURE_SHOWN_NEAR_ACTION).then((outcome) => {
+                  setEncStatus(outcome === "saved" ? "暗号化バックアップを端末内で復号し、記録を読み込みました。" : describeNotSaved(outcome));
+                });
               });
             }}
           >
@@ -684,9 +698,10 @@ export function ShelfSpace({
               incoming={pendingBackup}
               sourceLabel="暗号化バックアップ"
               onConfirm={() => {
-                onStateChange(pendingBackup);
                 setPendingBackup(undefined);
-                setEncStatus("暗号化バックアップを端末内で復号し、記録を置き換えました。");
+                void onStateChange(pendingBackup, FAILURE_SHOWN_NEAR_ACTION).then((outcome) => {
+                  setEncStatus(outcome === "saved" ? "暗号化バックアップを端末内で復号し、記録を置き換えました。" : describeNotSaved(outcome));
+                });
               }}
               onCancel={() => {
                 setPendingBackup(undefined);
@@ -696,7 +711,7 @@ export function ShelfSpace({
           ) : null}
 
           {encStatus !== "" ? (
-            <p className="patient-status patient-status--notice" role="status">
+            <p className={`patient-status patient-status--notice${isNotSavedMessage(encStatus) ? " patient-status--problem" : ""}`} role="status">
               {encStatus}
             </p>
           ) : null}
@@ -723,7 +738,7 @@ export function ShelfSpace({
       <EncryptedSyncPanel
         state={state}
         transport={syncTransport}
-        onRestoredState={onStateChange}
+        onRestoredState={(restored) => onStateChange(restored, FAILURE_SHOWN_NEAR_ACTION)}
         memory={sessionMemory}
         onMemoryChange={onSessionMemoryChange}
       />

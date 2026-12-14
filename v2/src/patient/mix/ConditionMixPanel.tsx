@@ -8,13 +8,15 @@ import { useId, useState } from "react";
 import type { SharedModule } from "../../shared/ontology.ts";
 import { IconCheck } from "../../shell/icons.tsx";
 import { PATIENT_SCENARIOS } from "../patientData.ts";
+import type { SaveOutcome } from "../store/saveOutcome.ts";
 import { evaluateConditionMix } from "./conditionMix.ts";
 
 export interface ConditionMixPanelProps {
   readonly module: SharedModule;
   readonly introCopy: string;
   readonly onRecordTriedMix: (moduleId: string, conditionId: string) => void;
-  readonly onSaveTakeaway: (ifCondition: string, thenAction: string, settingTag: string, sourceModuleId: string) => void;
+  /** ポケットへ持ち帰る。返す約束（Promise）は、端末への書き込みが終わってから結果を渡す（書けなかったことは呼び出し元がすぐ下で伝える） */
+  readonly onSaveTakeaway: (ifCondition: string, thenAction: string, settingTag: string, sourceModuleId: string) => Promise<SaveOutcome>;
 }
 
 export function ConditionMixPanel({ module, introCopy, onRecordTriedMix, onSaveTakeaway }: ConditionMixPanelProps) {
@@ -105,8 +107,15 @@ export function ConditionMixPanel({ module, introCopy, onRecordTriedMix, onSaveT
               type="button"
               className="patient-btn patient-btn--primary"
               onClick={() => {
-                onSaveTakeaway(outcome.value.takeawayIf, outcome.value.takeawayThen, activeCondition.label, module.id);
-                setSavedConditionId(activeCondition.id);
+                const conditionId = activeCondition.id;
+                // 「持ち帰りました」は、端末への書き込みが終わってから出す
+                void onSaveTakeaway(outcome.value.takeawayIf, outcome.value.takeawayThen, activeCondition.label, module.id).then(
+                  (saved) => {
+                    if (saved === "saved") {
+                      setSavedConditionId(conditionId);
+                    }
+                  },
+                );
               }}
             >
               {savedConditionId === activeCondition.id ? <IconCheck /> : null}

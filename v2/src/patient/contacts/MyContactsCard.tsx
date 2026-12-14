@@ -110,19 +110,29 @@ export function MyContactsCard({ storage: providedStorage }: MyContactsCardProps
     };
   }, [storage]);
 
-  /** 画面の控えを変え、この端末へ保存する。保存できなかったときは、そのことも同じ 1 行で伝える（黙って消さない）。 */
-  const commit = (next: readonly MyContact[], message: string, undo?: Notice["undo"]): void => {
+  /**
+   * 画面の控えを変え、この端末へ保存する。知らせの 1 行は書き終わってから出し、保存できなかったときは、そのことも同じ 1 行で伝える（黙って消さない）。
+   * focusAfter：知らせを出したあとに移る先（知らせの「元に戻す」など。知らせと同じ描き直しで探す）
+   */
+  const commit = (
+    next: readonly MyContact[],
+    message: string,
+    undo?: Notice["undo"],
+    focusAfter?: () => HTMLElement | null | undefined,
+  ): void => {
     setContacts(next);
-    const withUndo = (text: string): Notice => (undo === undefined ? { message: text } : { message: text, undo });
+    const show = (text: string): void => {
+      if (focusAfter !== undefined) {
+        pendingFocus.current = focusAfter;
+      }
+      setNotice(undo === undefined ? { message: text } : { message: text, undo });
+    };
     if (loadState === "unavailable") {
-      setNotice(withUndo(`${message}${MY_CONTACTS_NOT_SAVED}`));
+      show(`${message}${MY_CONTACTS_NOT_SAVED}`);
       return;
     }
-    setNotice(withUndo(message));
     void saveMyContacts(storage, next).then((res) => {
-      if (!res.ok) {
-        setNotice(withUndo(`${message}${MY_CONTACTS_NOT_SAVED}`));
-      }
+      show(res.ok ? message : `${message}${MY_CONTACTS_NOT_SAVED}`);
     });
   };
 
@@ -185,9 +195,10 @@ export function MyContactsCard({ storage: providedStorage }: MyContactsCardProps
       setEditing(undefined);
       setProblems([]);
     }
-    commit(removed.next, `「${contact.who}」の控えを消しました。`, { contact: removed.removed, index: removed.index });
-    // 押した「消す」はなくなるので、すぐ下の「元に戻す」へ移る
-    pendingFocus.current = () => sectionRef.current?.querySelector<HTMLButtonElement>(".save-notice__action");
+    // 押した「消す」はなくなるので、知らせが出たら、すぐ下の「元に戻す」へ移る
+    commit(removed.next, `「${contact.who}」の控えを消しました。`, { contact: removed.removed, index: removed.index }, () =>
+      sectionRef.current?.querySelector<HTMLButtonElement>(".save-notice__action"),
+    );
   };
 
   const undoRemove = (): void => {

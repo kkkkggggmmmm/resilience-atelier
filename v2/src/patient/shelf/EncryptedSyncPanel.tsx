@@ -22,6 +22,7 @@ import {
   type EncryptedSyncError,
   type SyncSession,
 } from "../store/encryptedSync.ts";
+import { describeNotSaved, isNotSavedMessage, type SaveOutcome } from "../store/saveOutcome.ts";
 import { ConfirmCard } from "../ConfirmCard.tsx";
 import { PrototypeNote } from "../PrototypeNote.tsx";
 import { PASSPHRASE_LENGTH_HINT, PASSPHRASE_RULE_MESSAGE } from "./passphraseCopy.ts";
@@ -31,7 +32,8 @@ import type { ShelfSessionMemory } from "./sessionMemory.ts";
 export interface EncryptedSyncPanelProps {
   readonly state: PatientStateSnapshot;
   readonly transport: SyncTransport;
-  readonly onRestoredState: (restored: PatientStateSnapshot) => void;
+  /** 読み込んだ記録で置き換える。返す約束（Promise）は、端末への書き込みが終わってから結果を渡す */
+  readonly onRestoredState: (restored: PatientStateSnapshot) => Promise<SaveOutcome>;
   /** この起動中だけのメモリ（開いた同期と一度だけのリカバリキー）。ワークスペースが持つ。 */
   readonly memory: ShelfSessionMemory;
   readonly onMemoryChange: Dispatch<SetStateAction<ShelfSessionMemory>>;
@@ -146,8 +148,10 @@ export function EncryptedSyncPanel({ state, transport, onRestoredState, memory, 
   const applyPulled = (pulled: { readonly session: SyncSession; readonly snapshot: PatientStateSnapshot }): void => {
     setPendingPull(undefined);
     setSession(pulled.session);
-    onRestoredState(pulled.snapshot);
-    setStatus(`「${pulled.session.nickname}」の暗号化記録を端末内で復号して読み込みました。`);
+    // 「読み込みました」は、端末への書き込みが終わってから出す
+    void onRestoredState(pulled.snapshot).then((outcome) => {
+      setStatus(outcome === "saved" ? `「${pulled.session.nickname}」の暗号化記録を端末内で復号して読み込みました。` : describeNotSaved(outcome));
+    });
   };
 
   // 鍵紛失時の作り直しは、ニックネームと、鍵束を作れる新しい合言葉がそろってから押せる
@@ -618,7 +622,7 @@ export function EncryptedSyncPanel({ state, transport, onRestoredState, memory, 
       </details>
 
       {status !== "" ? (
-        <p className="patient-status patient-status--notice" role="status">
+        <p className={`patient-status patient-status--notice${isNotSavedMessage(status) ? " patient-status--problem" : ""}`} role="status">
           {status}
         </p>
       ) : null}

@@ -9,6 +9,7 @@ import { ConditionMixPanel } from "../../src/patient/mix/ConditionMixPanel.tsx";
 import { evaluateConditionMix } from "../../src/patient/mix/conditionMix.ts";
 import { getProfileForModule, PATIENT_FORBIDDEN_DICTIONARY, PATIENT_MODULES, PATIENT_SCENARIOS } from "../../src/patient/patientData.ts";
 import { findForbiddenAssertions } from "../../src/shared/forbiddenPhrases.ts";
+import { savedNow } from "../support/savedNow.ts";
 
 afterEach(() => {
   cleanup();
@@ -50,7 +51,7 @@ describe("B-11 condition mix takeaway (no doubled condition)", () => {
     const offenders: string[] = [];
     for (const mod of practiceModules) {
       const { container, unmount } = render(
-        <ConditionMixPanel module={mod} introCopy="" onRecordTriedMix={() => undefined} onSaveTakeaway={() => undefined} />,
+        <ConditionMixPanel module={mod} introCopy="" onRecordTriedMix={() => undefined} onSaveTakeaway={savedNow} />,
       );
       for (const { cond, mix, key } of allMixes.filter((entry) => entry.mod.id === mod.id)) {
         fireEvent.click(within(container).getByRole("button", { name: cond.label }));

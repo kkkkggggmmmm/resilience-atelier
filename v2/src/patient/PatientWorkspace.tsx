@@ -30,7 +30,8 @@ import {
   recordRecoverySession,
   savePatientState,
 } from "./store/patientStore.ts";
-import { StudioSpace } from "./studio/StudioSpace.tsx";
+import { describeNotSaved, FAILURE_SHOWN_NEAR_ACTION, type SaveOutcome, type SaveRequestOptions } from "./store/saveOutcome.ts";
+import { StudioSpace, type WelcomeRestState } from "./studio/StudioSpace.tsx";
 import { evaluateWelcomeBack } from "./studio/welcomeBack.ts";
 import { WelcomeBackBanner } from "./studio/WelcomeBackBanner.tsx";
 
@@ -52,6 +53,9 @@ export interface PatientWorkspaceProps {
   readonly rephraseFetchImpl?: FetchLike;
   readonly footer?: ReactNode;
 }
+
+/** 保存の直前に、別のタブが先に記録を更新していたと分かったときの知らせ（なぜ読み込み直したか）。 */
+const STALE_RELOADED_NOTICE = "別のタブ（または別のウィンドウ）で記録が更新されていました。上書きせずに、最新の記録を読み込みました。";
 
 const shelfCountLabel = (shelf: PatientShelf): string =>
   `${shelf === "care_safety" ? "相談の準備" : "工夫"} ${String(SHELF_COUNTS[shelf])} 件`;
@@ -102,8 +106,8 @@ export function PatientWorkspace({
   // スタジオをこの回だけ決まったギアで開くとき（「すこし休む」など）の指定。タブから開くときは空で、前回のギアから始める（C-8）
   const [studioGearSeed, setStudioGearSeed] = useState<StudioGear | undefined>(undefined);
   const [studioShelfSeed, setStudioShelfSeed] = useState<PatientShelf | undefined>(undefined);
-  // おかえり画面の「今日は休む」で、もう休んだ記録を付けたか（スタジオの先頭で「記録しました」と伝える・B-12）
-  const [studioRestRecordedSeed, setStudioRestRecordedSeed] = useState(false);
+  // おかえり画面の「今日は休む」で付けた休む記録の書き込み（書き終わってから、スタジオの先頭で「記録しました」と伝える・B-12）
+  const [studioWelcomeRest, setStudioWelcomeRest] = useState<WelcomeRestState | undefined>(undefined);
   const [studioModuleSeed, setStudioModuleSeed] = useState<string | undefined>(routeModuleId);
   const [studioKey, setStudioKey] = useState(0);
   const [showWelcomeBack, setShowWelcomeBack] = useState(false);
@@ -236,7 +240,52 @@ export function PatientWorkspace({
     });
   };
 
-  const commitState = (next: PatientStateSnapshot): void => {
+  // 保存の列の中で、1 回分の記録を端末へ書く。書けたか、なぜ書かなかったかを返す
+  const writeCommitted = async (
+    stamped: PatientStateSnapshot,
+    generation: number,
+    options: SaveRequestOptions | undefined,
+  ): Promise<SaveOutcome> => {
+    if (generation !== baseGenerationRef.current) {
+      // 画面を端末の最新に入れ替える前の記録から作った保存なので、書かない
+      return "reloaded";
+    }
+    // 保存の直前に読み直す。別のタブが先に書いていたら、上書きせずに最新を読み込み、そう伝える
+    const latest = await readStoredPatientState(defaultStorage, nowRef.current());
+    if (latest.ok && knownStoredRef.current !== undefined) {
+      const latestFingerprint = fingerprintPatientState(latest.value);
+      if (latestFingerprint !== knownStoredRef.current) {
+        knownStoredRef.current = latestFingerprint;
+        baseGenerationRef.current += 1;
+        setState(latest.value ?? createEmptyPatientState(nowRef.current()));
+        // 押した場所の近くで「保存していません。もう一度」と伝える操作なら、上の知らせは、なぜ（別のタブ）だけを言う
+        setStaleNotice(
+          options?.failureShownNearAction === true
+            ? STALE_RELOADED_NOTICE
+            : `${STALE_RELOADED_NOTICE}いまの操作は保存していないので、もう一度お願いします。`,
+        );
+        return "reloaded";
+      }
+    }
+    const res = await savePatientState(defaultStorage, stamped);
+    if (!res.ok) {
+      const outcome: SaveOutcome = res.error === "quota_exceeded" ? "storage_full" : "write_failed";
+      // 押した場所の近くで伝える操作なら、ページ上の帯には同じ文を重ねない（1 回の失敗は 1 回だけ伝える）
+      if (options?.failureShownNearAction !== true) {
+        setStorageWarning(describeNotSaved(outcome));
+      }
+      return outcome;
+    }
+    knownStoredRef.current = fingerprintPatientState(stamped);
+    setStorageWarning("");
+    setStaleNotice("");
+    return "saved";
+  };
+
+  // 画面の記録をすぐ変え、端末への書き込みを保存の列に並べる。
+  // 返す約束（Promise）は書き込みが終わってから結果を渡すので、「控えました ✓」などはその結果を見てから出す（保存の前に「済んだ」と言わない）。
+  // 書けなかったとき：添え書き failureShownNearAction のある操作は、押した場所の近くで伝える。ない操作は、ページ上の帯で伝える。
+  const commitState = (next: PatientStateSnapshot, options?: SaveRequestOptions): Promise<SaveOutcome> => {
     const stamped: PatientStateSnapshot = { ...next, lastVisitAt: nowRef.current() };
     const generation = baseGenerationRef.current;
     // 記録を新しく残したとき（この起動中に一度だけ）、消さないようブラウザに頼む（A-8）。
@@ -245,37 +294,14 @@ export function PatientWorkspace({
       requestPersistence();
     }
     setState(stamped);
-    enqueueStorageJob(async () => {
-      if (generation !== baseGenerationRef.current) {
-        // 画面を端末の最新に入れ替える前の記録から作った保存なので、書かない
-        return;
-      }
-      // 保存の直前に読み直す。別のタブが先に書いていたら、上書きせずに最新を読み込み、そう伝える
-      const latest = await readStoredPatientState(defaultStorage, nowRef.current());
-      if (latest.ok && knownStoredRef.current !== undefined) {
-        const latestFingerprint = fingerprintPatientState(latest.value);
-        if (latestFingerprint !== knownStoredRef.current) {
-          knownStoredRef.current = latestFingerprint;
-          baseGenerationRef.current += 1;
-          setState(latest.value ?? createEmptyPatientState(nowRef.current()));
-          setStaleNotice(
-            "別のタブ（または別のウィンドウ）で記録が更新されていました。上書きせずに、最新の記録を読み込みました。いまの操作は保存していないので、もう一度お願いします。",
-          );
-          return;
+    return new Promise<SaveOutcome>((resolve) => {
+      enqueueStorageJob(async () => {
+        try {
+          resolve(await writeCommitted(stamped, generation, options));
+        } catch {
+          resolve("write_failed");
         }
-      }
-      const res = await savePatientState(defaultStorage, stamped);
-      if (!res.ok) {
-        setStorageWarning(
-          res.error === "quota_exceeded"
-            ? "端末の保存容量がいっぱいのため保存できませんでした。不要な記録を整理するか書き出してください。"
-            : "この環境では端末内へ保存できませんでした。必要な一文は紙やメモへ控えてください。",
-        );
-        return;
-      }
-      knownStoredRef.current = fingerprintPatientState(stamped);
-      setStorageWarning("");
-      setStaleNotice("");
+      });
     });
   };
 
@@ -317,10 +343,10 @@ export function PatientWorkspace({
     scrollToTop();
   };
 
-  const openStudioWith = (gear: StudioGear, shelf?: PatientShelf, restRecorded = false): void => {
+  const openStudioWith = (gear: StudioGear, shelf?: PatientShelf, welcomeRest?: WelcomeRestState): void => {
     setStudioGearSeed(gear);
     setStudioShelfSeed(shelf);
-    setStudioRestRecordedSeed(restRecorded);
+    setStudioWelcomeRest(welcomeRest);
     setStudioModuleSeed(undefined);
     setStudioKey((k) => k + 1);
     setSpace("studio");
@@ -399,9 +425,13 @@ export function PatientWorkspace({
           }}
           onRest={() => {
             setShowWelcomeBack(false);
-            // 押した 1 回で、休んだ記録を付ける（移った先でもう一度押さなくてよい・B-12）
-            commitState(recordRecoverySession(state, "", nowRef.current()));
-            openStudioWith("recovery", undefined, true);
+            // 押した 1 回で、休んだ記録を付ける（移った先でもう一度押さなくてよい・B-12）。
+            // 「記録しました」は書き終わってから出す。途中でほかの開き方をしたら、遅れて届いた結果は使わない
+            const recording = commitState(recordRecoverySession(state, "", nowRef.current()), FAILURE_SHOWN_NEAR_ACTION);
+            openStudioWith("recovery", undefined, "pending");
+            void recording.then((outcome) => {
+              setStudioWelcomeRest((current) => (current === "pending" ? outcome : current));
+            });
           }}
         />
       ) : null}
@@ -448,7 +478,7 @@ export function PatientWorkspace({
           safetyCopy={safetyCopy}
           {...(studioGearSeed === undefined ? {} : { initialGear: studioGearSeed })}
           {...(studioShelfSeed === undefined ? {} : { initialShelf: studioShelfSeed })}
-          {...(studioRestRecordedSeed ? { initialRecoveryNotice: safetyCopy.welcomeRestRecorded } : {})}
+          {...(studioWelcomeRest === undefined ? {} : { welcomeRest: studioWelcomeRest })}
           {...(studioModuleSeed === undefined ? {} : { controlledModuleId: studioModuleSeed })}
           onModuleChange={(modId) => {
             setStudioModuleSeed(modId);
