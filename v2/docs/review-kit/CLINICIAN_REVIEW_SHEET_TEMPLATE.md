@@ -49,16 +49,29 @@
 | 図解 ID | タイトル | 総合判定 | 指摘・修正メモ |
 |---|---|---|---|
 | `anim-avoidance-loop` | 回避と安堵のループ | [ ] PASS / [ ] REVISE / [ ] BLOCK | |
-| `anim-friction-energy` | 体の余力と動き出す負担 | [ ] PASS / [ ] REVISE / [ ] BLOCK | |
-| `anim-smoke-detector` | 警報の感度と誤警報 | [ ] PASS / [ ] REVISE / [ ] BLOCK | |
-| `anim-med-vs-function` | 薬の効き方と暮らしの回復の時間差 | [ ] PASS / [ ] REVISE / [ ] BLOCK | |
-| `anim-defense-projection` | 見えたこと・受け止め方・確かめていない意図 | [ ] PASS / [ ] REVISE / [ ] BLOCK | |
+| `anim-friction-energy` | 摩擦とエネルギー | [ ] PASS / [ ] REVISE / [ ] BLOCK | |
+| `anim-smoke-detector` | 煙探知器の原理 | [ ] PASS / [ ] REVISE / [ ] BLOCK | |
+| `anim-med-vs-function` | 副作用の負担と生活の機能 | [ ] PASS / [ ] REVISE / [ ] BLOCK | |
+| `anim-defense-projection` | 脅威と投影 | [ ] PASS / [ ] REVISE / [ ] BLOCK | |
 
 ---
 
-## 3. 根拠台帳 48 件（`v2/data/clinician/evidence/sources.json`）本文精読サマリ
+## 3. 決めてほしい 2 点（開発側では決めずに残したもの）
 
-内訳：`guideline` 18 件 / `review` 8 件 / `theory` 7 件 / `systematic_review` 5 件 / `rct` 3 件 / `classification` 2 件 / `regulation` 2 件 / `observational` 2 件 / `textbook` 1 件（全件、公開ページでの書誌・抄録照合済み）。
+参照：[../MEDICAL_REVIEW_CHECKLIST_V1.md](../MEDICAL_REVIEW_CHECKLIST_V1.md) の第 1 節 6 と第 3 節の `anim-smoke-detector` の行。
+
+| 項目 | 今の形 | 判断 | 言い換え案・理由 |
+|---|---|---|---|
+| ① C-10 に置いている煙探知器の図 | 「この症例には当てはめない例」として置き、図の入口と図の頭に注記を出している | [ ] このまま残す / [ ] C-10 から外す / [ ] 注記を直して残す | |
+| ② 医学的鑑別の札「事実から挙がる」 | 症例の事実に特徴が書かれている鑑別に付ける（確かめていない鑑別は「次に確認」） | [ ] このまま / [ ] 言い換える | |
+
+---
+
+## 4. 根拠台帳 48 件（`v2/data/clinician/evidence/sources.json`）本文精読サマリ
+
+内訳：`guideline` 18 件 / `review` 8 件 / `theory` 7 件 / `systematic_review` 5 件 / `rct` 3 件 / `classification` 2 件 / `regulation` 2 件 / `observational` 2 件 / `textbook` 1 件。
+
+確認の範囲（`checkScope` に出典ごとに記録）：PubMed の書誌と抄録まで 21 件、PubMed の書誌のみで抄録なし 3 件、NICE の公開・概要ページで書誌と対象範囲 14 件、学会のページと PDF の表紙・序文など 4 件、DOI の書誌記録 3 件、厚生労働省の公開ページと指針 2 件、WHO の ICD-11 閲覧ページ 1 件。全件とも本文の精読はまだで、本レビューで確かめます。
 
 - [ ] 国内ガイドライン・PMDA・厚労省資料（`guideline` / `regulation`）の版数・国内承認範囲に重大な乖離がないことを確認した
 - [ ] 海外ガイドライン・系統的レビュー・RCT の知見が国内診療実態へ過剰一般化されていないことを確認した
@@ -66,7 +79,7 @@
 
 ---
 
-## 4. 総評 ＆ `C10` 承認記録（全件 PASS 後に記入）
+## 5. 総評 ＆ `C10` 承認記録（全件 PASS 後に記入）
 
 - **全体判定**: [ ] V1a（`C-01`〜`C-05`）承認 / [ ] V1b（`C-06`〜`C-10`）承認 / [ ] 修正後再確認 / [ ] 保留
 - **コード反映用メタデータ（`validate:content` C10 契約）**:

@@ -6,7 +6,8 @@
  * - P3: 禁止断定表現辞書（forbidden-phrases.json）＋罪悪感・ストリーク・ランキング語句の自動検出
  * - P4: 危機語検知（detectCrisisSignals）の自己検査（mustTrigger / mustNotTrigger）
  * - P5: PersonalResource 外部非送信境界 ＆ starterPocketLines の TIER_3 除外
- * - P6: 医学レビュー・読者観察状態（NOT_RUN 等）の集計（技術 PASS と混同しない）
+ * - P6: 医学レビュー・読者観察状態（NOT_RUN 等）の集計（技術 PASS と混同しない）。
+ *   医学レビューが済んでいないあいだは、当事者向けの文に「監修済み」などの済んだかのような言葉を書かせない
  */
 import { buildExternalPayload } from "../../shared/externalPayload.ts";
 import { findForbiddenAssertions, type CompiledDictionary } from "../../shared/forbiddenPhrases.ts";
@@ -54,6 +55,9 @@ export interface PatientBundleInput {
   readonly tones: PatientToneDictionary;
   readonly scenarios: PatientMixAndRephraseSeed;
 }
+
+/** 医学レビューが済んだかのように読める言葉（未実施のあいだは当事者向けの文に書かない・P6）。 */
+const REVIEW_CLAIM_PATTERN = /(?:監修済|監修ずみ|医師監修|医学監修|専門家監修|医学レビュー済|レビュー済み)/u;
 
 /** メンタルヘルス領域で逆効果になるストリーク・ランキング・罪悪感誘導語句（仕様 §3・§5.3）。 */
 const ANTI_GUILT_STREAK_PATTERN =
@@ -244,7 +248,7 @@ export function checkPatientBundle(input: PatientBundleInput): PatientValidation
           rule: "P2_MEDIA_FALLBACK_COMPLETENESS",
           target: rawProfile.moduleId,
           path: "fixedRephraseByModule",
-          message: "llm_rephrase スロットにはオフライン／障害用の監修済み固定候補が 2 件以上必要です。",
+          message: "llm_rephrase スロットにはオフライン／障害用の固定候補（あらかじめ用意した言い換えの例）が 2 件以上必要です。",
         });
       }
     }
@@ -296,6 +300,34 @@ export function checkPatientBundle(input: PatientBundleInput): PatientValidation
         path: "mustNotTrigger",
         message: `通常の生活文「${safe}」が危機語として誤検知されました。`,
       });
+    }
+  }
+
+  // P6: Review honesty — 医学レビュー未実施のあいだは、当事者向けの文に「監修済み」などを書かない
+  const anyMedicalReviewPending =
+    notRunMedicalCount > 0 || input.modules.some((module) => module.reviewStatus.medicalReview !== "APPROVED");
+  if (anyMedicalReviewPending) {
+    const patientFacing: readonly (readonly [string, readonly [string, string][]])[] = [
+      ["tones.json", collectStrings(input.tones, "")],
+      ["profiles.json", collectStrings(input.mediaCatalog, "")],
+      ["scenarios.json", collectStrings(input.scenarios, "")],
+      ...input.modules.map((module): readonly [string, readonly [string, string][]] => [
+        `modules.json:${module.id}`,
+        collectStrings(module.patientCopy, "patientCopy"),
+      ]),
+    ];
+    for (const [target, entries] of patientFacing) {
+      for (const [path, text] of entries) {
+        const claim = REVIEW_CLAIM_PATTERN.exec(text.normalize("NFKC"));
+        if (claim !== null) {
+          issues.push({
+            rule: "P6_REVIEW_HONESTY",
+            target,
+            path,
+            message: `医学レビューが済んでいないのに「${claim[0]}」と書かれています。「医学レビュー前」など、いまの状態に合わせてください。`,
+          });
+        }
+      }
     }
   }
 

@@ -12,6 +12,23 @@ const ruleBody = (selector: string): string => {
 };
 
 describe("base.css", () => {
+  it("keeps the buttons of 支援先 from turning into ovals when enlarged text wraps them (pill on one line, rounded box on two)", () => {
+    for (const selector of [".support-actions button", ".support-quick-back", ".my-contacts__button"]) {
+      const body = ruleBody(selector);
+      expect(body, selector).toMatch(/border-radius:\s*max\(22px,\s*1\.375em\)/u);
+      expect(body, selector).not.toMatch(/radius-pill/u);
+    }
+  });
+
+  it("prints 自分の連絡先 as names and numbers only: no form, no buttons, no on-screen tag (B-13)", () => {
+    const print = /@media print\s*\{([\s\S]*?)\n\}/u.exec(css)?.[1] ?? "";
+    for (const part of [".my-contacts__head .my-contacts__chip", ".my-contacts__form", ".my-contacts__item-actions", ".my-contacts__controls"]) {
+      expect(print, part).toContain(part);
+    }
+    expect(print).toMatch(/\.my-contacts__blanks\s*\{[^}]*display:\s*grid/u);
+    expect(ruleBody(".my-contacts__blanks")).toMatch(/display:\s*none/u);
+  });
+
   it("never lets 119 or 110 shrink or wrap", () => {
     const number = ruleBody(".support-number");
     expect(number).toMatch(/white-space:\s*nowrap/u);
@@ -57,6 +74,8 @@ describe("base.css", () => {
     const print = /@media print\s*\{([\s\S]*?)\n\}/u.exec(css)?.[1] ?? "";
     expect(print).toContain(".app-header");
     expect(print).toContain(".support-actions");
+    // 「いま受付中」の札と時間外の一言は時刻で変わるため、紙には残さない（受付時間の文だけを印刷する）。
+    expect(print).toContain(".support-now");
     expect(print).toMatch(/--paper:\s*#ffffff/u);
     expect(print).toMatch(/--sheet:\s*#ffffff/u);
     expect(print).toMatch(/--ink:\s*#000000/u);

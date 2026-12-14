@@ -145,6 +145,35 @@ describe("C6: references", () => {
     setAt(animations, "animations", getArrayAt(animations, "animations").slice(0, 4));
     expect(new Set(rulesOf({ ...validContent(), animations }))).toEqual(new Set(["C6_REFERENCE_INTEGRITY", "COVERAGE"]));
   });
+
+  // B-14: 「この症例には当てはめない例」として置く図（contrastAnimationIds）も参照として数え、同じ図の二重の置き方を止める。
+  const moveToContrast = (raw: Record<string, unknown>): void => {
+    deleteAt(raw, "lenses.4.animationIds");
+    setAt(raw, "lenses.4.contrastAnimationIds", ["anim-smoke-detector"]);
+  };
+
+  it("counts a figure placed only as a contrast example towards coverage", () => {
+    expect(breakCase(moveToContrast)).toEqual([]);
+    // 当てはめない例としても置かなければ、どのレンズからも起動されない図になる（上の確認が空振りでない証拠）
+    expect(deleteCase("lenses.4.animationIds")).toEqual(["COVERAGE"]);
+  });
+
+  it("rejects a contrast figure that is not registered, and one placed both as applied and as contrast", () => {
+    const raw = validCase();
+    moveToContrast(raw);
+    const animations = validAnimations();
+    setAt(
+      animations,
+      "animations",
+      getArrayAt(animations, "animations").filter((item) => getAt(item, "id") !== "anim-smoke-detector"),
+    );
+    expect(new Set(rulesOf({ ...validContent(raw), animations }))).toEqual(new Set(["C6_REFERENCE_INTEGRITY", "COVERAGE"]));
+
+    expect(setCase("lenses.4.contrastAnimationIds", ["anim-smoke-detector"])).toEqual(["C6_REFERENCE_INTEGRITY"]);
+    const overlap = validCase();
+    setAt(overlap, "lenses.4.contrastAnimationIds", ["anim-smoke-detector"]);
+    expect(run(validContent(overlap)).issues.map((found) => found.path)).toEqual(["lenses[4].contrastAnimationIds[0]"]);
+  });
 });
 
 describe("C7 and C8: no prescriptions, no diagnostic certainty", () => {

@@ -23,6 +23,8 @@ import {
 import { PocketSpace } from "../../src/patient/pocket/PocketSpace.tsx";
 import { createEmptyPatientState, saveClinicLine, upsertPocketItem } from "../../src/patient/store/patientStore.ts";
 import type { PatientAnimationId, PatientStateSnapshot } from "../../src/patient/model/types.ts";
+import type { SaveOutcome } from "../../src/patient/store/saveOutcome.ts";
+import { savedNow } from "../support/savedNow.ts";
 
 const parsedClinicianAnims = parseAnimationFile(rawAnimations);
 const clinicianAnimations: readonly AnimationDefinition[] = parsedClinicianAnims.value?.animations ?? [];
@@ -135,7 +137,7 @@ describe("Harness H3: Opt-in Web Audio Pacer (default muted), non-spoiling Story
         onToggleSound={(next) => {
           soundOptIn = next;
         }}
-        onSaveOneLinerToPocket={vi.fn()}
+        onSaveOneLinerToPocket={vi.fn(savedNow)}
         onOpenSupport={vi.fn()}
         reducedMotionOverride={false}
       />,
@@ -158,7 +160,7 @@ describe("Harness H3: Opt-in Web Audio Pacer (default muted), non-spoiling Story
         onToggleSound={(next) => {
           soundOptIn = next;
         }}
-        onSaveOneLinerToPocket={vi.fn()}
+        onSaveOneLinerToPocket={vi.fn(savedNow)}
         onOpenSupport={vi.fn()}
         reducedMotionOverride={false}
       />,
@@ -174,7 +176,7 @@ describe("Harness H3: Opt-in Web Audio Pacer (default muted), non-spoiling Story
         safetyCopy={PATIENT_TONES.safetyLocked}
         soundOptIn={false}
         onToggleSound={vi.fn()}
-        onSaveOneLinerToPocket={vi.fn()}
+        onSaveOneLinerToPocket={vi.fn(savedNow)}
         onOpenSupport={vi.fn()}
         reducedMotionOverride={false}
       />,
@@ -197,7 +199,7 @@ describe("Harness H3: Opt-in Web Audio Pacer (default muted), non-spoiling Story
         safetyCopy={PATIENT_TONES.safetyLocked}
         soundOptIn={false}
         onToggleSound={vi.fn()}
-        onSaveOneLinerToPocket={vi.fn()}
+        onSaveOneLinerToPocket={vi.fn(savedNow)}
         onOpenSupport={vi.fn()}
       />,
     );
@@ -233,7 +235,7 @@ describe("Harness H3: Opt-in Web Audio Pacer (default muted), non-spoiling Story
 });
 
 describe("Harness H3: Patient Sanctuary Isolation/Undo & Clinician Formulation Matrix / Fact Drawer", () => {
-  it("isolates fullscreen Clinic Sheet on body dataset (Escape exits) and restores deleted If-Then via 5s Undo", () => {
+  it("isolates fullscreen Clinic Sheet on body dataset (Escape exits) and restores deleted If-Then via 5s Undo", async () => {
     let state: PatientStateSnapshot = saveClinicLine(
       upsertPocketItem(createEmptyPatientState(1000), {
         origin: "own",
@@ -244,8 +246,9 @@ describe("Harness H3: Patient Sanctuary Isolation/Undo & Clinician Formulation M
       "眠気がつらいです。",
       "2週間続いています",
     );
-    const onStateChange = (next: PatientStateSnapshot): void => {
+    const onStateChange = (next: PatientStateSnapshot): Promise<SaveOutcome> => {
       state = next;
+      return savedNow();
     };
 
     const { rerender, unmount } = render(
@@ -312,7 +315,8 @@ describe("Harness H3: Patient Sanctuary Isolation/Undo & Clinician Formulation M
         onOpenSupport={vi.fn()}
       />,
     );
-    fireEvent.click(screen.getByRole("button", { name: /元に戻す/u }));
+    // 「消しました（元に戻す）」は、書き込みが終わってから出る
+    fireEvent.click(await screen.findByRole("button", { name: /元に戻す/u }));
     expect(state.pocketItems).toHaveLength(1);
   });
 

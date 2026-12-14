@@ -127,13 +127,13 @@ async function main(): Promise<void> {
       await page.screenshot({ path: path.join(SCREENSHOT_DIR, "after_pocket_390_light.png"), fullPage: false });
 
       // 3. Day/Night manual theme toggle ("藍の闇") + persistence
-      await page.getByRole("button", { name: /夜の表示（藍の闇）/u }).click();
+      await page.getByRole("button", { name: /^藍の闇/u }).click();
       const darkBg = await page.evaluate(() => ({
         attr: document.documentElement.dataset["theme"],
         bg: getComputedStyle(document.body).backgroundColor,
       }));
       await page.screenshot({ path: path.join(SCREENSHOT_DIR, "after_pocket_390_dark.png"), fullPage: false });
-      await page.getByRole("button", { name: /昼の表示（藍の紙）/u }).click();
+      await page.getByRole("button", { name: /^藍の紙/u }).click();
       record(
         "DAY_NIGHT_TOGGLE",
         darkBg.attr === "dark" && darkBg.bg === "rgb(16, 21, 29)",
@@ -189,6 +189,8 @@ async function main(): Promise<void> {
 
       await page.getByRole("button", { name: /棚の一覧へ戻る/u }).click();
       await page.getByRole("button", { name: /疲れきる前に、休みを予定に入れる/u }).click();
+      // 音のガイドは、はじめはたたんである（B-4）。名前の行を開いてから始める
+      await page.locator("summary", { hasText: "音のガイド（はじめは無音）" }).click();
       await page.getByRole("button", { name: /手順ガイドを始める/u }).click();
       await page.screenshot({ path: path.join(SCREENSHOT_DIR, "after_studio_pacer_390.png"), fullPage: false });
 

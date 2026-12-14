@@ -115,6 +115,9 @@ function forbiddenTarget(specifier: string, resolved: string | undefined): strin
   if (base.startsWith("platformRegistry")) {
     return "当事者用の端末保存・同期レジストリ（platformRegistry）";
   }
+  if (base.startsWith("persistAdapter")) {
+    return "当事者用の端末内保存の申請（persistAdapter）";
+  }
   return undefined;
 }
 
@@ -196,6 +199,7 @@ describe("the clinician → patient data boundary (structural test)", () => {
     ["the remote sync adapter", 'import { createUnconfiguredRemoteSyncTransport } from "../../adapters/remoteSyncAdapter.ts";'],
     ["the sync-api directory", 'import { createSyncApiHandler } from "../../../sync-api/handler.ts";'],
     ["the platform registry", 'import { createWebPlatformAdapters } from "../../adapters/platformRegistry.ts";'],
+    ["the persistent-storage adapter", 'import { createPersistAdapter } from "../../adapters/persistAdapter.ts";'],
     ["a patient type in a type query", 'export type Pocket = import("../../patient/types.ts").Pocket;'],
     ["require()", 'const pocket = require("../../patient/pocket");'],
     ["the PersonalResource type", 'import type { PersonalResource } from "../../shared/ontology.ts";'],
@@ -287,8 +291,9 @@ describe("the ESLint rule for clinician code", () => {
       'import { createUnconfiguredRemoteSyncTransport } from "../../adapters/remoteSyncAdapter.ts";',
       'import { createSyncApiHandler } from "../../../sync-api/handler.ts";',
       'import { createWebPlatformAdapters } from "../../adapters/platformRegistry.ts";',
+      'import { createPersistAdapter } from "../../adapters/persistAdapter.ts";',
       'import type { PersonalResource } from "../../shared/ontology.ts";',
-      "export const used = [pocket, encryptJson, createIndexedDbStorage, createLocalVaultSyncTransport, createUnconfiguredRemoteSyncTransport, createSyncApiHandler, createWebPlatformAdapters, localStorage, window.indexedDB] as const;",
+      "export const used = [pocket, encryptJson, createIndexedDbStorage, createLocalVaultSyncTransport, createUnconfiguredRemoteSyncTransport, createSyncApiHandler, createWebPlatformAdapters, createPersistAdapter, localStorage, window.indexedDB] as const;",
       "export type Kept = PersonalResource;",
     ].join("\n");
     expect(await restrictedMessages(code, "clinician/model/types.ts")).toEqual([
@@ -300,8 +305,9 @@ describe("the ESLint rule for clinician code", () => {
       "6 no-restricted-imports",
       "7 no-restricted-imports",
       "8 no-restricted-imports",
-      "9 no-restricted-globals",
-      "9 no-restricted-properties",
+      "9 no-restricted-imports",
+      "10 no-restricted-globals",
+      "10 no-restricted-properties",
     ]);
   }, 60_000);
 

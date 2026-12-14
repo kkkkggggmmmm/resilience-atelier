@@ -6,6 +6,10 @@ import {
   createKeyring,
   decryptJson,
   encryptJson,
+  isStrongRemotePassphrase,
+  isUsablePassphrase,
+  MIN_PASSPHRASE_LENGTH,
+  MIN_REMOTE_PASSPHRASE_LENGTH,
   PBKDF2_ITERATIONS,
   unlockKeyring,
   type CreatedKeyring,
@@ -37,7 +41,7 @@ const flip = (text: string): string => {
 };
 
 describe("cryptoAdapter (PBKDF2-SHA256 key derivation + AES-GCM-256, on the device)", () => {
-  const passphrase = "森の小道を歩く 2026";
+  const passphrase = "森の小道をゆっくり歩く 2026";
   const context = "patient/personal-resources";
   const sample = {
     title: "駅裏の静かなベンチ",
@@ -52,7 +56,7 @@ describe("cryptoAdapter (PBKDF2-SHA256 key derivation + AES-GCM-256, on the devi
 
   beforeAll(async () => {
     created = unwrap(await createKeyring(passphrase));
-    other = unwrap(await createKeyring("別の人の合言葉 1234"));
+    other = unwrap(await createKeyring("別の人が決めた長い合言葉 1234"));
   });
 
   it("round-trips any JSON value", async () => {
@@ -96,7 +100,7 @@ describe("cryptoAdapter (PBKDF2-SHA256 key derivation + AES-GCM-256, on the devi
     const envelope = unwrap(await encryptJson(created.dataKey, sample, context));
     const secrets: UnlockSecret[] = [
       { kind: "passphrase", passphrase },
-      { kind: "passphrase", passphrase: "森の小道を歩く　２０２６" },
+      { kind: "passphrase", passphrase: "森の小道をゆっくり歩く　２０２６" },
       { kind: "recoveryKey", recoveryKey: created.recoveryKey },
       { kind: "recoveryKey", recoveryKey: created.recoveryKey.toLowerCase().replaceAll("-", " ") },
       { kind: "recoveryKey", recoveryKey: created.recoveryKey.replaceAll("0", "O").replaceAll("1", "l") },
@@ -110,7 +114,7 @@ describe("cryptoAdapter (PBKDF2-SHA256 key derivation + AES-GCM-256, on the devi
   it("refuses a wrong passphrase or recovery key, and tells a typo apart from a wrong key", async () => {
     const typo = (key: string): string => `${key.slice(0, 6)}${key[6] === "7" ? "8" : "7"}${key.slice(7)}`;
     const cases: [UnlockSecret, string][] = [
-      [{ kind: "passphrase", passphrase: "森の小道を歩く 2025" }, "wrong_secret"],
+      [{ kind: "passphrase", passphrase: "森の小道をゆっくり歩く 2025" }, "wrong_secret"],
       [{ kind: "passphrase", passphrase: "" }, "wrong_secret"],
       [{ kind: "recoveryKey", recoveryKey: other.recoveryKey }, "wrong_secret"],
       [{ kind: "recoveryKey", recoveryKey: typo(created.recoveryKey) }, "invalid_recovery_key"],
@@ -190,6 +194,20 @@ describe("cryptoAdapter (PBKDF2-SHA256 key derivation + AES-GCM-256, on the devi
     for (const label of ["", "Patient Notes", "patient/", "../patient"]) {
       expect(await encryptJson(created.dataKey, 1, label)).toEqual({ ok: false, error: "invalid_context" });
     }
+  });
+
+  // C-4: 同期（試作）の合言葉は 8 文字で通り、数字 8 桁も通っていた。暗号化した控え（15 文字以上）と同じ決まりにそろえた
+  it("uses one rule for every new passphrase: 15 characters or more, no common words, not a short repeat", async () => {
+    expect(MIN_PASSPHRASE_LENGTH).toBe(15);
+    expect(MIN_REMOTE_PASSPHRASE_LENGTH).toBe(MIN_PASSPHRASE_LENGTH);
+    for (const weak of ["12345678", "quiet-pass-01", "森の小道を歩く 2026", "abcdefghijk-123456", "my-atelier-notes-2026"]) {
+      expect(isUsablePassphrase(weak), weak).toBe(false);
+      expect(await createKeyring(weak), weak).toEqual({ ok: false, error: "weak_passphrase" });
+    }
+    for (const sample of ["12345678", "first-quiet-pass-01", "森の小道をゆっくり歩く 2026", "aaaaaaaaaaaaaaaa"]) {
+      expect(isUsablePassphrase(sample), sample).toBe(isStrongRemotePassphrase(sample));
+    }
+    expect(isUsablePassphrase("first-quiet-pass-01")).toBe(true);
   });
 
   it("refuses whitespace-only, padded, repetitive, or excessively long passphrases and wraps subtle.encrypt failures as Err", async () => {

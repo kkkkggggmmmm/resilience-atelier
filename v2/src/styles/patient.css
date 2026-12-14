@@ -28,7 +28,7 @@
 .patient-note {
   margin: 0;
   color: var(--ink-soft);
-  font-size: var(--text-note);
+  font-size: var(--text-body);
 }
 
 .patient-welcome {
@@ -129,7 +129,8 @@
     line-height: 1.5;
   }
 
-  .pocket-item {
+  /* 後ろの共通指定（.pocket-item の padding: space-4）に負けないよう、範囲を付けて強める */
+  .patient-space .pocket-item {
     gap: var(--space-1);
     padding: var(--space-3);
   }
@@ -285,6 +286,30 @@
   color: var(--ai-ink);
 }
 
+/* 押すと 0 件になる選択肢（B-8）。押せるまま、点線と控えめな文字で「いまは空」と先に分かるようにする。
+   文字色 --ink-soft は地の色に対して 4.5:1 以上を保つ（押せる部品なので、薄くしすぎない） */
+.patient-pill.is-empty {
+  border-style: dashed;
+  background: transparent;
+  color: var(--ink-soft);
+  font-weight: 400;
+}
+
+/* 0 件のときの案内（B-8）：点線の枠で「ここは空」と見せ、理由と次の一手を並べる */
+.filter-empty {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border: 1.5px dashed var(--rule-strong);
+  border-radius: var(--radius-control);
+  background: var(--paper);
+}
+
+.filter-empty__reason {
+  margin: 0;
+  font-weight: 700;
+}
+
 .pocket-list,
 .resource-list,
 .module-grid,
@@ -334,6 +359,28 @@
   font-weight: 700;
 }
 
+.rephrase-results {
+  display: grid;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+/* 言い換えの結果の下に、いつも出す支援先への 1 行（危機語の見分けが外れても道を残す） */
+.rephrase-support {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--rule);
+}
+
+.rephrase-support p {
+  flex: 1 1 16rem;
+  min-width: 0;
+  margin: 0;
+}
+
 .patient-form {
   display: grid;
   gap: var(--space-3);
@@ -347,7 +394,7 @@
 }
 
 .patient-field label {
-  font-size: var(--text-note);
+  font-size: var(--text-body);
   font-weight: 700;
 }
 
@@ -372,7 +419,7 @@
   gap: var(--space-2);
   min-height: 44px;
   padding-block: var(--space-1);
-  font-size: var(--text-note);
+  font-size: var(--text-body);
 }
 
 .patient-checkbox input {
@@ -419,7 +466,7 @@
 .clinic-preview__note {
   margin: 0;
   color: var(--ink-soft);
-  font-size: var(--text-note);
+  font-size: var(--text-body);
 }
 
 .clinic-show {
@@ -527,7 +574,7 @@
 
 .module-card__when {
   color: var(--ink-soft);
-  font-size: var(--text-note);
+  font-size: var(--text-body);
 }
 
 .module-detail {
@@ -575,6 +622,52 @@
 .crisis-stop-card h5,
 .crisis-stop-card p {
   margin: 0;
+}
+
+/* 「消さないで」とブラウザに頼んだ結果（A-8）。保存の約束の文のすぐ下に、文とボタンを左にそろえて置く */
+.shelf-persist {
+  display: grid;
+  gap: var(--space-2);
+  justify-items: start;
+  min-width: 0;
+}
+
+.shelf-persist > .patient-note {
+  margin: 0;
+}
+
+/* 記録が消える・置き換わる前の確かめ（A-6）。枠の線で「ここで止まって読む」ことを示し、地の色は落ち着いたまま */
+.confirm-card {
+  display: grid;
+  gap: var(--space-3);
+  min-width: 0;
+  max-width: 100%;
+  padding: var(--space-4);
+  border: 2px solid var(--hi);
+  border-radius: var(--radius-card);
+  background: var(--sheet);
+  overflow-wrap: anywhere;
+}
+
+.confirm-card__title {
+  margin: 0;
+  font-weight: 700;
+}
+
+.confirm-card__counts {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+}
+
+.confirm-card__counts dt {
+  font-size: var(--text-note);
+  font-weight: 700;
+  color: var(--ink-soft);
+}
+
+.confirm-card__counts dd {
+  margin: var(--space-1) 0 0;
 }
 
 .oneliner-row {
@@ -727,7 +820,7 @@
 .still-frame__visual {
   margin: 0;
   color: var(--ink-soft);
-  font-size: var(--text-note);
+  font-size: var(--text-body);
 }
 
 .still-frame__caption {
@@ -746,7 +839,7 @@
 
 .sound-alternatives p {
   margin: 0;
-  font-size: var(--text-note);
+  font-size: var(--text-body);
 }
 
 .mix-result {
@@ -826,7 +919,7 @@
 
 .patient-status {
   margin: 0;
-  font-size: var(--text-note);
+  font-size: var(--text-body);
 }
 
 .patient-status:empty {
@@ -847,7 +940,7 @@
   border-radius: var(--radius-control);
   background: var(--hi-wash);
   color: var(--hi);
-  font-size: var(--text-note);
+  font-size: var(--text-body);
   font-weight: 700;
 }
 
@@ -879,7 +972,7 @@
   border-bottom: 1px solid var(--kohaku);
   background: var(--kohaku-wash);
   color: var(--kohaku);
-  font-size: var(--text-note);
+  font-size: var(--text-body);
   font-weight: 700;
   overflow-wrap: anywhere;
 }
@@ -902,26 +995,100 @@
   border-left: 2px solid var(--rule-strong);
   padding-left: var(--space-3);
   color: var(--ink-soft);
-  font-size: var(--text-note);
+  font-size: var(--text-body);
 }
 
+/* 押せる部品はどれも 44px 以上（この行も、指で押しやすい高さにそろえる） */
 .patient-review-disclosure summary {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
   cursor: pointer;
   font-weight: 700;
   color: var(--ink-soft);
+  list-style: none;
+}
+
+.patient-review-disclosure summary::-webkit-details-marker {
+  display: none;
+}
+
+.patient-review-disclosure summary::before {
+  content: "";
+  flex: none;
+  width: 0;
+  height: 0;
+  margin-right: var(--space-2);
+  border-top: 5px solid transparent;
+  border-bottom: 5px solid transparent;
+  border-left: 7px solid currentColor;
+}
+
+.patient-review-disclosure[open] summary::before {
+  transform: rotate(90deg);
+}
+
+/* 説明の行は、それ自体に上下のゆとりがあるので、題との間はあけない */
+.patient-studio .page-head {
+  gap: 0;
 }
 
 .patient-review-disclosure[open] .patient-review-note {
   margin-top: var(--space-1);
 }
 
-.pocket-quick-strip {
+/* ポケットの見出し行：見出しと「ひと呼吸おく」を 1 行に並べ、狭い画面では折り返す（B-3） */
+.pocket-head__row {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-2);
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-3);
 }
 
-.pocket-toast {
+.pocket-head__row h2 {
+  margin: 0;
+}
+
+/* 見本のカード：枠の上に「見本」を載せる（行を増やさずに、見本だと分かるように） */
+.pocket-list--starter {
+  padding-top: var(--space-2);
+  row-gap: var(--space-4);
+}
+
+.pocket-item--starter {
+  position: relative;
+}
+
+.pocket-item__legend {
+  position: absolute;
+  top: 0;
+  left: var(--space-3);
+  transform: translateY(-50%);
+  padding: 0 var(--space-1);
+  background: var(--paper);
+  color: var(--ink-soft);
+  font-size: var(--text-note);
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+/* ポケットの下に、いつも支援先への一行を置く（どの画面からも 1 操作で支援先へ） */
+.pocket-support-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  margin: 0;
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--rule);
+  color: var(--ink-soft);
+  font-size: var(--text-body);
+}
+
+.pocket-toast,
+.shelf-undo,
+.stale-notice {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -931,6 +1098,55 @@
 
 .pocket-toast__undo {
   min-height: 44px;
+}
+
+/* 保存の結果を、押した場所のすぐ近くに 1 行で出す（B-10） */
+.save-notice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  margin: 0;
+  padding: var(--space-3);
+  border-left: 4px solid var(--koke);
+  border-radius: var(--radius-control);
+  background: var(--sheet);
+  font-size: var(--text-body);
+}
+
+/* 中身が空のあいだは場所を取らない。読み上げの入れ物としては残す（display:none にしない） */
+.save-notice:empty {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.save-notice__action {
+  min-height: 44px;
+}
+
+/* 「保存できませんでした」の知らせは、済んだ知らせ（苔の縦線）と同じ見た目にしない。
+   .patient-error と同じ緋の枠・地・文字で囲む（色だけに頼らず、文でも「保存できませんでした」と書く） */
+.patient-status--problem,
+.save-notice--problem {
+  border: 1.5px solid var(--hi);
+  border-left-width: 4px;
+  background: var(--hi-wash);
+  color: var(--hi);
+  font-weight: 700;
+}
+
+/* 空のまま保存しようとした欄（B-10）。色だけに頼らず、太い枠と下の 1 行で示す */
+.patient-field input[aria-invalid="true"],
+.patient-field textarea[aria-invalid="true"] {
+  border-color: var(--hi);
+  border-width: 2px;
 }
 
 .clinic-show--isolated,
@@ -1021,7 +1237,7 @@
   border-left: 3px solid var(--koke);
   background: var(--sheet);
   border-radius: var(--radius-control);
-  font-size: var(--text-note);
+  font-size: var(--text-body);
 }
 
 .shelf-timeline__date {
@@ -1080,7 +1296,7 @@
 
 .sync-safety-guide dd {
   margin: var(--space-1) 0 0;
-  font-size: var(--text-note);
+  font-size: var(--text-body);
   color: var(--ink-soft);
 }
 
@@ -1187,6 +1403,27 @@
   background: var(--paper);
 }
 
+/* まだ本物でない機能の枠の最初の 1 行（B-2）。下書きの印として破線で囲み、安全の色（深緋・琥珀）とは混ぜない */
+.prototype-note {
+  display: grid;
+  gap: var(--space-1);
+  padding: var(--space-2) var(--space-3);
+  border: 1px dashed var(--rule-strong);
+  border-radius: var(--radius-control);
+}
+
+.prototype-note__line {
+  margin: 0;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.prototype-note__detail {
+  margin: 0;
+  color: var(--ink-soft);
+  font-size: var(--text-body);
+}
+
 /* 当事者版図解のスライダーを clinician.css 非依存で自己完結定義 */
 .patient-studio .diagram-controls {
   display: grid;
@@ -1228,7 +1465,8 @@
   .patient-btn-row,
   .patient-chip-row,
   .clinic-show__actions,
-  .pocket-quick-strip,
+  .pocket-head__rest,
+  .pocket-support-line,
   .clinic-top-shortcut {
     display: none;
   }
@@ -1237,4 +1475,79 @@
     position: static;
     padding: 0;
   }
+}
+
+/* ---------------------------------------------------------------- B-4 教材ページのたたみ */
+/* 「3. もう少し知りたいときに」：先に読むもの（1・2）のあとに、名前だけ見える折りたたみを並べる */
+.module-more {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.module-more .section-head {
+  margin-bottom: 0;
+}
+
+.module-fold {
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-control);
+  background: var(--paper);
+}
+
+.module-fold__summary {
+  position: relative;
+  display: grid;
+  gap: 2px;
+  min-height: 44px;
+  padding: var(--space-2) calc(var(--space-3) + 24px) var(--space-2) var(--space-3);
+  cursor: pointer;
+  list-style: none;
+}
+
+.module-fold__summary::-webkit-details-marker {
+  display: none;
+}
+
+/* 開く・閉じるの向きを示す山形（文字ではないので読み上げに混ざらない。開閉の状態は details 自身が伝える） */
+.module-fold__summary::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  right: var(--space-3);
+  width: 9px;
+  height: 9px;
+  border-right: 2px solid var(--ai);
+  border-bottom: 2px solid var(--ai);
+  transform: translateY(-70%) rotate(45deg);
+}
+
+.module-fold[open] > .module-fold__summary::after {
+  transform: translateY(-25%) rotate(-135deg);
+}
+
+.module-fold__title {
+  font-weight: 700;
+  color: var(--ai);
+}
+
+.module-fold__hint {
+  color: var(--ink-soft);
+  font-size: var(--text-body);
+}
+
+.module-fold[open] > .module-fold__summary {
+  border-bottom: 1px solid var(--rule);
+}
+
+.module-fold__body {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-3);
+}
+
+/* 中のカードは、たたみの枠と二重にならないよう枠を外す */
+.module-fold__body > .media-card {
+  padding: 0;
+  border: 0;
+  background: transparent;
 }

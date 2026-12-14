@@ -3,22 +3,31 @@
  * - mediaAdapter（prefers-reduced-motion）を必ず通す。動きを減らす設定および印刷では静止ステップ図を表示し、再生ボタンは出さない。
  * - 自動再生はしない。「段階を再生」で 15〜30 秒の段階表示を開始し、「停止」でいつでも止められる（WCAG 2.2.2）。
  * - 操作値（スライダー）は動きを伴わないため静止図でも利用でき、変化を SVG と読み上げ用文章の両方に反映する。
+ * - 医学レビューの札は、図解の reviewStatus から出す（固定の文字にしない）。
+ * - 見出しは h5（レンズカードの見出し h4 の中に置くため）。
+ * - contrast のときは「この症例には当てはめない例」と図の頭に示す（C-10 の「煙探知器の原理」など）。
  */
 import { useEffect, useId, useState } from "react";
 import { detectReducedMotion, planPlayback, watchReducedMotion } from "../../adapters/mediaAdapter.ts";
 import { EVIDENCE_LABELS, type AnimationDefinition } from "../model/caseTypes.ts";
+import { medicalReviewLabel } from "../model/reviewLabel.ts";
 import { describeAnimationState, DiagramSvg } from "./diagrams.tsx";
 
 export interface MechanismDiagramProps {
   readonly definition: AnimationDefinition;
   /** テストやプレビュー用に動きを減らす設定を明示指定できる。省略時は mediaAdapter で検知。 */
   readonly reducedMotion?: boolean;
+  /** この症例には当てはめない例として開くとき true（レンズの contrastAnimationIds から開いたとき）。 */
+  readonly contrast?: boolean;
 }
+
+/** 当てはめない例として開いた図の頭に出す注記。 */
+export const CONTRAST_DIAGRAM_NOTE = "この症例には当てはめない例として表示しています。比べて、なぜ当てはめないかを考えるための図です。";
 
 const initialValues = (definition: AnimationDefinition): Record<string, number> =>
   Object.fromEntries(definition.params.map((param) => [param.id, param.default]));
 
-export function MechanismDiagram({ definition, reducedMotion: reducedOverride }: MechanismDiagramProps) {
+export function MechanismDiagram({ definition, reducedMotion: reducedOverride, contrast = false }: MechanismDiagramProps) {
   const titleId = useId();
   const [detectedReduced, setDetectedReduced] = useState<boolean>(() =>
     reducedOverride === undefined ? detectReducedMotion() : reducedOverride,
@@ -69,16 +78,17 @@ export function MechanismDiagram({ definition, reducedMotion: reducedOverride }:
   const activeStepText = definition.steps[activeStep] ?? definition.steps[0] ?? "";
 
   return (
-    <article className="diagram-card" aria-labelledby={titleId}>
+    <article className={contrast ? "diagram-card diagram-card--contrast" : "diagram-card"} aria-labelledby={titleId}>
       <header className="diagram-card__head">
+        {contrast ? <p className="diagram-card__contrast">{CONTRAST_DIAGRAM_NOTE}</p> : null}
         <div className="diagram-card__badges">
           <span className={`evidence-badge evidence-badge--${definition.evidenceLevel}`}>
             <span className="evidence-badge__code">{evidence.badge}</span>
             <span>{evidence.name}</span>
           </span>
-          <span className="review-chip">医学レビュー未実施</span>
+          <span className="review-chip">{medicalReviewLabel(definition.reviewStatus)}</span>
         </div>
-        <h4 id={titleId}>{definition.title}</h4>
+        <h5 id={titleId}>{definition.title}</h5>
         <p className="diagram-card__disciplines">{definition.disciplines.join("・")}</p>
       </header>
 

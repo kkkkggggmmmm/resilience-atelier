@@ -8,6 +8,7 @@ import { createEmptyPatientState } from "../../src/patient/store/patientStore.ts
 import { WelcomeBackBanner } from "../../src/patient/studio/WelcomeBackBanner.tsx";
 import { PATIENT_TONES } from "../../src/patient/patientData.ts";
 import type { PatientStateSnapshot } from "../../src/patient/model/types.ts";
+import { savedNow } from "../support/savedNow.ts";
 
 afterEach(() => {
   cleanup();
@@ -41,6 +42,7 @@ describe("PocketSpace (Space 1: 今すぐポケット)", () => {
     let currentState: PatientStateSnapshot = createEmptyPatientState(1_000);
     const onStateChange = vi.fn((next: PatientStateSnapshot) => {
       currentState = next;
+      return savedNow();
     });
     const onOpenSupport = vi.fn();
 

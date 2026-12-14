@@ -15,6 +15,7 @@ import {
   type ConferenceTopic,
   type SyntheticCase,
 } from "../model/caseTypes.ts";
+import { medicalReviewLabel } from "../model/reviewLabel.ts";
 import { FactTagButton } from "./FactTagButton.tsx";
 
 const PERSPECTIVE_MARK: Readonly<Record<ConferencePerspective, string>> = {
@@ -116,7 +117,9 @@ export function ConferencePanel({
 
       <div className="conference-status" role="status" aria-live="polite">
         <p className="conference-status__badge">
-          {currentResponse?.source === "ai" ? "AI 応答（検証ゲート通過・医学レビュー未実施）" : "固定ディベート（医学レビュー未実施）"}
+          {currentResponse?.source === "ai"
+            ? "AI 応答（検証ゲート通過・医学レビュー未実施）"
+            : `固定ディベート（${medicalReviewLabel(syntheticCase.reviewStatus)}）`}
         </p>
         <p className="conference-status__note">
           {currentResponse?.notice ??

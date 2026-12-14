@@ -41,6 +41,7 @@ export default defineConfig([
             { regex: "(^|/)remoteSyncAdapter[^/]*$", message: "医療者版から当事者用のクラウド暗号化同期へはつなぎません。" },
             { regex: "(^|/)sync-api(/|$)", message: "医療者版から当事者用の同期 API へはつなぎません。" },
             { regex: "(^|/)platformRegistry[^/]*$", message: "医療者版から当事者用の端末保存・同期レジストリへはつなぎません。" },
+            { regex: "(^|/)persistAdapter[^/]*$", message: "医療者版から当事者用の端末内保存（消さないでと頼む手続き）へはつなぎません。" },
             {
               regex: "(^|/)shared/ontology(\\.ts)?$",
               importNames: ["PersonalResource", "PersonalResourceKind"],

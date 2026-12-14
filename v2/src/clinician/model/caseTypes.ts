@@ -183,6 +183,11 @@ const lensSchema = object({
   /** L3・L4 で必須の、競合する代替仮説 */
   competingHypothesis: optional(text),
   animationIds: optional(array(oneOf(ANIMATION_IDS), { min: 1, unique: true })),
+  /**
+   * この症例には当てはめない例として、比べるために置く図解（例：危険が現にある C-10 での「煙探知器の原理」）。
+   * 画面では入口に「この症例には当てはめない例として」と書き、開いた図の中にも同じ注記を出す。
+   */
+  contrastAnimationIds: optional(array(oneOf(ANIMATION_IDS), { min: 1, unique: true })),
 });
 export type CaseLens = Infer<typeof lensSchema>;
 

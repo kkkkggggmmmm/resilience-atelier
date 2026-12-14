@@ -23,6 +23,11 @@ export interface SyncTransport {
   readonly getVault: (nickname: string) => Promise<Result<EncryptedVaultRecord | undefined, SyncTransportError>>;
   readonly putVault: (record: EncryptedVaultRecord) => Promise<Result<undefined, SyncTransportError>>;
   readonly deleteVault: (nickname: string) => Promise<Result<undefined, SyncTransportError>>;
+  /**
+   * この端末の中にある暗号化ボールトを、ニックネームによらずすべて消す（「端末の記録をすべて消す」用）。
+   * 消した件数を返す。端末の中に置かない接続（未設定）は 0 件。
+   */
+  readonly clearLocalVaults: () => Promise<Result<number, SyncTransportError>>;
 }
 
 const NICKNAME_PATTERN = /^[a-zA-Z0-9_-]{3,32}$/u;
@@ -36,6 +41,7 @@ export function createUnconfiguredSyncTransport(): SyncTransport {
     getVault: () => Promise.resolve(err("not_configured")),
     putVault: () => Promise.resolve(err("not_configured")),
     deleteVault: () => Promise.resolve(err("not_configured")),
+    clearLocalVaults: () => Promise.resolve(ok(0)),
   };
 }
 
@@ -63,6 +69,11 @@ export function createMemorySyncTransport(): SyncTransport {
       }
       vaults.delete(nickname);
       return Promise.resolve(ok(undefined));
+    },
+    clearLocalVaults: () => {
+      const removed = vaults.size;
+      vaults.clear();
+      return Promise.resolve(ok(removed));
     },
   };
 }
@@ -98,6 +109,20 @@ export function createLocalVaultSyncTransport(storage: StorageAdapter): SyncTran
       }
       const res = await storage.remove(keyOf(nickname));
       return res.ok ? ok(undefined) : err("storage_error");
+    },
+    clearLocalVaults: async () => {
+      const listed = await storage.keys();
+      if (!listed.ok) {
+        return err("storage_error");
+      }
+      const vaultKeys = listed.value.filter((key) => key.startsWith("vault:"));
+      for (const key of vaultKeys) {
+        const res = await storage.remove(key);
+        if (!res.ok) {
+          return err("storage_error");
+        }
+      }
+      return ok(vaultKeys.length);
     },
   };
 }

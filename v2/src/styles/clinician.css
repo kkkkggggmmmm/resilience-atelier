@@ -18,7 +18,7 @@
 .catalog-note {
   margin: 0;
   color: var(--ink-soft);
-  font-size: var(--text-note);
+  font-size: var(--text-body);
 }
 
 .case-filter-bar {
@@ -111,7 +111,12 @@
   line-height: var(--leading-heading);
 }
 
-.case-card__focus,
+/* 症例カードの「基準軸の核心」は文なので本文の大きさ（C-2）。層の並びは短い札なので小さいまま */
+.case-card__focus {
+  color: var(--ink-soft);
+  font-size: var(--text-body);
+}
+
 .case-card__layers {
   color: var(--ink-soft);
   font-size: var(--text-note);
@@ -430,7 +435,12 @@
   min-width: 0;
 }
 
-.baseline-group h4 {
+/* 基準軸の見出しは h2（症例名 h1 の次の段）だが、文字の大きさは左列の札として h3 相当にとどめる */
+.baseline-card__head h2 {
+  font-size: var(--text-h3);
+}
+
+.baseline-group h3 {
   margin: 0;
   font-size: var(--text-note);
   color: var(--ink-soft);
@@ -486,6 +496,25 @@
 .intervention-map__note {
   margin: 0;
   color: var(--ink-soft);
+}
+
+/*
+ * 1 行の長さ（PC）: 版面は 72rem まで広がるが、読む文は 1 行 var(--measure)（40rem＝16px で約 40 字）までに収める。
+ * カード・表・図・ボタンの並びは版面いっぱいを使う。狭い画面では何も変わらない。
+ */
+.app[data-view="clinician"] .lead,
+.catalog-note,
+.brief-view__note,
+.self-check-view__note,
+.intervention-map__note,
+.fact-list li > :not(.fact-tag),
+.grounded-facts li > :not(.fact-tag) {
+  max-width: var(--measure);
+}
+
+/* 事実を読むだけの段は、区切り線ごと読む幅にそろえる（患者側の版面と同じ幅） */
+.brief-view {
+  max-width: calc(var(--measure) + var(--space-8));
 }
 
 .fact-section {
@@ -806,6 +835,17 @@
   min-width: 0;
 }
 
+/* この症例には当てはめない例の入口。開く前から、言葉と左の線で「当てはめない」と分かるようにする */
+.lens-diagram-slot__note {
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  border-left: 4px solid var(--hi);
+  background: var(--hi-wash);
+  color: var(--ink);
+  font-size: var(--text-note);
+  font-weight: 700;
+}
+
 .diagram-card {
   display: grid;
   gap: var(--space-3);
@@ -822,9 +862,25 @@
   min-width: 0;
 }
 
-.diagram-card__head h4 {
+.diagram-card__head h5 {
   margin: 0;
   font-size: var(--text-h3);
+}
+
+/* この症例には当てはめない例として開いた図（C-10 の「煙探知器の原理」など）。色だけでなく、言葉と太い左の線で示す */
+.diagram-card--contrast {
+  border-color: var(--hi);
+}
+
+.diagram-card__contrast {
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  border-left: 4px solid var(--hi);
+  border-radius: var(--radius-control);
+  background: var(--hi-wash);
+  color: var(--ink);
+  font-size: var(--text-note);
+  font-weight: 700;
 }
 
 .diagram-card__disciplines,
@@ -1230,6 +1286,27 @@
   font-size: var(--text-note);
 }
 
+/* 0 件のときの案内（B-8）：理由（どの条件で 0 件か）と、外すボタンを並べる */
+.catalog-empty {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border: 1.5px dashed var(--rule-strong);
+  border-radius: var(--radius-control);
+  background: var(--paper);
+}
+
+.catalog-empty__reason {
+  margin: 0;
+  font-weight: 700;
+}
+
+.catalog-empty__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
 @media (min-width: 56em) {
   .case-card-list--grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1242,6 +1319,32 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--space-2);
+}
+
+/* 1 文字キーの近道の入／切（WCAG 2.1.4）。押せる広さは 44px 以上 */
+.shortcut-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+  min-height: 44px;
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-control);
+  color: var(--ink);
+  font-size: var(--text-note);
+  cursor: pointer;
+}
+
+.shortcut-toggle input {
+  flex: none;
+  width: 1.25rem;
+  height: 1.25rem;
+  margin: 0;
+  accent-color: var(--ai);
+}
+
+.fact-drawer__head h2 {
+  font-size: var(--text-h3);
 }
 
 .fact-drawer {

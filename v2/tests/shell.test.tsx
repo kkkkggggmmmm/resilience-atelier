@@ -7,7 +7,7 @@ import { App } from "../src/App.tsx";
 
 afterEach(() => {
   cleanup();
-  window.history.replaceState(null, "", "#pocket");
+  window.history.replaceState(null, "", "/#pocket");
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
 });
@@ -103,7 +103,7 @@ describe("支援先 (support)", () => {
     tap("支援先");
     const expected: [string, string[]][] = [
       ["救急車を呼ぶか迷うとき", ["tel:%237119"]],
-      ["こころがつらいとき（24 時間）", ["tel:0120061338", "tel:0120279338"]],
+      ["こころがつらいとき", ["tel:0120279338", "tel:0120061338"]],
       ["電話がつらいとき（チャット）", []],
       ["住んでいる地域の相談", ["tel:0570064556", "tel:0120783556"]],
       ["暴力や被害にあっているとき", ["tel:0120279889", "tel:%238891", "tel:%239110"]],
@@ -161,7 +161,10 @@ describe("支援先 (support)", () => {
     expect(print).toHaveBeenCalledTimes(1);
     vi.stubGlobal("print", undefined);
     fireEvent.click(screen.getByRole("button", { name: "この画面を印刷する" }));
-    expect(screen.getByRole("status").textContent).toContain("紙に書き写して");
+    // 支援先には「自分の連絡先」の知らせ（role="status"）もあるので、印刷の知らせを文で探し、知らせの欄に出ていることを確かめる（B-13）
+    const printNotice = screen.getByText(/この環境では印刷できません/u);
+    expect(printNotice.getAttribute("role")).toBe("status");
+    expect(printNotice.textContent).toContain("紙に書き写して");
   });
 
   it("explains manual dialing for # short-code lines such as #7119 and updates document.title on navigation", () => {
@@ -210,18 +213,25 @@ describe("how 支援先 is laid out", () => {
 });
 
 describe("the ontology placeholder", () => {
-  it.each([[[]], [["医療者・支援者向け"]]])(
-    "shows on each home screen that the shared data loaded with no violation",
-    async (before: string[]) => {
-      render(<App />);
-      for (const name of before) {
-        tap(name);
-      }
-      const status = await screen.findByRole("region", { name: "共通オントロジーの読み込み" });
-      expect(status.textContent).toMatch(/モジュール\s*15\s*件/u);
-      expect(status.textContent).toContain("違反 0 件");
-    },
-  );
+  it("shows on the clinician home screen that the shared data loaded with no violation", async () => {
+    render(<App />);
+    tap("医療者・支援者向け");
+    const status = await screen.findByRole("region", { name: "共通オントロジーの読み込み" });
+    expect(status.textContent).toMatch(/モジュール\s*15\s*件/u);
+    expect(status.textContent).toContain("違反 0 件");
+  });
+
+  it("keeps the developer check off the patient home screen unless the address asks for it with ?dev=1 (B-1)", async () => {
+    render(<App />);
+    expect(screen.queryByRole("region", { name: "共通オントロジーの読み込み" })).toBeNull();
+    cleanup();
+    window.history.replaceState(null, "", "/?dev=1#pocket");
+    render(<App />);
+    const status = await screen.findByRole("region", { name: "共通オントロジーの読み込み" });
+    expect(status.textContent).toMatch(/モジュール\s*15\s*件/u);
+    expect(status.textContent).toContain("違反 0 件");
+    window.history.replaceState(null, "", "/#pocket");
+  });
 
   it("lists the five shelves of the patient view in plain words", () => {
     render(<App />);
@@ -237,9 +247,31 @@ describe("the ontology placeholder", () => {
     expect(text).toContain("治療相談・安全計画相談の準備 4 件");
   });
 
-  it("marks the patient home screen stage with a status chip label, not in the heading's words", () => {
+  it("does not show the development stage (V1 α) to the patient; the heading says only who the page is for (B-1)", () => {
     render(<App />);
-    expect(mainHeading().textContent).toBe("当事者向けV1 α");
-    expect(within(mainHeading()).getByText("V1 α")).toBeDefined();
+    expect(mainHeading().textContent).toBe("当事者向け");
+    expect(document.body.textContent).not.toContain("V1 α");
+  });
+});
+
+describe("the day/night switch (C-1)", () => {
+  // 見える文字は「切り替えた先」の名前。読み上げの名前もその文字から始め、押した状態は付けない
+  it("is named from the words it shows, says what it does, and carries no pressed state", () => {
+    render(<App />);
+    try {
+      const toNight = screen.getByRole("button", { name: /^藍の闇/u });
+      expect(toNight.textContent).toContain("夜の表示に切り替える");
+      expect(toNight.hasAttribute("aria-pressed")).toBe(false);
+      expect(toNight.hasAttribute("aria-label")).toBe(false);
+      fireEvent.click(toNight);
+      const toDay = screen.getByRole("button", { name: /^藍の紙/u });
+      expect(toDay.textContent).toContain("昼の表示に切り替える");
+      expect(toDay.hasAttribute("aria-pressed")).toBe(false);
+      expect(screen.queryByRole("button", { name: /^藍の闇/u })).toBeNull();
+      fireEvent.click(toDay);
+      expect(screen.getByRole("button", { name: /^藍の闇/u })).toBeDefined();
+    } finally {
+      window.localStorage.removeItem("atelier-v2-theme");
+    }
   });
 });

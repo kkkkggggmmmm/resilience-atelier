@@ -4,20 +4,26 @@
  * - 表示モードには削除ボタンを一切置かず、かつ全画面オーバーレイ＋印刷時隔離（body[data-clinic-sheet-open]）により、
  *   診察室で画面を渡した際や印刷時に、ほかの If-Then や「私を支えるもの」が視界・紙面に漏れない構造にする。
  * - IndexedDB 非同期読込完了時に下書き入力欄を自動同期する。
+ * - 表示モードのあいだは、キーボードの位置を中だけで回し、閉じたら「診察で大きく見せる」へ戻す。中にも支援先への 1 手を置く（B-5）。
  */
 import { useEffect, useId, useRef, useState } from "react";
 import { requestPrint } from "../../adapters/externalLinkAdapter.ts";
-import { IconExpand } from "../../shell/icons.tsx";
+import { IconExpand, IconPhone } from "../../shell/icons.tsx";
+import { useModalFocus } from "../../shell/useModalFocus.ts";
 import type { ClinicOneLiner } from "../model/types.ts";
+import { describeNotSaved, type SaveOutcome } from "../store/saveOutcome.ts";
 
 export interface ClinicLineCardProps {
   readonly clinicLine?: ClinicOneLiner;
   readonly openRequestCount?: number;
-  readonly onSave: (text: string, contextNote?: string) => void;
-  readonly onClear: () => void;
+  /** 控える。返す約束（Promise）は、端末への書き込みが終わってから結果を渡す。「控えました ✓」はそれを見てから出す */
+  readonly onSave: (text: string, contextNote?: string) => Promise<SaveOutcome>;
+  readonly onClear: () => Promise<SaveOutcome>;
+  /** 全画面の中の「支援先」から、支援先の画面を開く */
+  readonly onOpenSupport?: () => void;
 }
 
-export function ClinicLineCard({ clinicLine, openRequestCount = 0, onSave, onClear }: ClinicLineCardProps) {
+export function ClinicLineCard({ clinicLine, openRequestCount = 0, onSave, onClear, onOpenSupport }: ClinicLineCardProps) {
   const headingId = useId();
   const inputId = useId();
   const noteId = useId();
@@ -27,10 +33,13 @@ export function ClinicLineCard({ clinicLine, openRequestCount = 0, onSave, onCle
   const [printStatus, setPrintStatus] = useState("");
   const [confirmClear, setConfirmClear] = useState(false);
   const [savedStamp, setSavedStamp] = useState(false);
+  // 書けなかったときの 1 行。ポケットの上の知らせは、この欄から見えないことがあるので、ボタンのすぐ下に出す
+  const [notSaved, setNotSaved] = useState("");
 
   const lastHandledOpenRef = useRef(openRequestCount);
   const closeBtnRef = useRef<HTMLButtonElement>(null);
-  const previousFocusRef = useRef<HTMLElement | null>(null);
+  const sheetRef = useRef<HTMLElement>(null);
+  const showButtonRef = useRef<HTMLButtonElement>(null);
   const activeText = clinicLine?.text ?? "";
   const activeTextRef = useRef(activeText);
   activeTextRef.current = activeText;
@@ -51,30 +60,33 @@ export function ClinicLineCard({ clinicLine, openRequestCount = 0, onSave, onCle
     }
   }, [openRequestCount]);
 
-  // 表示モード中は body に隔離属性を付与（印刷隔離・背景スクロール抑止・フォーカス管理・Esc で戻る）
+  // 表示モード中は body に隔離属性を付与（印刷隔離・背景スクロール抑止）
   useEffect(() => {
     if (!showing || activeText === "") {
       return undefined;
     }
-    previousFocusRef.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     document.body.dataset["clinicSheetOpen"] = "true";
-    closeBtnRef.current?.focus();
-    const onKeyDown = (event: KeyboardEvent): void => {
-      if (event.key === "Escape") {
-        setShowing(false);
-      }
-    };
-    window.addEventListener("keydown", onKeyDown);
     return () => {
       delete document.body.dataset["clinicSheetOpen"];
-      window.removeEventListener("keydown", onKeyDown);
-      previousFocusRef.current?.focus();
     };
   }, [showing, activeText]);
+
+  // キーボードの位置は中だけを回り、Esc でも閉じる。閉じたら開いたボタンへ戻す（カードから開いたときは、
+  // そのボタンは表示中に消えるので、描き直した「診察で大きく見せる」へ戻す・B-5）
+  const sheetFocus = useModalFocus({
+    containerRef: sheetRef,
+    active: showing && activeText !== "",
+    onClose: () => {
+      setShowing(false);
+    },
+    initialFocusRef: closeBtnRef,
+    returnFocusRef: showButtonRef,
+  });
 
   if (showing && activeText !== "") {
     return (
       <section
+        ref={sheetRef}
         className="clinic-show clinic-show--isolated clinic-show--exam-room"
         role="dialog"
         aria-modal="true"
@@ -105,6 +117,20 @@ export function ClinicLineCard({ clinicLine, openRequestCount = 0, onSave, onCle
             >
               印刷する
             </button>
+            {onOpenSupport !== undefined ? (
+              <button
+                type="button"
+                className="patient-btn patient-btn--urgent-outline"
+                onClick={() => {
+                  sheetFocus.release();
+                  setShowing(false);
+                  onOpenSupport();
+                }}
+              >
+                <IconPhone />
+                支援先
+              </button>
+            ) : null}
           </div>
           <p className="patient-status" role="status">
             {printStatus}
@@ -130,6 +156,7 @@ export function ClinicLineCard({ clinicLine, openRequestCount = 0, onSave, onCle
           {clinicLine?.contextNote !== undefined ? <p className="clinic-preview__note">{clinicLine.contextNote}</p> : null}
           <div className="patient-btn-row">
             <button
+              ref={showButtonRef}
               type="button"
               className="patient-btn patient-btn--primary"
               onClick={() => {
@@ -145,10 +172,15 @@ export function ClinicLineCard({ clinicLine, openRequestCount = 0, onSave, onCle
                   type="button"
                   className="patient-btn patient-btn--danger"
                   onClick={() => {
-                    onClear();
                     setDraft("");
                     setNoteDraft("");
                     setConfirmClear(false);
+                    setNotSaved("");
+                    void onClear().then((outcome) => {
+                      if (outcome !== "saved") {
+                        setNotSaved(describeNotSaved(outcome));
+                      }
+                    });
                   }}
                 >
                   本当にこの一行を消す
@@ -183,12 +215,20 @@ export function ClinicLineCard({ clinicLine, openRequestCount = 0, onSave, onCle
         onSubmit={(event) => {
           event.preventDefault();
           if (draft.trim() !== "") {
-            onSave(draft, noteDraft);
             setConfirmClear(false);
-            setSavedStamp(true);
-            window.setTimeout(() => {
-              setSavedStamp(false);
-            }, 2500);
+            setNotSaved("");
+            // 「控えました ✓」は、端末への書き込みが終わってから出す。書けなかったら、ボタンのすぐ下でそう伝える
+            void onSave(draft, noteDraft).then((outcome) => {
+              if (outcome !== "saved") {
+                setSavedStamp(false);
+                setNotSaved(describeNotSaved(outcome));
+                return;
+              }
+              setSavedStamp(true);
+              window.setTimeout(() => {
+                setSavedStamp(false);
+              }, 2500);
+            });
           }
         }}
       >
@@ -223,6 +263,11 @@ export function ClinicLineCard({ clinicLine, openRequestCount = 0, onSave, onCle
             {savedStamp ? "控えました ✓" : "この一文を控える"}
           </button>
         </div>
+        {notSaved !== "" ? (
+          <p className="patient-error" role="alert">
+            {notSaved}
+          </p>
+        ) : null}
       </form>
     </section>
   );

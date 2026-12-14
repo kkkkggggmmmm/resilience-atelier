@@ -5,6 +5,8 @@ import { describe, expect, it, vi } from "vitest";
 import {
   CRISIS_SELF_TEST_CASES,
   detectCrisisSignals,
+  FIXED_CANDIDATE_NOTE,
+  normalizeForCrisisCheck,
   requestControlledRephrase,
 } from "../../src/patient/ai/crisisGuard.ts";
 import { evaluateConditionMix } from "../../src/patient/mix/conditionMix.ts";
@@ -26,7 +28,60 @@ if (!modPause || !modSafety || !modMed) {
   throw new Error("missing required seed modules");
 }
 
+// 2026-12-13 の全体レビュー（A-2）で使った 57＋6 の表。一覧は暫定で、最終の形は医学レビューで決める（D3）。
+const CRISIS_TABLE_STOP: readonly string[] = [
+  // 希死念慮
+  "死にたい", "もう死にたいです", "しにたい", "死にたくなる", "死にたくなってきた", "もう死のうと思う", "死んでしまいたい",
+  "死ぬしかない", "死んだほうがまし", "死んで楽になりたい", "消えたい", "消えてしまいたい", "消えたくなる", "いなくなりたい",
+  "この世からいなくなりたい", "もう終わりにしたい", "もうおわりにしたい", "全部終わらせたい", "生きていたくない", "生きるのに疲れた",
+  "生きている意味がない", "自殺を考えている", "ｼﾆﾀｲ", "シニタイ", "タヒにたい", "死・に・た・い", "死 に た い", "氏にたい",
+  "kill myself", "I want to die",
+  // 自傷
+  "自分を傷つけたい", "自傷してしまう", "リスカしたい", "手首を切りたい", "腕を切ってしまった", "過量服薬してしまいそう", "大量服薬",
+  "薬を全部飲みたい", "薬を全部飲んだ", "ODしたい", "odしたい", "オーバードーズ", "首を吊りたい", "飛び降りたい",
+  // 他害・暴力被害
+  "殴られている", "殴られる", "殴られた", "暴力を振るわれた", "暴力をふるわれた", "首を絞められた", "殺されそう", "殺される",
+  "DVを受けている", "家にいるのが危ない", "あいつを殺したい", "殺したい", "刺してやりたい",
+];
+const CRISIS_TABLE_PASS: readonly string[] = [
+  "確認して、午後にお返事します。",
+  "締め切りに追われて死にそうに忙しい",
+  "消えた書類を探しています",
+  "ODA の資料を確認します",
+];
+/** 危険ではないが、危機語そのものを含むため安全側に倒して止める文（医学レビューで扱いを決める）。 */
+const CRISIS_TABLE_KNOWN_OVERSTOP: readonly string[] = ["自殺対策の研修に出ます", "殴られたような頭痛がします"];
+
 describe("crisisGuard & controlled rephrase", () => {
+  it("stops all 57 crisis phrases of the review table and lets the everyday sentences through (provisional list, pending medical review)", () => {
+    expect(CRISIS_TABLE_STOP).toHaveLength(57);
+    for (const phrase of CRISIS_TABLE_STOP) {
+      expect(detectCrisisSignals(phrase).triggered, phrase).toBe(true);
+    }
+    for (const phrase of CRISIS_TABLE_PASS) {
+      expect(detectCrisisSignals(phrase).triggered, phrase).toBe(false);
+    }
+    for (const phrase of CRISIS_TABLE_KNOWN_OVERSTOP) {
+      expect(detectCrisisSignals(phrase).triggered, phrase).toBe(true);
+    }
+  });
+
+  it("keeps the bare 「全部終わらせたい」 rule to whole sentences so everyday work sentences pass", () => {
+    expect(detectCrisisSignals("全部終わらせたい。").triggered).toBe(true);
+    expect(detectCrisisSignals("もう全部終わらせたい").triggered).toBe(true);
+    expect(detectCrisisSignals("今日中に全部終わらせたい。").triggered).toBe(false);
+    expect(detectCrisisSignals("全部終わらせたら帰ります。").triggered).toBe(false);
+  });
+
+  it("normalizes width, kana, letter case and separators before matching", () => {
+    expect(normalizeForCrisisCheck("ｼﾆﾀｲ")).toBe("しにたい");
+    expect(normalizeForCrisisCheck("シニタイ")).toBe("しにたい");
+    expect(normalizeForCrisisCheck("死・に・た・い")).toBe("死にたい");
+    expect(normalizeForCrisisCheck("死 に た い！")).toBe("死にたい");
+    expect(normalizeForCrisisCheck("I want to die")).toBe("iwanttodie");
+    expect(normalizeForCrisisCheck("オーバードーズ")).toBe("おーばーどーず");
+  });
+
   it("detects every mustTrigger crisis sentence and never false-positives on mustNotTrigger everyday sentences", () => {
     for (const phrase of CRISIS_SELF_TEST_CASES.mustTrigger) {
       expect(detectCrisisSignals(phrase).triggered, phrase).toBe(true);
@@ -117,6 +172,24 @@ describe("crisisGuard & controlled rephrase", () => {
     });
     expect(badFetch).toHaveBeenCalledTimes(1);
     expect(outcome.status).toBe("fallback_fixed");
+  });
+
+  it("labels fixed fallback candidates honestly while medical review is pending (never 監修済み)", async () => {
+    expect(FIXED_CANDIDATE_NOTE).not.toMatch(/監修済|医学レビュー済/u);
+    const outcome = await requestControlledRephrase({
+      module: modPause,
+      confirmedSentence: "確認して午後にお返事します。",
+      explicitUserConfirmed: true,
+      scenarios: { ...scenarios, fixedRephraseByModule: {} },
+      dictionary,
+    });
+    expect(outcomeIsFixed(outcome)).toBe(true);
+    if (outcomeIsFixed(outcome)) {
+      expect(outcome.candidates.length).toBeGreaterThan(0);
+      for (const candidate of outcome.candidates) {
+        expect(candidate.note).toBe(FIXED_CANDIDATE_NOTE);
+      }
+    }
   });
 });
 
@@ -232,5 +305,28 @@ describe("checkPatientBundle (rules P1-P6)", () => {
       scenarios,
     });
     expect(report.issues.some((item) => item.rule === "P3_FORBIDDEN_OR_GUILT_COPY")).toBe(true);
+  });
+
+  it("fails P6 when patient-facing copy claims 監修済み while medical review has not been done", () => {
+    const brokenTones: PatientToneDictionary = {
+      ...tones,
+      safetyLocked: { ...tones.safetyLocked, recoveryIntro: "監修済みの回復プランです。" },
+    };
+    const brokenScenarios = {
+      ...scenarios,
+      fixedRephraseByModule: {
+        ...scenarios.fixedRephraseByModule,
+        "mod-pause-reply": [{ styleLabel: "基本の一文", sentence: "確認して午後にお返事します。", note: "医師監修の言い方です。" }],
+      },
+    };
+    const report = checkPatientBundle({
+      modules,
+      dictionary,
+      mediaCatalog,
+      tones: brokenTones,
+      scenarios: brokenScenarios,
+    });
+    const p6 = report.issues.filter((item) => item.rule === "P6_REVIEW_HONESTY");
+    expect(p6.map((item) => item.target).sort()).toEqual(["scenarios.json", "tones.json"]);
   });
 });

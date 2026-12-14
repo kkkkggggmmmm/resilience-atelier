@@ -3,7 +3,13 @@
  * - vite build 完了時（closeBundle）に v2/dist/ 内の全静的成果物を走査し、内容ハッシュ付きキャッシュ名で sw.js を生成する。
  * - 対象は同一オリジンの GET のみ。POST（AI 中継）や /api/ や他オリジンは一切キャッシュしない。
  * - オフライン時も index.html・分割 JS/CSS チャンク・フォント・アイコンが返り、支援先（119/110）とポケットが開ける。
+ * - 新しい版は、開いているタブの下で勝手に切り替えない。タブに「新しい版があります」と知らせ、
+ *   本人が「更新する」を押したときだけ切り替える（古いタブが部品を取りに行けなくなるのを防ぐ・A-7）。
+ * - ページの取得でサーバーがエラーを返したときは、手元の控え（index.html）に切り替える（A-7）。
  */
+
+/** ページから届く「いま切り替えてよい」の合図。src/adapters/pwaAdapter.ts の SKIP_WAITING_MESSAGE と同じ文字列。 */
+export const SKIP_WAITING_MESSAGE = "atelier-skip-waiting";
 import { createHash } from "node:crypto";
 import { readdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
@@ -31,14 +37,17 @@ export function buildServiceWorkerSource(cacheName: string, precacheUrls: readon
 const CACHE_NAME = ${JSON.stringify(cacheName)};
 const CACHE_PREFIX = "atelier-v2-";
 const PRECACHE_URLS = ${serializedList};
+const SKIP_WAITING_MESSAGE = ${JSON.stringify(SKIP_WAITING_MESSAGE)};
 
+// 新しい版は、取り付けたあと待つ。開いているタブが「更新する」と合図したときだけ切り替える。
 self.addEventListener("install", (event) => {
-  event.waitUntil(
-    caches
-      .open(CACHE_NAME)
-      .then((cache) => cache.addAll(PRECACHE_URLS))
-      .then(() => self.skipWaiting()),
-  );
+  event.waitUntil(caches.open(CACHE_NAME).then((cache) => cache.addAll(PRECACHE_URLS)));
+});
+
+self.addEventListener("message", (event) => {
+  if (event.data === SKIP_WAITING_MESSAGE) {
+    void self.skipWaiting();
+  }
 });
 
 self.addEventListener("activate", (event) => {
@@ -74,6 +83,9 @@ self.addEventListener("fetch", (event) => {
     return true;
   };
 
+  const cachedIndex = () =>
+    caches.open(CACHE_NAME).then((cache) => cache.match("./index.html", { ignoreVary: true }));
+
   if (request.mode === "navigate") {
     event.respondWith(
       fetch(request)
@@ -81,15 +93,15 @@ self.addEventListener("fetch", (event) => {
           if (isCacheableStaticResponse(response)) {
             const copy = response.clone();
             void caches.open(CACHE_NAME).then((cache) => cache.put("./index.html", copy));
+            return response;
+          }
+          // サーバーがエラーの画面を返したときは、手元の控えに切り替える（控えがなければ、そのまま返す）
+          if (!response.ok) {
+            return cachedIndex().then((cached) => cached ?? response);
           }
           return response;
         })
-        .catch(() =>
-          caches
-            .open(CACHE_NAME)
-            .then((cache) => cache.match("./index.html", { ignoreVary: true }))
-            .then((cached) => cached ?? Response.error()),
-        ),
+        .catch(() => cachedIndex().then((cached) => cached ?? Response.error())),
     );
     return;
   }

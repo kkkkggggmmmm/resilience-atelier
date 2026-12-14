@@ -5,9 +5,12 @@
  *   （ログイン済み／復号ロック中・鍵紛失時の再初期化・保存失敗・別端末競合の手動比較・送信結果不明の再確認・削除確認）
  *   を平易な日本語で明確に示す。
  * - リカバリキー（40 文字）は 1 回限り表示＋1 タップコピー付き、どこにも保存しない。
+ *   キーと開いた同期は、この起動中だけワークスペースのメモリに置く（空間を移っても消えない・B-9）。
  */
-import { useId, useState } from "react";
-import type { SyncTransport } from "../../adapters/syncAdapter.ts";
+import { useId, useState, type Dispatch, type SetStateAction } from "react";
+import { isUsablePassphrase } from "../../adapters/cryptoAdapter.ts";
+import { isValidSyncNickname, type SyncTransport } from "../../adapters/syncAdapter.ts";
+import { copyTextToClipboard } from "../../shell/clipboard.ts";
 import { IconCheck, IconCopy } from "../../shell/icons.tsx";
 import type { PatientStateSnapshot } from "../model/types.ts";
 import {
@@ -19,17 +22,27 @@ import {
   type EncryptedSyncError,
   type SyncSession,
 } from "../store/encryptedSync.ts";
+import { describeNotSaved, isNotSavedMessage, type SaveOutcome } from "../store/saveOutcome.ts";
+import { ConfirmCard } from "../ConfirmCard.tsx";
+import { PrototypeNote } from "../PrototypeNote.tsx";
+import { PASSPHRASE_LENGTH_HINT, PASSPHRASE_RULE_MESSAGE } from "./passphraseCopy.ts";
+import { countRecords, describeRecordCounts, hasAnyRecords, ReplaceRecordsConfirm } from "./ReplaceRecordsConfirm.tsx";
+import type { ShelfSessionMemory } from "./sessionMemory.ts";
 
 export interface EncryptedSyncPanelProps {
   readonly state: PatientStateSnapshot;
   readonly transport: SyncTransport;
-  readonly onRestoredState: (restored: PatientStateSnapshot) => void;
+  /** 読み込んだ記録で置き換える。返す約束（Promise）は、端末への書き込みが終わってから結果を渡す */
+  readonly onRestoredState: (restored: PatientStateSnapshot) => Promise<SaveOutcome>;
+  /** この起動中だけのメモリ（開いた同期と一度だけのリカバリキー）。ワークスペースが持つ。 */
+  readonly memory: ShelfSessionMemory;
+  readonly onMemoryChange: Dispatch<SetStateAction<ShelfSessionMemory>>;
 }
 
 function errorText(error: EncryptedSyncError): string {
   switch (error) {
     case "weak_passphrase":
-      return "合言葉は 8 文字以上で入力してください（空白だけは使えません。将来のクラウド同期では 15 文字以上が必要です）。";
+      return PASSPHRASE_RULE_MESSAGE;
     case "invalid_nickname":
       return "ニックネームは半角英数字・ハイフン・アンダースコアで 3〜32 文字にしてください。";
     case "invalid_recovery_key":
@@ -38,16 +51,18 @@ function errorText(error: EncryptedSyncError): string {
       return "合言葉またはリカバリキーが一致しませんでした。手元の記録はそのまま残っています。";
     case "vault_not_found":
       return "そのニックネームの暗号化データが見つかりませんでした。";
+    case "vault_exists":
+      return "そのニックネームの同期データは、すでにあります。";
     case "not_configured":
       return "本番のクラウド同期サーバーはまだ接続されていません。アカウントなし・端末内保存のまま安心して使えます。";
     case "crypto_unavailable":
-      return "このブラウザ環境では暗号化機能（Web Crypto）が使えないため、同期を実行できません。";
+      return "このブラウザでは暗号化の仕組みが使えないため、同期を実行できません。";
     default:
-      return `同期処理を完了できませんでした（${error}）。手元の記録は端末内に残っています。`;
+      return "同期を終えられませんでした。手元の記録は、この端末に残っています。";
   }
 }
 
-export function EncryptedSyncPanel({ state, transport, onRestoredState }: EncryptedSyncPanelProps) {
+export function EncryptedSyncPanel({ state, transport, onRestoredState, memory, onMemoryChange }: EncryptedSyncPanelProps) {
   const headingId = useId();
   const nickId = useId();
   const passId = useId();
@@ -57,30 +72,105 @@ export function EncryptedSyncPanel({ state, transport, onRestoredState }: Encryp
 
   const [nickname, setNickname] = useState("");
   const [passphrase, setPassphrase] = useState("");
-  const [session, setSession] = useState<SyncSession | undefined>(undefined);
-  const [oneTimeRecoveryKey, setOneTimeRecoveryKey] = useState<string | undefined>(undefined);
-  const [keyCopied, setKeyCopied] = useState(false);
+  const session = memory.syncSession;
+  const oneTimeRecoveryKey = memory.syncRecoveryKey;
+  const setSession = (next: SetStateAction<SyncSession | undefined>): void => {
+    onMemoryChange((prev) => ({ ...prev, syncSession: typeof next === "function" ? next(prev.syncSession) : next }));
+  };
+  const setOneTimeRecoveryKey = (next: string | undefined): void => {
+    onMemoryChange((prev) => ({ ...prev, syncRecoveryKey: next }));
+  };
+  const [keyCopy, setKeyCopy] = useState<"idle" | "copied" | "failed">("idle");
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState("");
   const [errorMsg, setErrorMsg] = useState("");
+  // 始めるフォームで断られた理由は、押したボタンのすぐ下に出す（欄のいちばん下だと、スマホでは画面の外になりやすい）
+  const [setupError, setSetupError] = useState("");
 
   const [unlockNick, setUnlockNick] = useState("");
   const [unlockMode, setUnlockMode] = useState<"passphrase" | "recoveryKey">("passphrase");
   const [unlockSecret, setUnlockSecret] = useState("");
   const [confirmDeleteVault, setConfirmDeleteVault] = useState(false);
+  // 黙って消える・置き換わる道に、確かめを付ける（A-6）
+  // - overwriteNick：同じニックネームの同期データがあるとき、上書きする前に確かめる
+  // - pendingPull：復号できた記録。いまの記録があれば、数を見せて確かめてから置き換える（それまで同期の鍵も開かない）
+  // - confirmReset / resetTyped：鍵紛失時の作り直しは、消すもののニックネームを入れてもらう 2 段階
+  const [overwriteNick, setOverwriteNick] = useState<string | undefined>(undefined);
+  const [pendingPull, setPendingPull] = useState<{ readonly session: SyncSession; readonly snapshot: PatientStateSnapshot } | undefined>(
+    undefined,
+  );
+  const [confirmReset, setConfirmReset] = useState(false);
+  const [resetTyped, setResetTyped] = useState("");
+  const resetConfirmId = useId();
 
   const isLocalPreview = transport.mode === "local_preview";
+
+  const runSetup = (replaceExisting: boolean): void => {
+    setBusy(true);
+    setErrorMsg("");
+    setSetupError("");
+    setStatus("");
+    void setupEncryptedSync({
+      nickname,
+      passphrase,
+      snapshot: state,
+      transport,
+      replaceExisting,
+    }).then((res) => {
+      setBusy(false);
+      if (!res.ok) {
+        if (res.error === "vault_exists") {
+          // 前の同期データを黙って上書きしない。消してよいかを先に確かめる
+          setOverwriteNick(nickname.trim());
+          return;
+        }
+        setSetupError(errorText(res.error));
+        return;
+      }
+      setOverwriteNick(undefined);
+      setSession({
+        nickname: res.value.nickname,
+        keyring: res.value.keyring,
+        dataKey: res.value.dataKey,
+        lastSyncedAt: res.value.lastSyncedAt,
+      });
+      setOneTimeRecoveryKey(res.value.recoveryKey);
+      setPassphrase("");
+      const replacedNote = replaceExisting ? "前の同期データは消しました。" : "";
+      setStatus(
+        isLocalPreview
+          ? `「${res.value.nickname}」の端末内暗号化ボールトを作成しました（ローカルプレビュー保存・クラウド未送信）。${replacedNote}`
+          : `「${res.value.nickname}」の暗号化ボールトを作成しました。${replacedNote}`,
+      );
+    });
+  };
+
+  const applyPulled = (pulled: { readonly session: SyncSession; readonly snapshot: PatientStateSnapshot }): void => {
+    setPendingPull(undefined);
+    setSession(pulled.session);
+    // 「読み込みました」は、端末への書き込みが終わってから出す
+    void onRestoredState(pulled.snapshot).then((outcome) => {
+      setStatus(outcome === "saved" ? `「${pulled.session.nickname}」の暗号化記録を端末内で復号して読み込みました。` : describeNotSaved(outcome));
+    });
+  };
+
+  // 鍵紛失時の作り直しは、ニックネームと、鍵束を作れる新しい合言葉がそろってから押せる
+  const resetNick = unlockNick.trim();
+  const resetReady = unlockMode === "passphrase" && isValidSyncNickname(resetNick) && isUsablePassphrase(unlockSecret);
 
   return (
     <section className="patient-card" aria-labelledby={headingId}>
       <div className="patient-card__head">
-        <h3 id={headingId}>任意アカウント・E2E 暗号化同期</h3>
+        <h3 id={headingId}>{isLocalPreview ? "暗号化した同期（試作）" : "暗号化した同期（任意）"}</h3>
         <span className="patient-chip">
-          {isLocalPreview
-            ? "端末内プレビュー（クラウド未接続・この端末のみ）"
-            : "クラウド同期オフ（端末内保存のみ）"}
+          {isLocalPreview ? "この端末の中だけで試せます" : "クラウド同期オフ（この端末に保存）"}
         </span>
       </div>
+      {isLocalPreview ? (
+        <PrototypeNote>
+          いまは、この端末の中で同期の手順を試せるだけです。記録は端末の外へ出ないので、機種変更や別の端末への引き継ぎには使えません。別の端末へ移すときは、上の「暗号化バックアップ」を使ってください。
+        </PrototypeNote>
+      ) : null}
       <p className="patient-note">
         アカウント作成は任意で、初期状態では同期オフです。同期を使う場合も、端末の中で暗号化してから送るため、運営者やサーバーからは中身を読めません。
       </p>
@@ -97,7 +187,7 @@ export function EncryptedSyncPanel({ state, transport, onRestoredState }: Encryp
             <dd>{isLocalPreview ? "未接続（端末内プレビュー）" : "オフ（端末内保存のみ）"}</dd>
           </div>
           <div className="sync-state-cell">
-            <dt>本人確認ログイン（将来の Passkey）</dt>
+            <dt>本人確認のログイン（将来、指紋や顔などで）</dt>
             <dd>未接続（ログイン不要で利用中）</dd>
           </div>
           <div className="sync-state-cell">
@@ -121,96 +211,101 @@ export function EncryptedSyncPanel({ state, transport, onRestoredState }: Encryp
               type="button"
               className="patient-btn patient-btn--primary"
               onClick={() => {
-                try {
-                  void (navigator.clipboard as Clipboard | undefined)?.writeText(oneTimeRecoveryKey);
-                } catch {
-                  // ignore
-                }
-                setKeyCopied(true);
-                window.setTimeout(() => {
-                  setKeyCopied(false);
-                }, 2200);
+                void copyTextToClipboard(oneTimeRecoveryKey).then((copied) => {
+                  setKeyCopy(copied ? "copied" : "failed");
+                  if (copied) {
+                    window.setTimeout(() => {
+                      setKeyCopy((cur) => (cur === "copied" ? "idle" : cur));
+                    }, 2200);
+                  }
+                });
               }}
             >
-              {keyCopied ? <IconCheck /> : <IconCopy />}
-              {keyCopied ? "コピー済み" : "リカバリキーをコピー"}
+              {keyCopy === "copied" ? <IconCheck /> : <IconCopy />}
+              {keyCopy === "copied" ? "コピー済み" : "リカバリキーをコピー"}
             </button>
             <button
               type="button"
               className="patient-btn"
               onClick={() => {
                 setOneTimeRecoveryKey(undefined);
+                setKeyCopy("idle");
               }}
             >
               控えたので表示を閉じる
             </button>
           </div>
+          {keyCopy === "failed" ? (
+            <p className="patient-error" role="alert">
+              コピーできませんでした。上の 40 字のキーを、紙などにそのまま書き写してください。
+            </p>
+          ) : null}
         </div>
       ) : null}
 
       {session === undefined ? (
-        <form
-          className="patient-form"
-          onSubmit={(event) => {
-            event.preventDefault();
-            setBusy(true);
-            setErrorMsg("");
-            setStatus("");
-            void setupEncryptedSync({
-              nickname,
-              passphrase,
-              snapshot: state,
-              transport,
-            }).then((res) => {
-              setBusy(false);
-              if (!res.ok) {
-                setErrorMsg(errorText(res.error));
-                return;
-              }
-              setSession({
-                nickname: res.value.nickname,
-                keyring: res.value.keyring,
-                dataKey: res.value.dataKey,
-                lastSyncedAt: res.value.lastSyncedAt,
-              });
-              setOneTimeRecoveryKey(res.value.recoveryKey);
-              setPassphrase("");
-              setStatus(
-                isLocalPreview
-                  ? `「${res.value.nickname}」の端末内暗号化ボールトを作成しました（ローカルプレビュー保存・クラウド未送信）。`
-                  : `「${res.value.nickname}」の暗号化ボールトを作成しました。`,
-              );
-            });
-          }}
-        >
-          <div className="patient-field">
-            <label htmlFor={nickId}>ニックネーム（半角英数字・-・_、3〜32 字）</label>
-            <input
-              id={nickId}
-              type="text"
-              value={nickname}
-              placeholder="例：komorebi-01"
-              onChange={(event) => {
-                setNickname(event.target.value);
+        <>
+          <form
+            className="patient-form"
+            onSubmit={(event) => {
+              event.preventDefault();
+              runSetup(false);
+            }}
+          >
+            <div className="patient-field">
+              <label htmlFor={nickId}>ニックネーム（半角英数字・-・_、3〜32 字）</label>
+              <input
+                id={nickId}
+                type="text"
+                value={nickname}
+                placeholder="例：komorebi-01"
+                onChange={(event) => {
+                  setNickname(event.target.value);
+                  setOverwriteNick(undefined);
+                }}
+              />
+            </div>
+            <div className="patient-field">
+              <label htmlFor={passId}>合言葉（{PASSPHRASE_LENGTH_HINT}）</label>
+              <input
+                id={passId}
+                type="password"
+                autoComplete="new-password"
+                value={passphrase}
+                onChange={(event) => {
+                  setPassphrase(event.target.value);
+                }}
+              />
+            </div>
+            <button type="submit" className="patient-btn patient-btn--primary" disabled={busy || overwriteNick !== undefined}>
+              {busy ? "暗号化しています…" : "暗号化して同期を始める"}
+            </button>
+            {setupError !== "" ? (
+              <p className="patient-error" role="alert">
+                {setupError}
+              </p>
+            ) : null}
+          </form>
+          {overwriteNick !== undefined ? (
+            <ConfirmCard
+              title={`「${overwriteNick}」の同期データが、${isLocalPreview ? "この端末の中に" : ""}すでにあります`}
+              confirmLabel="前の同期データを消して、新しく始める"
+              cancelLabel="やめる"
+              confirmDisabled={busy}
+              onConfirm={() => {
+                runSetup(true);
               }}
-            />
-          </div>
-          <div className="patient-field">
-            <label htmlFor={passId}>合言葉（8 文字以上）</label>
-            <input
-              id={passId}
-              type="password"
-              autoComplete="new-password"
-              value={passphrase}
-              onChange={(event) => {
-                setPassphrase(event.target.value);
+              onCancel={() => {
+                setOverwriteNick(undefined);
+                setStatus("始めるのをやめました。前の同期データはそのままです。");
               }}
-            />
-          </div>
-          <button type="submit" className="patient-btn patient-btn--primary" disabled={busy}>
-            {busy ? "暗号化しています…" : "暗号化して同期を始める"}
-          </button>
-        </form>
+            >
+              <p className="patient-note">
+                新しく始めると、前の同期データは消え、前の合言葉とリカバリキーでは開けなくなります。前の記録を引き継ぎたいときは、「やめる」を押して、下の「別の端末から引き継ぐ」から開いてください。
+              </p>
+            </ConfirmCard>
+          ) : null}
+        </>
       ) : (
         <div className="sync-active-box">
           <p className="patient-note">
@@ -272,21 +367,27 @@ export function EncryptedSyncPanel({ state, transport, onRestoredState }: Encryp
             event.preventDefault();
             setBusy(true);
             setErrorMsg("");
+            setSetupError("");
             setStatus("");
             const secret =
               unlockMode === "passphrase"
                 ? ({ kind: "passphrase", passphrase: unlockSecret } as const)
                 : ({ kind: "recoveryKey", recoveryKey: unlockSecret } as const);
+            setPendingPull(undefined);
+            setConfirmReset(false);
             void pullAndDecryptSnapshot({ nickname: unlockNick, secret, transport }).then((res) => {
               setBusy(false);
               if (!res.ok) {
                 setErrorMsg(errorText(res.error));
                 return;
               }
-              setSession(res.value.session);
               setUnlockSecret("");
-              onRestoredState(res.value.snapshot);
-              setStatus(`「${res.value.session.nickname}」の暗号化記録を端末内で復号して読み込みました。`);
+              // いまの記録があるときは、黙って置き換えない。数を見せて確かめる（それまで同期の鍵も開かない）
+              if (hasAnyRecords(state)) {
+                setPendingPull(res.value);
+                return;
+              }
+              applyPulled(res.value);
             });
           }}
         >
@@ -299,6 +400,8 @@ export function EncryptedSyncPanel({ state, transport, onRestoredState }: Encryp
               value={unlockNick}
               onChange={(event) => {
                 setUnlockNick(event.target.value);
+                setConfirmReset(false);
+                setResetTyped("");
               }}
             />
           </div>
@@ -323,47 +426,112 @@ export function EncryptedSyncPanel({ state, transport, onRestoredState }: Encryp
               value={unlockSecret}
               onChange={(event) => {
                 setUnlockSecret(event.target.value);
+                setConfirmReset(false);
+                setResetTyped("");
               }}
             />
           </div>
           <div className="patient-btn-row">
-            <button type="submit" className="patient-btn" disabled={busy}>
+            <button type="submit" className="patient-btn" disabled={busy || pendingPull !== undefined}>
               復号して引き継ぐ
             </button>
             <button
               type="button"
               className="patient-btn"
-              disabled={busy || unlockMode !== "passphrase"}
+              disabled={busy || !resetReady || confirmReset}
               onClick={() => {
-                setBusy(true);
                 setErrorMsg("");
-                void resetCloudVaultAndReinit({
-                  nickname: unlockNick,
-                  newPassphrase: unlockSecret,
-                  localSnapshot: state,
-                  transport,
-                }).then((res) => {
-                  setBusy(false);
-                  if (!res.ok) {
-                    setErrorMsg(errorText(res.error));
-                    return;
-                  }
-                  setSession({
-                    nickname: res.value.nickname,
-                    keyring: res.value.keyring,
-                    dataKey: res.value.dataKey,
-                    lastSyncedAt: res.value.lastSyncedAt,
-                  });
-                  setOneTimeRecoveryKey(res.value.recoveryKey);
-                  setUnlockSecret("");
-                  setStatus("古い同期データを破棄し、この端末の記録から新しい鍵束で作り直しました。");
-                });
+                setSetupError("");
+                setStatus("");
+                setResetTyped("");
+                setConfirmReset(true);
               }}
             >
               鍵紛失時：同期データを破棄して手元から作り直す
             </button>
           </div>
+          {!resetReady ? (
+            <p className="patient-note">
+              鍵をなくして作り直すときは、開き方を「合言葉で開く」にして、ニックネームと「新しい合言葉」（{PASSPHRASE_LENGTH_HINT}。よく使われる語を含むものは使えません）を入れてください。
+            </p>
+          ) : null}
         </form>
+
+        {pendingPull !== undefined ? (
+          <ReplaceRecordsConfirm
+            current={state}
+            incoming={pendingPull.snapshot}
+            sourceLabel={`「${pendingPull.session.nickname}」の同期データ`}
+            onConfirm={() => {
+              applyPulled(pendingPull);
+            }}
+            onCancel={() => {
+              setPendingPull(undefined);
+              setStatus("引き継ぎをやめました。いまの記録はそのままです（同期の鍵も開いていません）。");
+            }}
+          />
+        ) : null}
+
+        {confirmReset && resetReady ? (
+          <ConfirmCard
+            title={`「${resetNick}」の同期データを破棄して、作り直しますか`}
+            confirmLabel="破棄して作り直す"
+            cancelLabel="やめる"
+            confirmDisabled={busy || resetTyped.trim() !== resetNick}
+            onConfirm={() => {
+              setBusy(true);
+              setErrorMsg("");
+              void resetCloudVaultAndReinit({
+                nickname: resetNick,
+                newPassphrase: unlockSecret,
+                localSnapshot: state,
+                transport,
+              }).then((res) => {
+                setBusy(false);
+                setConfirmReset(false);
+                setResetTyped("");
+                if (!res.ok) {
+                  setErrorMsg(errorText(res.error));
+                  return;
+                }
+                setSession({
+                  nickname: res.value.nickname,
+                  keyring: res.value.keyring,
+                  dataKey: res.value.dataKey,
+                  lastSyncedAt: res.value.lastSyncedAt,
+                });
+                setOneTimeRecoveryKey(res.value.recoveryKey);
+                setUnlockSecret("");
+                setStatus("古い同期データを破棄し、この端末の記録から新しい鍵で作り直しました。");
+              });
+            }}
+            onCancel={() => {
+              setConfirmReset(false);
+              setResetTyped("");
+              setStatus("作り直しをやめました。同期データはそのままです。");
+            }}
+          >
+            <p className="patient-note">
+              消すもの：「{resetNick}」の同期データ（{isLocalPreview ? "この端末の中の暗号化コピー" : "暗号化コピー"}
+              ）。いまの合言葉とリカバリキーでは、もう開けなくなります。
+            </p>
+            <p className="patient-note">
+              作り直す中身：この端末の記録（{describeRecordCounts(countRecords(state))}）。入れた新しい合言葉と、新しい 40 字のキーで守ります。
+            </p>
+            <div className="patient-field">
+              <label htmlFor={resetConfirmId}>確かめのため、ニックネーム「{resetNick}」をもう一度入れてください</label>
+              <input
+                id={resetConfirmId}
+                type="text"
+                autoComplete="off"
+                value={resetTyped}
+                onChange={(event) => {
+                  setResetTyped(event.target.value);
+                }}
+              />
+            </div>
+          </ConfirmCard>
+        ) : null}
 
         <div className="sync-danger-zone" role="region" aria-label="同期データの完全削除（通常設定と分離）">
           <h4>同期データの削除（通常設定とは別の確認が必要です）</h4>
@@ -418,12 +586,12 @@ export function EncryptedSyncPanel({ state, transport, onRestoredState }: Encryp
       </details>
 
       <details className="patient-details">
-        <summary>将来のクラウド同期で守られる安全のしくみ（競合・通信断・鍵紛失・暗号方式）</summary>
+        <summary>将来のクラウド同期で守られる安全のしくみ（ぶつかったとき・通信が切れたとき・鍵をなくしたとき・暗号の方式）</summary>
         <dl className="sync-safety-guide">
           <div>
             <dt>ログインと「中身を開く鍵」は別々</dt>
             <dd>
-              Passkey（本人確認ログイン）と、記録を復号する合言葉・40 字リカバリキーは別々に管理します。ログインしただけでは中身は開かず、端末内で復号します。
+              本人確認のログイン（指紋や顔など）と、記録の暗号を解く合言葉・40 字のリカバリキーは、別々に管理します。ログインしただけでは中身は開かず、暗号を解くのはこの端末の中だけです。
             </dd>
           </div>
           <div>
@@ -441,20 +609,20 @@ export function EncryptedSyncPanel({ state, transport, onRestoredState }: Encryp
           <div>
             <dt>鍵や合言葉をなくしたとき</dt>
             <dd>
-              運営者でも復号はできません。手元に記録が残っていれば、再認証のうえで古い同期データを破棄し、新しい鍵束で作り直せます。
+              運営する側でも、暗号を解くことはできません。手元に記録が残っていれば、本人確認をやり直したうえで古い同期データを破棄し、新しい鍵で作り直せます。
             </dd>
           </div>
           <div>
-            <dt>暗号の方式（技術メモ）</dt>
+            <dt>暗号の方式</dt>
             <dd>
-              端末内の標準 Web Crypto API（PBKDF2-SHA256 60 万回 ＋ AES-GCM-256・AAD 拘束）を使用します。
+              ブラウザに備わった標準の暗号の仕組みを、この端末の中で使います。合言葉から鍵を作る計算を何十万回もくり返し、当てずっぽうでは開けにくくしています。
             </dd>
           </div>
         </dl>
       </details>
 
       {status !== "" ? (
-        <p className="patient-status patient-status--notice" role="status">
+        <p className={`patient-status patient-status--notice${isNotSavedMessage(status) ? " patient-status--problem" : ""}`} role="status">
           {status}
         </p>
       ) : null}

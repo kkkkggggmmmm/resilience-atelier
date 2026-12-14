@@ -185,6 +185,8 @@ export interface ToneVariantCopy {
 export interface SafetyLockedCopy {
   readonly tier3Notice: string;
   readonly tier3EmergencyHeading: string;
+  /** 赤い枠の 1 行目。危ないときにすること（全 TIER_3 ページ共通・固定文） */
+  readonly tier3EmergencyAction: string;
   readonly tier3ConsultHeading: string;
   readonly recoveryIntro: string;
   readonly recoveryCompleteMessage: string;
@@ -195,6 +197,8 @@ export interface SafetyLockedCopy {
   readonly welcomeChoicePocket: string;
   readonly welcomeChoiceShort: string;
   readonly welcomeChoiceRest: string;
+  /** おかえり画面の「今日は休む」を押したとき、その 1 回で休んだ記録を付けたことを伝える（B-12） */
+  readonly welcomeRestRecorded: string;
 }
 
 export interface PatientToneDictionary {

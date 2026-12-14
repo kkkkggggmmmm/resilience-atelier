@@ -19,8 +19,12 @@ export const PBKDF2_ITERATIONS = 600_000;
 /** 読み込む鍵束で受け付ける繰り返し回数の範囲（極端に少ない・多い値は、壊れた鍵束として扱う）。 */
 const MIN_ITERATIONS = 100_000;
 const MAX_ITERATIONS = 10_000_000;
-/** 合言葉の長さの範囲（NFKC 正規化後、人が見て 1 文字と感じる単位で数える）。 */
-export const MIN_PASSPHRASE_LENGTH = 8;
+/**
+ * 合言葉の長さの範囲（NFKC 正規化後、人が見て 1 文字と感じる単位で数える）。
+ * 新しく決める合言葉の最短は、同期（試作）・暗号化した控え・作り直しのどれでも 15 文字（C-4 でそろえた）。
+ * 開くときは長さを問わないので、前に短い合言葉で作った鍵束もそのまま開ける。
+ */
+export const MIN_PASSPHRASE_LENGTH = 15;
 export const MAX_PASSPHRASE_LENGTH = 1024;
 
 const SALT_BYTES = 16;
@@ -316,6 +320,14 @@ const isContextLabel = (context: string): boolean => context.length <= CONTEXT_M
 
 // ------------------------------------------------------------------ public API
 /**
+ * 新しく決める合言葉として使えるか。同期・暗号化した控え・作り直しで同じ決まり（isStrongRemotePassphrase）を使う（C-4）。
+ * 鍵束を作る前に確かめたいとき（同期データを消す前など）に使う。createKeyring も同じ決まりで断る。
+ */
+export function isUsablePassphrase(passphrase: string): boolean {
+  return isStrongRemotePassphrase(passphrase);
+}
+
+/**
  * 新しい鍵束を作る（同期を始めるとき）。返したリカバリキーは一度だけ見せて控えてもらい、どこにも保存しない。
  */
 export async function createKeyring(passphrase: string): Promise<Result<CreatedKeyring, CryptoFailure>> {
@@ -324,11 +336,7 @@ export async function createKeyring(passphrase: string): Promise<Result<CreatedK
     return err("crypto_unavailable");
   }
   const normalized = passphrase.normalize("NFKC");
-  const trimmed = normalized.trim();
-  const trimmedLength = countCharacters(trimmed);
-  const fullLength = countCharacters(normalized);
-  const distinctNonSpace = new Set(Array.from(trimmed.replace(/\s+/gu, ""))).size;
-  if (trimmed === "" || trimmedLength < MIN_PASSPHRASE_LENGTH || fullLength > MAX_PASSPHRASE_LENGTH || distinctNonSpace < 4) {
+  if (!isUsablePassphrase(passphrase)) {
     return err("weak_passphrase");
   }
   const rawDataKey = randomBytes(DATA_KEY_BYTES);
@@ -455,8 +463,8 @@ export async function decryptJson(dataKey: CryptoKey, envelope: unknown, context
 
 // ------------------------------------------------------------------ v2 AAD (remote sync & encrypted export)
 export const FORMAT_VERSION_V2 = 2;
-/** リモート同期用の新規合言葉下限（オフライン辞書攻撃耐性のため 15 文字以上＋弱語句拒否）。 */
-export const MIN_REMOTE_PASSPHRASE_LENGTH = 15;
+/** リモート同期用の新規合言葉下限（オフライン辞書攻撃耐性のため 15 文字以上＋弱語句拒否）。端末内の同期と同じ値。 */
+export const MIN_REMOTE_PASSPHRASE_LENGTH = MIN_PASSPHRASE_LENGTH;
 export const ENCRYPTED_EXPORT_FORMAT = "atelier-encrypted-export";
 export const ENCRYPTED_EXPORT_CONTEXT = "patient/encrypted-export";
 
